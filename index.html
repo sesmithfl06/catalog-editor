@@ -4324,6 +4324,7 @@ function wfSteps(kind, lang, ed, v){
       hc ? [C("Hardcover cover" + ifOff, "Hardcover", "line")] : [], hasBible ? [C("Story bible cover", "Story bible", "line")] : []);
   const nyt = {app:"Photoshop", text: xx ? "Add the cover text lines from the non-english-edition skill to these covers:" : "Check that the NYT line is on these covers (add it if ChatGPT left it off):", cov:nytList,
     vals: v && !xx ? [["Bestseller line", v.best]] : []};
+  const upscale = {app:"Photoshop", text:"Upscale the finished eBook cover for Vellum (Vellum asks for 1707 x 2560 or larger): Image > Image Size, Height 2560 pixels, Resample on, Preserve Details 2.0. Skip the Payhip square (it doesn't need it); upscale the audiobook square only if the store asks for a larger size.", tick:"cover_upscale"};
   const coverLink = {app:"Catalog Editor", text:"Paste the Cover image link.", fields:[["Cover image link", "ml:Cover image:url"]], rk:"cover"};
   const bundleCover = {opt:o, app:"Photoshop", text:"Make the bundle cover.", cov:[C("Bundle cover", "Bundle", "created")]};
 
@@ -4388,11 +4389,11 @@ function wfSteps(kind, lang, ed, v){
   const S = (stage, list) => list.map(s=>Object.assign({stage}, s));
   if (xx) return [
     ...S("Before release", [meta, {app:"Bowker", text:"Assign the eBook ISBN.", links:bowkerLink, chk:isbnChk([["eBook ISBN", "fmt:eBook:isbn"]])}, {app:"Catalog Editor", text:"Paste the eBook ISBN.", fields:[["eBook ISBN", "fmt:eBook:isbn"]]},
-      vellum, pages, printSpecs, nyt, coverLink, pubDate]),
+      upscale, vellum, pages, printSpecs, nyt, coverLink, pubDate]),
     ...S("Release and after", [live, dist, printIsbns, vlink, notion, links])
   ];
   if (!db) return [
-    ...S("Before release", [final, meta, bowker, isbnPaste, covers, vellum, pages, printSpecs, printArt, nyt, coverLink, pubDate]),
+    ...S("Before release", [final, meta, bowker, isbnPaste, covers, upscale, vellum, pages, printSpecs, printArt, nyt, coverLink, pubDate]),
     ...S("Audiobook (only if one is offered)", [narrator, ...audioSteps]),
     ...S("Story bible (only if this book gets one)", [bibleIsbn, bibleIsbnPaste, bundleCover, bibleVellum, biblePayhip, bibleLinks]),
     ...S("Release and after", [live, dist, printIsbns, vlink, notion, links])
@@ -4402,7 +4403,7 @@ function wfSteps(kind, lang, ed, v){
     ...S("1. Story, catalog, and ISBNs", [final, meta, bowker, isbnPaste]),
     ...S("2. Covers and story bible pictures", [covers]),
     ...S("3. Narrator", [narrator]),
-    ...S("4. Vellum, print covers, and cover lines", [vellum, bibleVellum, pages, printSpecs, printArt, nyt, coverLink, bundleCover]),
+    ...S("4. Vellum, print covers, and cover lines", [upscale, vellum, bibleVellum, pages, printSpecs, printArt, nyt, coverLink, bundleCover]),
     ...S("5. Payhip and BookFunnel", [
       {app:"Payhip", text:"Make the eBook, story bible, and bundle products (the bundle is a normal product, not Payhip's bundle function). Upload both EPUBs of each. Descriptions: values below. The bundle's description is the book's description plus the Formats line.", links:payhipLink, tick:"payhip_products", vals: payVals.concat(sbVal, bundleVals)},
       {app:"BookFunnel", text:"Upload both EPUBs of each title. Add the Payhip link. Build the bundle page.", links:[["Open BookFunnel", "https://bookfunnel.com/dashboard"]], tick:"bookfunnel"},
