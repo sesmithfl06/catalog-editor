@@ -4091,6 +4091,24 @@ const wfName = e => `“${e.title || e.file_name}” (${e.file_name})`;
 // inside B&N's narrower spine (0.00212" a page); text 0.25" inside the trim (B&N's margin). Hardcover from KDP's case laminate template
 // (6x9, 250 pages, white: 14.327 x 10.417", spine 0.752"): spine 0.002252" a page + 0.19"; 0.7875" added to each board's width and
 // 0.7085" to top and bottom; live area 0.715" in from every outer edge, with a 0.457" hinge band each side of the spine.
+// Bob makes one image per message and reuses the shape of the last image in the chat, so each next image gets its own ready-to-paste message that names the shape and says to make a NEW image.
+function wfNextImagePrompts(o){
+  const sq = "square (1:1): width and height must be equal, the largest square you can make";
+  const tall = "vertical (2:3), the same shape as the approved eBook cover";
+  const print = "the print cover size I gave in my first message";
+  const list = [];
+  if (o.aud) list.push(["the square audiobook cover with text", sq, true, true]);
+  list.push(["the eBook-size art with no text at all", tall, false, false]);
+  list.push(["the square art with no text at all (the same file is used for Payhip" + (o.aud ? " and the audiobook" : "") + ")", sq, false, true]);
+  if (o.pb) { list.push(["the draft paperback cover with text", print, true, false]); list.push(["the draft paperback cover with no text", print, false, false]); }
+  if (o.hc) list.push(["the draft hardcover cover with text", print, true, false]);
+  return list.map(([name, shape, withText, square]) => ({who:"bob", label:"Next image: " + name,
+    text:`The last image is approved. Now please make ${name} for ${o.title}. Make a NEW image with your image tool (no Adobe or plugin), in this shape: ${shape}. Do not copy, crop or resize the previous image, and do not reuse its shape.` +
+      (square ? " Recompose the same scene for the square so the main characters stay centered and nothing important is cut off." : " Keep the same scene and composition as the approved eBook cover.") +
+      " Keep the same art style and the same moody, luminous light and dark shadows as the approved cover." +
+      (withText ? ` Put the title, series name and author name directly on the artwork, in the same typography, colors and placement as the approved eBook cover, with no dark bar or box behind any text and no tagline. Leave space for the line “${o.bestLine}”, but don't write it: I'll add it in Photoshop.` : " No words at all: no title, no author name, no letters, no watermark.") +
+      " Make only this one image and wait for my OK. If you cannot make this shape, tell me before making anything."}));
+}
 function wfDraftSpecs(words, hc){
   const w = parseInt(String(words || "").replace(/\D/g, ""), 10);
   if (!w) return {short:"guessed from the word count once the book is in the catalog.", prompt:"Size them as a 6x9 paperback (5x8 if the story is under 40,000 words) with a spine guessed from the length; keep all text 0.25\" inside the trim and spine edges. We'll adjust them to the real templates later."};
@@ -4292,11 +4310,12 @@ function wfSteps(kind, lang, ed, v){
       `, the eBook-size art with no text at all (1600x2560 pixels), one square art with no text at all, 2400x2400 pixels (the same file is used for Payhip${aud ? " and the audiobook" : ""})` +
       (pb ? `, and draft print covers: the paperback with text and with no text${hc ? ", and the hardcover with text" : ""}. ${draft.prompt}` : ".") +
       ` The no-text versions should still look good on their own as product images.` +
+      ` Make ONE image at a time, starting with the eBook cover with text, and wait for my OK before making the next one. Each one is a NEW image in its own shape: never copy or crop the previous image.` +
       ` Mood and light come first: a moody, luminous feeling, with a dreamy and intimate quality to the light. The main light can be warm or a clear white sunlight; it does not have to be warm. Not everything is bright: most of the image stays in shadow so each light feels meaningful. One clear main light with a named color, a cool or opposite-colored fill from the other side, a thin rim light that separates the figures from the background, one glowing or hazy atmosphere element, a soft highlight on the faces that does not brighten the rest of the image, deep colored shadows (indigo, cobalt or plum, never black or grey) with detail still visible, soft contact shadows where bodies touch each other and the ground, and a calm area for the title text.` +
       ` If I attach a draft of my own to follow, use only its text placement, brightness and contrast; do not copy any dark bar or box behind a text line, and put every text line directly on the artwork with only a soft shadow so it stays readable.` +
       (desc ? ` About the book: ${desc}` : "") + wfCoverDetailsText(v && v.coverDetails) +
       (hasBible ? ` Then use my S.E. Smith Comprehensive Story Bible Formatter skill on the attached pre-images file for ${t}: make every staged picture and map, and save the result as a DOCX whose name ends in pre-vellum. Finally make the story bible cover from the story's cover you just made. Leave space for the line “${bestLine}”, but don't write it: I'll add it in Photoshop. ` +
-        (v && v.prevBible ? `Place the title, the words Story Bible, and the author name the same way as on the attached story bible cover of ${wfName(v.prevBible)}.` : `Place the title, the words Story Bible, and the author name the same way as on the attached cover of the previous story bible.`) : "")}]};
+        (v && v.prevBible ? `Place the title, the words Story Bible, and the author name the same way as on the attached story bible cover of ${wfName(v.prevBible)}.` : `Place the title, the words Story Bible, and the author name the same way as on the attached cover of the previous story bible.`) : "")}].concat(wfNextImagePrompts({aud, pb, hc, title:t, bestLine}))};
   // One Photoshop step for every format that gets the line.
   const nytList = xx ? [C("eBook cover", "eBook", "line")].concat(pb || hc ? [C("Print cover" + ifOff, "Print", "line")] : [])
     : [C("eBook cover", "eBook", "line")].concat(aud ? [C("Audiobook cover", "Audiobook", "line")] : [], pb ? [C("Paperback cover" + ifOff, "Paperback", "line")] : [],
