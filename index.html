@@ -4141,7 +4141,6 @@ function wfCoverDetailsText(d){
   if (!d) return "";
   const out = [];
   if (d.genre) out.push(`Genre: ${d.genre}.`);
-  if (d.tagline) out.push(`Tagline: ${d.tagline}`);
   const ch = d.mains.map(m=>[m.species && `species: ${m.species}`, m.gender && `gender: ${m.gender}`, m.physical || m.appearance].filter(Boolean).join("; ")).filter(Boolean);
   if (ch.length) out.push("Main characters' looks: " + ch.map((x,i)=>`(${i+1}) ${x}`).join(" "));
   const sp = d.species.filter(x=>x.appearance).map(x=>`${x.name}: ${x.appearance}`);
@@ -4232,6 +4231,7 @@ function wfSteps(kind, lang, ed, v){
   const series = ed && ed.series ? `, book ${ed.number_in_series ?? "?"} of the ${ed.series} series` : "";
   const vpFolder = `⟦Dropbox: Sesmithfl Team Folder/02_Manuscripts/Large Catalog/Vellum-Process/${ed && ed.series ? ed.series : "<full series name>"}|${ed && ed.series ? "02_Manuscripts/Large Catalog/Vellum-Process/" + ed.series : ""}⟧`;
   const month = v && v.sub ? new Date(v.sub + "T12:00:00").toLocaleDateString("en-US", {month:"long", year:"numeric"}) : "";
+  const dling = !!(ed && /dragonlings of valdier/i.test(ed.series || ""));
   const db = kind === "db", xx = !db && lang === "xx";
   const aud = db || (!xx && offered("Audiobook"));
   const pb = offered("Paperback");
@@ -4287,7 +4287,7 @@ function wfSteps(kind, lang, ed, v){
     attach: hasBible ? "Attach the story bible Claude gave you." : undefined,
     prompts:[{who:"bob", text:
       `Make the covers for ${t}${series}. ` +
-      (prev ? `Place the title, series name, and author name the same way as on the attached cover of the previous book in the series, ${wfName(prev)}.` : `Place the title, series name, and author name so the same placement can be used for every book in the series${ed && ed.series ? "; if I attached another book's cover from the series, match its placement" : ""}.`) +
+      (dling ? `Text placement (the same on every Dragonlings of Valdier cover): the title across the top in large silver letters, in two tiers: the first words smaller on the first line, the last words much larger on the second line; right under the title, the series name “Dragonlings of Valdier” in small spaced capitals and, below it, “BOOK ${ed.number_in_series ?? "?"}” between two thin gold lines; the author name “S.E. Smith” in very large silver letters across the bottom, with a dark narrow band just above it. Do not add a tagline or any other text.` : prev ? `Place the title, series name, and author name the same way as on the attached cover of the previous book in the series, ${wfName(prev)}.` : `Place the title, series name, and author name so the same placement can be used for every book in the series${ed && ed.series ? "; if I attached another book's cover from the series, match its placement" : ""}.`) +
       ` On the covers with text, leave space for the line “${bestLine}”, but don't write it: I'll add it in Photoshop. I need: the eBook cover with text (1600x2560 pixels)` + (aud ? ", the square audiobook cover with text (2400x2400 pixels)" : "") +
       `, the eBook-size art with no text at all (1600x2560 pixels), one square art with no text at all, 2400x2400 pixels (the same file is used for Payhip${aud ? " and the audiobook" : ""})` +
       (pb ? `, and draft print covers: the paperback with text and with no text${hc ? ", and the hardcover with text" : ""}. ${draft.prompt}` : ".") +
