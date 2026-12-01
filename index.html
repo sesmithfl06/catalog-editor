@@ -263,7 +263,7 @@ dialog#wfdlg::backdrop{background-color:#07080de6;background-image:radial-gradie
 #wfbook{min-width:280px;max-width:100%}
 #wfnav2{margin-left:auto}
 #wfdlg select:focus,#wfdlg button:focus{outline:none;box-shadow:none}
-#wfgear{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:4px 0 0;font-size:24px;line-height:1}
+#wfgear{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0}
 .wfstep{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:22px 28px;margin:20px 0;font-size:14px}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0}
@@ -503,7 +503,7 @@ dialog#srchdlg::backdrop{background:#0005}
 <dialog id="wfdlg">
   <div class="row" style="position:sticky;top:-20px;z-index:2;background:var(--panel);margin:-20px -20px 6px;padding:14px 20px 6px">
     <select id="wfbook" class="grow" aria-label="Book"></select>
-    <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings">⚙</button>
+    <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button id="wfx" type="button">✕ Close</button>
   </div>
   <div class="row" id="wfsearchrow" hidden>
