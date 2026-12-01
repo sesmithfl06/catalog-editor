@@ -4813,7 +4813,7 @@ function wfSubSet(key, on){ try{ const a = wfSubAll(); if (on) a[key] = 1; else 
 let wfAll = false, wfPos = null, wfPosFor = "";
 const wfPlain = t => String(t).replace(/⟦([^⟧|]*)\|[^⟧]*⟧/g, "$1").replace(/⟦([^⟧]*)⟧/g, "$1");
 const wfShort = s => {   // "App: what it does", trimmed to a succinct heading (never cut off with "…")
-  let t = wfPlain(wfSplit(s.text)[0]).replace(/[.:]\s*$/, "");
+  let t = wfPlain(wfSplit(s.text)[0]).replace(/[.:]\s*$/, "").replace(/\bthis edition's /g, "the ");
   const m = /,| \(| from | into | using | with | for | and (?=[a-z])| so | that /.exec(t.slice(12));
   if (m) t = t.slice(0, 12 + m.index);
   return (s.app ? s.app + ": " : "") + t;
