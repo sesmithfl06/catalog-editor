@@ -4295,9 +4295,12 @@ function wfSteps(kind, lang, ed, v){
   const bibleWriteChk = v=>{ if (!v || !sb) return null; const miss = [!has(sb.word_count) && "word count", !has(sb.description) && "Story Bible Synopsis"].filter(Boolean);
     return miss.length ? {done:false, detail:"Still blank: " + miss.join(", ")} : {done:true, detail:"Story bible in the catalog"}; };
   const bibleWritePrompt = `Use the story-bible-editorial-stager skill to make the story bible for ${t}. I've attached the story's final manuscript. Check names and continuity against it, save the draft as a DOCX whose name ends in pre-images and its md copy, then fill in its details in Supabase.`;
-  const metaXx = xx ? {app:"Claude", text:"puts this edition's metadata in Supabase and gives you its copyright page, synopsis, cover text lines, and Vellum checklist.", rk:"details", tick:"non_english", chk:()=>ed ? {done:true, detail:"In the catalog"} : null,
-      prompts:[{who:"claude", text:`Use the new-book-metadata skill. I've attached the translator's docx for the ${ed ? ed.language : "<language>"} edition of ${(()=>{ const en = wfEnglish(ed); return en ? wfName(en) : ed ? `“${ed.title || f}”` : "my book"; })()}${ed ? `; its file name is ${f}` : ""}. Fill in or add this edition in the Supabase catalog with the Supabase Write connector. Then use the non-english-edition skill to give me its copyright page, synopsis, cover text lines, and the Vellum checklist.`}]}
+  const metaXx = xx ? {app:"Claude", text:"puts this edition's metadata in Supabase and gives you its synopsis and cover text lines.", rk:"details", tick:"non_english", chk:()=>ed ? {done:true, detail:"In the catalog"} : null,
+      prompts:[{who:"claude", text:`Use the new-book-metadata skill. I've attached the translator's docx for the ${ed ? ed.language : "<language>"} edition of ${(()=>{ const en = wfEnglish(ed); return en ? wfName(en) : ed ? `“${ed.title || f}”` : "my book"; })()}${ed ? `; its file name is ${f}` : ""}. Fill in or add this edition in the Supabase catalog with the Supabase Write connector. Then use the non-english-edition skill to give me its synopsis and cover text lines.`}]}
     : null;
+  // After the eBook ISBN is pasted: the copyright page needs it.
+  const xxPages = {id:"xx_pages", app:"Claude", text:"gives you this edition's copyright page and Vellum checklist (now that the eBook ISBN is in the catalog).", tick:"xx_pages",
+      prompts:[{who:"claude", text:`Use the non-english-edition skill for ${ed ? f : "the <language> edition of my book"}: give me the copyright page and the Vellum checklist.`}]};
   // id: the key this step had before the story bible prompt became its own step, so ticks made then still count.
   const metaEn = {id: db ? undefined : "claude_puts_the_metadata_in_supabase_if_", app:"Claude", text: db ? "puts the metadata in Supabase and creates the story bible with image prompts for ChatGPT to finish." : "puts the metadata in Supabase.", rk:"details",
       chk: metaChk,
@@ -4360,8 +4363,11 @@ function wfSteps(kind, lang, ed, v){
   const nytList = xx ? [C("eBook cover", "eBook", "line")].concat(pb || hc ? [C("Print cover" + ifOff, "Print", "line")] : [])
     : [C("eBook cover", "eBook", "line")].concat(aud ? [C("Audiobook cover", "Audiobook", "line")] : [], pb ? [C("Paperback cover" + ifOff, "Paperback", "line")] : [],
       hc ? [C("Hardcover cover" + ifOff, "Hardcover", "line")] : [], hasBible ? [C("Story bible cover", "Story bible", "line")] : []);
-  const nyt = {id:"nyt", app:"Photoshop", text: xx ? "Add the cover text lines from the non-english-edition skill to these covers:" : "Check that the NYT line is on these covers (add it if ChatGPT left it off):", cov:nytList,
-    vals: v && !xx ? [["Bestseller line", v.best]] : []};
+  const nyt = xx ? {id:"nyt", app:"ChatGPT", text:"makes this edition's covers from the English covers, with the cover text lines Claude gave you (in a new chat).", cov:nytList,
+      attach:"Attach the English edition's covers.",
+      prompts:[{who:"bob", text:`Make the ${ed ? ed.language : "<language>"} covers for ${ed && ed.title ? `“${ed.title}”` : "this translation"} from the attached English covers. Keep the art, layout, colors and lettering style exactly as they are, and replace only the text with these lines, spelled exactly as I wrote them: <paste the cover text lines from Claude>. Make ONE image at a time, starting with the eBook cover, each the same shape and size as its English cover, and wait for my OK before making the next one.`}]}
+    : {id:"nyt", app:"Photoshop", text:"Check that the NYT line is on these covers (add it if ChatGPT left it off):", cov:nytList,
+    vals: v ? [["Bestseller line", v.best]] : []};
   const upscale = {id:"upscale", app:"Photoshop", text:"Upscale the finished eBook cover for Vellum (Vellum asks for 1707 x 2560 or larger): Image > Image Size, Height 2560 pixels, Resample on, Preserve Details 2.0. Skip the Payhip square (it doesn't need it); upscale the audiobook square only if the store asks for a larger size.", tick:"cover_upscale"};
   const coverLink = {id:"cover_link", app:"Catalog Editor", text:"Paste the Cover image link.", fields:[["Cover image link", "ml:Cover image:url"]], rk:"cover"};
   const bundleCover = {id:"bundle_cover", opt:o, app:"Photoshop", text:"Make the bundle cover.", cov:[C("Bundle cover", "Bundle", "created")]};
@@ -4433,8 +4439,8 @@ function wfSteps(kind, lang, ed, v){
 
   const S = (stage, list) => list.map(s=>Object.assign({stage}, s));
   if (xx) return [
-    ...S("Before release", [meta, {app:"Bowker", text:"Assign the eBook ISBN.", links:bowkerLink, chk:isbnChk([["eBook ISBN", "fmt:eBook:isbn"]])}, {app:"Catalog Editor", text:"Paste the eBook ISBN.", fields:[["eBook ISBN", "fmt:eBook:isbn"]]},
-      upscale, vellum, pages, printSpecs, nyt, coverLink, pubDate]),
+    ...S("Before release", [meta, nyt, upscale, {app:"Bowker", text:"Assign the eBook ISBN.", links:bowkerLink, chk:isbnChk([["eBook ISBN", "fmt:eBook:isbn"]])}, {app:"Catalog Editor", text:"Paste the eBook ISBN.", fields:[["eBook ISBN", "fmt:eBook:isbn"]]},
+      xxPages, vellum, pages, printSpecs, coverLink, pubDate]),
     ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
   ];
   if (!db) return [
