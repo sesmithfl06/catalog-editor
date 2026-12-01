@@ -3710,7 +3710,7 @@ function slSearch(b){
     case "Downpour": return `https://www.downpour.com/catalogsearch/result/?q=${e(t)}`;
     case "Kobo": return `https://www.kobo.com/${cc}/${lang}/search?query=${e(isbn || t)}`;
     case "Google Play": return `https://play.google.com/store/search?q=${e(isbn || t)}&c=books`;
-    case "Barnes & Noble": return `https://www.barnesandnoble.com/s/${e(t)}`;   // B&N gives its own EAN (2940…), so search by title
+    case "Barnes & Noble": return `https://www.google.com/search?q=${e(`site:barnesandnoble.com "${b.title}" S.E. Smith` + (b.format==="eBook" ? " NOOK Book" : " " + b.format))}`;   // B&N's own search misses some books, and B&N gives its own EAN (2940…), so search Google by title
     case "Books2Read": return "https://books2read.com/";
     case "Payhip": return `https://www.google.com/search?q=${e(`site:payhip.com "${b.title}" S.E. Smith` + (b.format==="eBook" ? "" : " " + b.format))}`;   // Payhip has no search of its own
     default: return "";
