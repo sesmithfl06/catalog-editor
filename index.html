@@ -4891,7 +4891,7 @@ function wfRender(){
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
     return head + `<div class="${cls}" data-i="${i}">${st && (st.done || st.late) ? `<span class="n">${st.done ? "✓" : "!"}</span>` : ""}${wholeBox}<div class="body">
-      ${aiStep ? pblocks + (s.text ? `<div class="wfdesc">${wfRich("to " + wfImper(ttl).replace(/^[A-Z]/, c=>c.toLowerCase()))}</div>` : "") : `<div class="wfhead">${s.text ? `<span class="app">${esc(s.app)}:</span> <b>${wfRich(ttl)}</b>` : ""}</div>`}
+      ${aiStep ? pblocks + (s.text ? `<div class="wfdesc">${wfRich("to " + wfImper(ttl).replace(/^[A-Z]/, c=>c.toLowerCase()))}</div>` : "") : `<div class="wfhead">${s.text ? `<b>${wfRich((/^[a-z]/.test(ttl) ? wfImper(ttl) : ttl).replace(/[.:]\s*$/, "") + (s.app ? " in " + s.app : "") + ".")}</b>` : ""}</div>`}
       ${more && !aiStep ? `<div class="wfmore">${wfRich(more)}</div>` : ""}
       ${dues[i] && !(st && st.done) ? `<div class="stnote">${lateAt(i) ? "<b>Late:</b> was due " : "Due "}${esc(rlDay(dues[i]))}</div>` : ""}
       ${st && st.note ? `<div class="stnote">${esc(st.note)}</div>` : ""}
