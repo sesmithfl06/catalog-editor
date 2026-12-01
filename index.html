@@ -3709,7 +3709,7 @@ function slSearch(b){
     case "Storytel": return `https://www.google.com/search?q=${e(`site:storytel.com "${b.title}" S.E. Smith`)}`;
     case "Downpour": return `https://www.downpour.com/catalogsearch/result/?q=${e(t)}`;
     case "Kobo": return `https://www.kobo.com/${cc}/${lang}/search?query=${e(isbn || t)}`;
-    case "Google Play": return `https://play.google.com/store/search?q=${e(isbn || t)}&c=books`;
+    case "Google Play": return `https://play.google.com/store/search?q=${e(t)}&c=books`;   // Play's search doesn't find books by ISBN
     case "Barnes & Noble": return `https://www.google.com/search?q=${e(`site:barnesandnoble.com "${b.title}" S.E. Smith` + (b.format==="eBook" ? " NOOK Book" : " " + b.format))}`;   // B&N's own search misses some books, and B&N gives its own EAN (2940…), so search Google by title
     case "Books2Read": return "https://books2read.com/";
     case "Payhip": return `https://www.google.com/search?q=${e(`site:payhip.com "${b.title}" S.E. Smith` + (b.format==="eBook" ? "" : " " + b.format))}`;   // Payhip has no search of its own
@@ -3767,7 +3767,10 @@ async function slApple(b){
   return null;
 }
 async function slGoogle(b){
-  const qs = [...(b.ebook_isbn ? [`isbn:${b.ebook_isbn}`] : []), `intitle:"${b.title}" inauthor:Smith`];
+  // Books uploaded to Google Play often aren't findable by ISBN, and an apostrophe in a quoted title (Jabir's) can miss,
+  // so after the ISBN and the exact title it also tries the title words without quotes or apostrophes.
+  const loose = b.title.replace(/[’'"“”:,!?.]/g," ").replace(/\s+/g," ").trim();
+  const qs = [...(b.ebook_isbn ? [`isbn:${b.ebook_isbn}`] : []), `intitle:"${b.title}" inauthor:Smith`, `${loose} inauthor:Smith`, `${loose} S.E. Smith`];
   for (const [i, q] of qs.entries()){
     const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&country=US&maxResults=20`);
     if (!r.ok) throw new Error("Google Books answered " + r.status);
