@@ -759,6 +759,7 @@ dialog#srchdlg::backdrop{background:#0005}
   <details><summary>…send books to Notion, and what exactly happens?</summary>
     <h3>Sending</h3>
     <ul>
+      <li><b>Reminder: once a book has synced to Notion, it keeps syncing.</b> Any later edit to what its Notion box shows queues it automatically, and every night all synced pages are queued again. You only need “Send shown to Notion” for books never sent, or to refresh a page right now. An edit never creates a Notion page.</li>
       <li><b>Send shown to Notion</b> sends the books shown in the grid after your filters (one click), with <i>all</i> the Notion columns for each, not only the columns you can see.</li>
       <li>Each book is added to the queue unless it is already Waiting or Working. Then the sync starts. If it can't start right away, the every-minute schedule starts it.</li>
       <li>The top bar shows “N waiting for Notion · N failed”. Click the red “failed” to see the reason for each book and press “Try these again”, or “Dismiss” to clear a line without sending the book. You can close the page; the sync carries on.</li>
@@ -801,8 +802,8 @@ dialog#srchdlg::backdrop{background:#0005}
       <button id="undo" title="Ctrl/⌘+Z" disabled>Undo</button>
       <button id="redo" title="⌘+Shift+Z, or Ctrl+Y" disabled>Redo</button>
       <button id="export" title="Download a CSV file (opens in Excel): what you see now, or everything">Export</button>
-      <button id="notionShown" title="Sync the books shown in the grid (after your filters) to Notion">Send shown to Notion</button>
-      <span class="helptip" tabindex="0" role="note" aria-label="Help: Send shown to Notion" data-tip="Sends all prearranged columns to Notion for each visible row.">?</span>
+      <button id="notionShown" title="Sync the books shown in the grid (after your filters) to Notion. Books already synced once keep syncing by themselves after any edit, so this is only needed for books never sent.">Send shown to Notion</button>
+      <span class="helptip" tabindex="0" role="note" aria-label="Help: Send shown to Notion" data-tip="Sends all prearranged columns to Notion for each visible row. Reminder: a book already synced to Notion once keeps syncing by itself whenever you edit it (and every night), so you only need this for books never sent.">?</span>
     </span>
     <span class="grow"></span>
     <span class="who" id="nqueue"></span>
