@@ -4393,9 +4393,12 @@ function wfCoverDetailsText(d){
 // Everything the steps check or show for one book: the Release checklist rows, workflow ticks, ISBNs, promo, synopsis, story bible, Payhip links, Notion.
 async function wfLoadVals(ed){
   const F = encodeURIComponent(ed.file_name);
-  const coverP = wfLoadCoverDetails(ed).catch(()=>null);   // read at the same time as the rest
+  const T0 = performance.now(), times = {};   // how long each read took, shown under the steps so a slow one is easy to spot
+  const tm = (k, p)=>p.then(x=>{ times[k] = performance.now() - T0; return x; }, e=>{ times[k] = performance.now() - T0; throw e; });
+  const coverP = tm("cover details", wfLoadCoverDetails(ed).catch(()=>null));   // read at the same time as the rest
   // The prompts quote this book's Essential synopsis: read just this one (not every book's long texts).
-  const essP = ("essential_description" in ed) ? null : api("GET", `editions?select=essential_description&file_name=eq.${F}`).then(r=>{ if (r && r[0]) ed.essential_description = r[0].essential_description; }).catch(()=>{});
+  const essP = ("essential_description" in ed) ? null : tm("essential synopsis", api("GET", `editions?select=essential_description&file_name=eq.${F}`).then(r=>{ if (r && r[0]) ed.essential_description = r[0].essential_description; }).catch(()=>{}));
+  const WF_NAMES = ["release checklist", "ticks", "formats", "edition info", "story bibles", "bestseller lines", "store links", "Notion sync", "editions", "settings", "covers"];
   const [rel, ticks, fm, info, sbs, bl, links, notion, notes, sets, cov] = await Promise.all([
     api("POST", "rpc/release_checklist_for", {p_files:[ed.file_name]}).catch(()=>null),
     api("GET", `release_steps?select=step,done_on,done_by&file_name=eq.${F}&step=like.wf:*`).catch(()=>[]),
@@ -4408,9 +4411,10 @@ async function wfLoadVals(ed){
     api("GET", `editions?select=subscription_publication,collection_publication&file_name=eq.${F}`).catch(()=>[]),
     api("GET", "settings?select=key,value&key=in.(paperback_min_words,hardcover_min_words)").catch(()=>[]),
     api("GET", `covers?select=cover,stage,done_on,done_by&file_name=eq.${F}`).catch(()=>[])
-  ]);
+  ].map((p, i)=>tm(WF_NAMES[i], p)));
   const coverDetails = await coverP;
   if (essP) await essP;
+  const timing = "Loaded in " + ((performance.now() - T0) / 1000).toFixed(1) + " s (slowest: " + Object.entries(times).sort((a, b)=>b[1] - a[1]).slice(0, 3).map(([k, t])=>k + " " + (t / 1000).toFixed(1) + " s").join(", ") + ")";
   const rules = {}; for (const r of sets || []) rules[r.key] = r.value;
   const bibles = new Set((sbs || []).map(r=>r.file_name));
   const isbn = {}; for (const r of fm || []) if (!r.not_offered) isbn[r.format] = r.isbn || "";
@@ -4431,7 +4435,7 @@ async function wfLoadVals(ed){
     seriesLine:i.series_and_book_number || "", author:i.author || "", bf, short:i.short_synopsis || "", rules,
     genres:i.copyright_page_genres || "", promo:i.end_of_story_promo || "", newPromo:i.new_end_of_story_promo || "", cover:i.cover_image_link || "",
     synopsis:i.long_synopsis || "", best:((bl || [])[0] || {}).bestseller_line || "", payhip, eb, synced,
-    prev:wfPrev(ed), prevBible:wfPrev(ed, bibles), coverDetails};
+    prev:wfPrev(ed), prevBible:wfPrev(ed, bibles), coverDetails, timing};
 }
 // The story bible's Payhip description: the standard text, leaving out what this bible doesn't have (its has_… sections in story_bibles).
 function wfBibleBlurb(sb){
@@ -4859,7 +4863,7 @@ function wfRender(){
   const counted = sts.filter(Boolean).length;
   const other = v && ed.language === "English" && (db ? !v.sub : !!v.sub) ? (db ? " · This book has no Subsc Pub date, so it isn't a Dragon Box book" : " · This book has a Subsc Pub date: it is a Dragon Box book") : "";
   if (ed && !v){ $("#wfnav").innerHTML = ""; $("#wfnav2").innerHTML = ""; $("#wflist").innerHTML = `<div class="wfloading">Loading this book…</div>`; $("#wfmsg").textContent = ""; return; }
-  const note = v ? (v.rel && !v.rel.size ? "Not in progress, so Release has no checklist for it." : "") + other.replace(/^ · /, " ") : "";
+  const note = v ? (v.rel && !v.rel.size ? "Not in progress, so Release has no checklist for it." : "") + other.replace(/^ · /, " ") + (v.timing ? " · " + v.timing : "") : "";
   const shown = wfCur.map((s,i)=>!(s.opt && v && !sts[i]) ? i : -1).filter(i=>i >= 0);
   wfCurIndex = wfAll ? -1 : wfPos != null && shown.includes(wfPos) ? wfPos : next >= 0 ? next : shown[shown.length - 1] ?? 0;
   const todo = shown.filter(i=>!(sts[i] && sts[i].done));
