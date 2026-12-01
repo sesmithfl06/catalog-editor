@@ -274,6 +274,7 @@ dialog#wfdlg::backdrop{background:#0006}
 .wfstep .att{color:var(--muted);font-size:12px;margin-top:3px}
 .wfstep .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .wfstep .acts a{font-size:12px}
+.wfstep .wfprompt pre{margin:0;border:0;padding:0;background:none}
 .wfstep .wfprompt,.wfstep .wfinstr{margin-top:8px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:6px 10px}
 .wfstep .wfinstr{border-left-color:var(--muted)}
 .wfstep .wfboxhead{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
@@ -4609,16 +4610,16 @@ function wfRender(){
     for (const [label, url] of s.links || []) acts.push(`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`);
     if (s.btn) acts.push(`<button type="button" class="primary" data-a="${s.btn[0]}" data-i="${i}" ${ed ? "" : "disabled title=\"Pick the book first\""}>${esc(s.btn[1])}</button>`);
     if (s.fields) acts.push(`<button type="button" class="primary" data-a="save" data-i="${i}" ${ed ? "" : "disabled title=\"Pick the book first\""}>Save</button>`);
-    const aiStep = !!(s.text && (s.prompts || []).length && /^[a-z]/.test(s.text));
+    // A step with a prompt shows only who it is for and the prompt itself (the prompt holds the instructions; you copy it yourself).
+    const aiStep = !!(s.prompts || []).length, forWho = aiStep ? (s.prompts[0].who === "claude" ? "Claude" : "ChatGPT") : "";
     const attBox = s.attach ? `<div class="att">${/^Attach /.test(s.attach) ? "" : "Attach: "}${esc(s.attach)}</div>` : "";
-    // Each prompt sits in its own bordered box (its name, buttons, what to attach and the prompt text), so it can't be read as part of the instructions above or below it.
-    const pblocks = (s.prompts || []).map((p, k)=>`<div class="wfprompt"><div class="wfboxhead">Prompt${p.label ? ": " + esc(p.label) : ""}</div><div class="acts"><button type="button" class="primary" data-a="${p.who}" data-i="${i}" data-p="${k}">Open ${p.who === "claude" ? "Claude" : "ChatGPT"} with the prompt</button><span class="hint" style="align-self:center">or</span><button type="button" data-a="copy" data-i="${i}" data-p="${k}">Copy prompt</button>${aiStep && k === 0 ? `<i class="hint">(${esc(s.app)} ${esc(s.text)})</i>` : ""}</div>${k === 0 ? attBox : ""}<details><summary class="hint" style="cursor:pointer">Show the prompt</summary><pre>${esc(p.text)}</pre></details></div>`).join("");
+    const pblocks = (s.prompts || []).map(p=>`<div class="wfprompt"><pre>${esc(p.text)}</pre></div>`).join("");
     const vals = (s.vals || []).map(([k, val], j)=>`<div class="wfval"><span class="k">${esc(k)}</span>` +
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
     return head + `<div class="${cls}" data-i="${i}"><span class="n">${st && st.done ? "✓" : st && st.late ? "!" : i+1}</span>${wholeBox}<div class="body">
-      <div>${s.text && !aiStep ? `<span class="app">${esc(s.app)}:</span> ${wfRich(s.text)}` : ""}${i === next ? ` <span class="nexttag">Next</span>` : ""}</div>
+      <div>${aiStep ? `<span class="app">Prompt for ${forWho}:</span>` : s.text ? `<span class="app">${esc(s.app)}:</span> ${wfRich(s.text)}` : ""}${i === next ? ` <span class="nexttag">Next</span>` : ""}</div>
       ${st && st.note ? `<div class="stnote">${esc(st.note)}</div>` : ""}
       ${st && st.blanks ? `<div class="stnote">${esc(st.blanks.head)}<ul class="wfblanks">${st.blanks.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${st.blanks.tip ? esc(st.blanks.tip) : ""}</div>` : ""}
       ${s.cov && s.cov.length ? `<ul class="wfsub">${s.cov.map(c=>{ const r = wfCovRow(v, c);
@@ -4627,7 +4628,7 @@ function wfRender(){
       ${vals ? `<div class="wfvals">${vals}</div>` : ""}
       ${s.fields ? `<div class="wffields">${s.fields.map(([k, id])=>{ const c = COLMAP[id], cur = ed && c ? show(valueOf(ed, c)) : "";
         return `<label for="wff${i}_${esc(id)}">${esc(k)}</label><input id="wff${i}_${esc(id)}" type="text" data-col="${esc(id)}" value="${esc(cur)}" ${ed ? "" : "disabled placeholder=\"pick the book first\""}>`; }).join("")}</div>` : ""}
-      ${(s.prompts || []).length ? "" : attBox}
+      ${aiStep ? "" : attBox}
       ${pblocks}
       ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}</div></div>`;
   }).join("");
@@ -4739,17 +4740,9 @@ $("#wfbook").onchange = async ()=>{
   wfScroll = true; wfAuto = true; wfBookChanged(); };
 $("#wflist").addEventListener("click", async ev=>{
   const b = ev.target.closest("button[data-a]"); if (!b) return;
-  const a = b.dataset.a, s = wfCur[+b.dataset.i], pr = (s.prompts || [])[+b.dataset.p || 0];
+  const a = b.dataset.a, s = wfCur[+b.dataset.i];
   const msg = t=>{ $("#wfmsg").textContent = t; };
-  if (a === "claude" || a === "bob"){
-    const p = pr.text;
-    const cp = copyText(p).catch(()=>{});   // copy first: once the new tab opens, this page loses focus and the browser refuses to copy
-    window.open((a === "claude" ? "https://claude.ai/new?q=" : "https://chatgpt.com/?q=") + encodeURIComponent(p), "_blank", "noopener");
-    await cp;
-    msg(`${a === "claude" ? "Claude" : "ChatGPT"} opened with the prompt in the message box (also copied).${s.attach ? (/^Attach /.test(s.attach) ? " " : " Attach: ") + s.attach : ""}`);
-  } else if (a === "copy"){
-    try{ await copyText(pr.text); msg("Prompt copied."); }catch(e){ msg("Copy was blocked."); }
-  } else if (a === "val"){
+  if (a === "val"){
     const [k, val] = s.vals[+b.dataset.j];
     try{ await copyText(val); msg(k + " copied."); }catch(e){ msg("Copy was blocked: select the value and copy it."); }
   }
