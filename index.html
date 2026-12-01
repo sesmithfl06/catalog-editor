@@ -4879,7 +4879,7 @@ function wfRender(){
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
-    return head + `<div class="${cls}" data-i="${i}"><span class="n">${st && st.done ? "✓" : st && st.late ? "!" : num.get(i) || i+1}</span>${wholeBox}<div class="body">
+    return head + `<div class="${cls}" data-i="${i}">${st && (st.done || st.late) ? `<span class="n">${st.done ? "✓" : "!"}</span>` : ""}${wholeBox}<div class="body">
       <div>${s.text ? (aiStep ? `<b>${wfRich(wfImper(ttl))}</b>` : `<span class="app">${esc(s.app)}:</span> <b>${wfRich(ttl)}</b>`) : ""}</div>
       ${more && !aiStep ? `<div>${wfRich(more)}</div>` : ""}
       ${dues[i] && !(st && st.done) ? `<div class="stnote">${lateAt(i) ? "<b>Late:</b> was due " : "Due "}${esc(rlDay(dues[i]))}</div>` : ""}
