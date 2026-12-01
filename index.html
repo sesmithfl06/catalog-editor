@@ -4295,12 +4295,9 @@ function wfSteps(kind, lang, ed, v){
   const bibleWriteChk = v=>{ if (!v || !sb) return null; const miss = [!has(sb.word_count) && "word count", !has(sb.description) && "Story Bible Synopsis"].filter(Boolean);
     return miss.length ? {done:false, detail:"Still blank: " + miss.join(", ")} : {done:true, detail:"Story bible in the catalog"}; };
   const bibleWritePrompt = `Use the story-bible-editorial-stager skill to make the story bible for ${t}. I've attached the story's final manuscript. Check names and continuity against it, save the draft as a DOCX whose name ends in pre-images and its md copy, then fill in its details in Supabase.`;
-  const metaXx = xx ? {app:"Claude", text:"puts this edition's metadata in Supabase.", rk:"details", tick:"non_english", chk:()=>ed ? {done:true, detail:"In the catalog"} : null,
-      prompts:[{who:"claude", text:`Use the new-book-metadata skill. I've attached the translator's docx for the ${ed ? ed.language : "<language>"} edition of ${(()=>{ const en = wfEnglish(ed); return en ? wfName(en) : ed ? `“${ed.title || f}”` : "my book"; })()}${ed ? `; its file name is ${f}` : ""}. Fill in or add this edition in the Supabase catalog with the Supabase Write connector.`}]}
+  const metaXx = xx ? {app:"Claude", text:"puts this edition's metadata in Supabase and gives you its copyright page, synopsis, cover text lines, and Vellum checklist.", rk:"details", tick:"non_english", chk:()=>ed ? {done:true, detail:"In the catalog"} : null,
+      prompts:[{who:"claude", text:`Use the new-book-metadata skill. I've attached the translator's docx for the ${ed ? ed.language : "<language>"} edition of ${(()=>{ const en = wfEnglish(ed); return en ? wfName(en) : ed ? `“${ed.title || f}”` : "my book"; })()}${ed ? `; its file name is ${f}` : ""}. Fill in or add this edition in the Supabase catalog with the Supabase Write connector. Then use the non-english-edition skill to give me its copyright page, synopsis, cover text lines, and the Vellum checklist.`}]}
     : null;
-  // Each prompt is its own step.
-  const xxPages = {id:"xx_pages", app:"Claude", text:"gives you this edition's copyright page, synopsis, cover text lines, and Vellum checklist.", tick:"xx_pages",
-      prompts:[{who:"claude", text:`Use the non-english-edition skill for ${ed ? f : "the <language> edition of my book"}: give me the copyright page, synopsis, cover text lines, and the Vellum checklist.`}]};
   // id: the key this step had before the story bible prompt became its own step, so ticks made then still count.
   const metaEn = {id: db ? undefined : "claude_puts_the_metadata_in_supabase_if_", app:"Claude", text: db ? "puts the metadata in Supabase and creates the story bible with image prompts for ChatGPT to finish." : "puts the metadata in Supabase.", rk:"details",
       chk: metaChk,
@@ -4436,7 +4433,7 @@ function wfSteps(kind, lang, ed, v){
 
   const S = (stage, list) => list.map(s=>Object.assign({stage}, s));
   if (xx) return [
-    ...S("Before release", [meta, xxPages, {app:"Bowker", text:"Assign the eBook ISBN.", links:bowkerLink, chk:isbnChk([["eBook ISBN", "fmt:eBook:isbn"]])}, {app:"Catalog Editor", text:"Paste the eBook ISBN.", fields:[["eBook ISBN", "fmt:eBook:isbn"]]},
+    ...S("Before release", [meta, {app:"Bowker", text:"Assign the eBook ISBN.", links:bowkerLink, chk:isbnChk([["eBook ISBN", "fmt:eBook:isbn"]])}, {app:"Catalog Editor", text:"Paste the eBook ISBN.", fields:[["eBook ISBN", "fmt:eBook:isbn"]]},
       upscale, vellum, pages, printSpecs, nyt, coverLink, pubDate]),
     ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
   ];
