@@ -4411,18 +4411,24 @@ function wfSteps(kind, lang, ed, v){
   const notion = {id:"notion", app:"Catalog Editor", text:"Send the book to Notion.", btn:["notion", "Send this book to Notion"],
     chk: v=>v ? (v.synced ? {done:true, detail:"Sent " + rlDay(v.synced.slice(0,10))} : {done:false, detail:"Not sent to Notion yet"}) : null};
   const links = {id:"store_links", app:"Catalog Editor", text:"2 days after Pub: find the store links.", btn:["links", "Find store links for this book"], rk:["links_main","links_hardcover","links_audiobook"]};
+  // After the store links are found: fill the store numbers into the Books2Read universal link, then the Vellum link (vlink) can use them
+  const ulink = ku ? {id:"ulink", app:"Books2Read", text:"Fill in the store numbers in the universal link. (Skip for Kindle Unlimited.)", chk: v=>v ? {done:true, detail:"Kindle Unlimited: no Books2Read link"} : null}
+    : {id:"ulink", app:"Books2Read", text:"Fill in the store numbers in the universal link (the values below), make its custom link, then paste the links and how many stores it covers.",
+      links:[["Open Books2Read", "https://books2read.com/"]],
+      vals: v ? [["ASIN", v.eb["Amazon|ASIN"]], ["Apple ID", v.eb["Apple|ID"]], ["Nook link (B&N eBook)", v.eb["Barnes & Noble|URL"]], ["Google Play link", v.eb["Google Play|URL"]], ["Kobo link", v.eb["Kobo|URL"]]] : [],
+      fields:[["U-link", "sl:Books2Read|eBook|Universal Link"], ["U-link Custom", "sl:Books2Read|eBook|Custom Link"], ["Store #", "slc:Books2Read|eBook|Universal Link"]]};
 
   const S = (stage, list) => list.map(s=>Object.assign({stage}, s));
   if (xx) return [
     ...S("Before release", [meta, {app:"Bowker", text:"Assign the eBook ISBN.", links:bowkerLink, chk:isbnChk([["eBook ISBN", "fmt:eBook:isbn"]])}, {app:"Catalog Editor", text:"Paste the eBook ISBN.", fields:[["eBook ISBN", "fmt:eBook:isbn"]]},
       upscale, vellum, pages, printSpecs, nyt, coverLink, pubDate]),
-    ...S("Release and after", [live, dist, printIsbns, vlink, notion, links])
+    ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
   ];
   if (!db) return [
     ...S("Before release", [final, meta, bowker, isbnPaste, covers, upscale, vellum, pages, printSpecs, printArt, nyt, coverLink, pubDate]),
     ...S("Audiobook (only if one is offered)", [narrator, ...audioSteps]),
     ...S("Story bible (only if this book gets one)", [bibleIsbn, bibleIsbnPaste, bundleCover, bibleVellum, biblePayhip, bibleLinks]),
-    ...S("Release and after", [live, dist, printIsbns, vlink, notion, links])
+    ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
   ];
   // ---- Dragon Box ----
   return [
@@ -4448,7 +4454,7 @@ function wfSteps(kind, lang, ed, v){
       {app:"Canva", text:"Make the inside-box QR sticker (after the link is ready).", tick:"sticker"}]),
     ...S("8. Release check", [{app:"Every app", text:"Test every link, download, and the QR code.", tick:"tested"}]),
     ...S("Payhip (Pub date)", [pubDate, live, bibleLinks]),
-    ...S("Wide release", [dist, printIsbns, vlink, links])
+    ...S("Wide release", [dist, printIsbns, links, ulink, vlink])
   ];
 }
 // Done or not, from the Release checklist (rk), the catalog (chk) and ticks made here (tick). null = nothing to tell (no book, or the book isn't in progress).
