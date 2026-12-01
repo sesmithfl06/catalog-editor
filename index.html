@@ -6,7 +6,7 @@
 <title>Catalog Editor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#f6f5f2; --panel:#ffffff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e1dc; --soft:#efeee9;
@@ -257,7 +257,7 @@ dialog#rldlg::backdrop{background:#0006}
 .rlstep.done .what{color:var(--muted)}
 .rlstep .ev{color:var(--muted);font-size:12px}
 /* Story / story bible workflow lists */
-dialog#wfdlg{border:1px solid rgba(255,255,255,.3);background:linear-gradient(135deg,rgba(255,255,255,.17),rgba(255,255,255,.04) 38%,rgba(110,160,255,.09) 68%,rgba(255,255,255,.13));backdrop-filter:blur(26px) saturate(170%);-webkit-backdrop-filter:blur(26px) saturate(170%);color:#eef2f8;box-shadow:0 30px 90px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 0 60px rgba(150,190,255,.07);border-radius:12px;color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:52px 40px 56px;text-align:center;font-family:'Quicksand',system-ui,sans-serif;position:relative}
+dialog#wfdlg{border:1px solid rgba(255,255,255,.3);background:linear-gradient(135deg,rgba(255,255,255,.17),rgba(255,255,255,.04) 38%,rgba(110,160,255,.09) 68%,rgba(255,255,255,.13));backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);color:#eef2f8;box-shadow:0 30px 90px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 0 60px rgba(150,190,255,.07);border-radius:12px;color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:52px 40px 56px;text-align:center;font-family:'Quicksand',system-ui,sans-serif;position:relative}
 dialog#wfdlg::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(112deg,rgba(255,255,255,.13) 0,rgba(255,255,255,.07) 42%,transparent 42.2%),linear-gradient(180deg,rgba(255,255,255,.14),transparent 22%)}
 #wfdlg .wfstep,#wfdlg .wftodo{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 dialog#wfdlg::backdrop{background:radial-gradient(60% 50% at 18% 22%,#1d3f8a88,transparent 70%),radial-gradient(55% 50% at 82% 30%,#6a2a8c77,transparent 70%),radial-gradient(60% 55% at 70% 85%,#0b6a7a77,transparent 70%),radial-gradient(45% 40% at 20% 85%,#8a4a1a55,transparent 70%),#03040a}
@@ -4893,7 +4893,7 @@ function wfRender(){
     const attBox = s.attach ? `<div class="att">${/^Attach /.test(s.attach) ? "" : "Attach: "}${esc(s.attach)}</div>` : "";
     // The prompt itself isn't shown: one copy button per prompt, and which AI it goes into.
     const pn = (s.prompts || []).length;
-    const pblocks = aiStep ? `<div class="wfdo">Copy ${s.prompts.map((p, j)=>`<button type="button" class="wfcopy" data-a="prompt" data-i="${i}" data-j="${j}" title="Copy the prompt" aria-label="Copy the prompt">${WF_COPY_ICON}</button>${pn > 1 ? esc(p.label || "prompt " + (j + 1)) + (j < pn - 1 ? ", " : "") : " the prompt"}`).join("")} into ${forWho}.</div>` : "";
+    const pblocks = aiStep ? `<div class="wfdo">Copy ${s.prompts.map((p, j)=>`<button type="button" class="wfcopy" data-a="prompt" data-i="${i}" data-j="${j}" title="Copy the prompt" aria-label="Copy the prompt">${WF_COPY_ICON}</button>${pn > 1 ? esc(p.label || "prompt " + (j + 1)) + (j < pn - 1 ? ", " : "") : " the prompt"}`).join("")} into ${forWho}${s.text ? "" : "."}</div>` : "";
     const vals = (s.vals || []).map(([k, val], j)=>`<div class="wfval"><span class="k">${esc(k)}</span>` +
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
