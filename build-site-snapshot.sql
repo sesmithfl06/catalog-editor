@@ -230,7 +230,7 @@ alter view public.print_id_check set (security_invoker = true);
 
 -- store_link_blanks (the list behind "Find store links for shown books"): now follows the reader's own rights,
 -- and lists every blank link for every format of a book: eBook and paperback (as before), plus hardcover (Amazon, Payhip)
--- when the hardcover is offered, audiobook (Payhip, Audible, Apple, Barnes & Noble, Downpour) when the
+-- when the hardcover is offered, audiobook (Payhip, Audible, Barnes & Noble, Downpour; never Apple) when the
 -- audiobook is offered, Payhip story bible when the book has a story bible, and Payhip bundle when it has one too.
 -- The extra formats no longer depend on a missing eBook / paperback link, so a book whose only gap is, say, its
 -- Payhip audiobook link is listed too.
@@ -269,7 +269,6 @@ UNION ALL
            EXISTS ( SELECT 1 FROM formats f WHERE f.file_name = e.file_name AND f.format = 'Hardcover'::text AND NOT COALESCE(f.not_offered, false) AND COALESCE(lower(btrim(f.isbn)), ''::text) <> 'n/a'::text)),
         ('Payhip'::text,'Audiobook'::text,'URL'::text, aud.offered),
         ('Audible'::text,'Audiobook'::text,'URL'::text, aud.offered),
-        ('Apple'::text,'Audiobook'::text,'URL'::text, aud.offered),
         ('Barnes & Noble'::text,'Audiobook'::text,'URL'::text, aud.offered),
         ('Downpour'::text,'Audiobook'::text,'URL'::text, aud.offered),
         ('Payhip'::text,'Story Bible'::text,'URL'::text, bib.has),
