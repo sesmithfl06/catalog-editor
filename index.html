@@ -4490,7 +4490,7 @@ function wfSteps(kind, lang, ed, v){
       {app:"Canva", text:"Make the monthly flyer.", tick:"flyer"},
       {app:"Canva", text:"Make the inside-box QR sticker (after the link is ready).", tick:"sticker"}]),
     ...S("8. Release check", [{app:"Every app", text:"Test every link, download, and the QR code.", tick:"tested"}]),
-    ...S("Payhip (Pub date)", [pubDate, live, bibleLinks]),
+    ...S("Payhip (a week after Subsc Pub)", [pubDate, live, bibleLinks]),
     ...S("Wide release", [dist, printIsbns, links, ulink, vlink])
   ];
 }
@@ -4578,7 +4578,7 @@ function wfSplit(t){
   return [t, ""];
 }
 // Due dates: every step up to putting the book on sale is due on the book's date (Subsc Pub for a Dragon Box book's box
-// steps, the anthology date for an anthology book, else the Pub date; the public Payhip release and the stores by the Pub date). After that,
+// steps and a week after it for its public Payhip release, the anthology date for an anthology book, else the Pub date; the stores by the Pub date). After that,
 // and the narrator's steps, nothing is due: links go live when they go live.
 function wfDues(steps, ed, v, db){
   const out = steps.map(()=>"");
@@ -4587,9 +4587,12 @@ function wfDues(steps, ed, v, db){
   const main = (db && v.sub) || v.coll || pub;
   const iPay = steps.findIndex(s=>s.id === "payhip_live"), iDist = steps.findIndex(s=>s.id === "distribution");
   const last = Math.max(iPay, iDist);
-  // A Dragon Box book's public Payhip release and wide release go by the Pub date.
-  const iPub = db ? steps.findIndex(s=>/Pub date|Wide release/.test(s.stage || "")) : -1;
-  steps.forEach((s, i)=>{ if (i > last || s.nodue) return; out[i] = (iPub >= 0 && i >= iPub ? pub : main) || ""; });
+  // A Dragon Box book: its public Payhip release is a week after Subsc Pub; the wide release goes by the Pub date.
+  const iPayStage = db ? steps.findIndex(s=>/^Payhip \(/.test(s.stage || "")) : -1;
+  const iWide = db ? steps.findIndex(s=>/^Wide release/.test(s.stage || "")) : -1;
+  const weekAfter = d => { if (!d) return ""; const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + 7); return x.toISOString().slice(0,10); };
+  steps.forEach((s, i)=>{ if (i > last || s.nodue) return;
+    out[i] = (iWide >= 0 && i >= iWide ? pub : iPayStage >= 0 && i >= iPayStage ? weekAfter(v.sub) : main) || ""; });
   return out;
 }
 const wfToday = () => new Date().toISOString().slice(0,10);
