@@ -4084,7 +4084,7 @@ $("#rllist").addEventListener("change", async ev=>{
   const f = box.closest(".rlbook").dataset.f, step = box.dataset.step;
   box.disabled = true;
   try{
-    if (box.checked) await api("POST", "release_steps", {file_name:f, step, source:"Catalog Editor"}, PATCH);
+    if (box.checked) wfTickSaved(f, await api("POST", "release_steps", {file_name:f, step, source:"Catalog Editor"}, PATCH));
     else{
       const gone = await api("DELETE", `release_steps?file_name=eq.${encodeURIComponent(f)}&step=eq.${encodeURIComponent(step)}`, null, PATCH);
       if (!gone || !gone.length) throw new Error("0 rows changed (no permission, or the tick is gone)");
@@ -4638,15 +4638,18 @@ function wfRender(){
   }).join("");
   if (wfScroll && v){ wfScroll = false; const n = $("#wflist .wfstep.next"); if (n) n.scrollIntoView({block:"center"}); }
 }
+let wfLoadSeq = 0;   // only the newest load is shown, so a slower, older load can't bring back ticks from before a change
 async function wfBookChanged(force){
   wfLangFromBook(); wfRender();
   const ed = wfBook(); if (!ed || (!force && wfValsFor === ed.file_name)) return;
-  const f = ed.file_name;
-  try{ const v = await wfLoadVals(ed); if ($("#wfbook").value !== f) return; wfVals = v; wfValsFor = f;
+  const f = ed.file_name, seq = ++wfLoadSeq;
+  try{ const v = await wfLoadVals(ed); if ($("#wfbook").value !== f || seq !== wfLoadSeq) return; wfVals = v; wfValsFor = f;
     if (wfAuto){ wfAuto = false; wfKind = ed.language !== "English" ? "xx" : v.sub ? "db" : "en"; }
     wfRender(); wfCovMigrate(ed, v); }
   catch(err){ $("#wfmsg").textContent = "Couldn't load this book: " + friendly(err); }
 }
+// A tick just saved counts straight away, before the book's values are read again.
+function wfTickSaved(f, rows){ if (wfVals && wfValsFor === f) for (const r of rows || []) if (r && r.step) wfVals.ticks.set(r.step, r); }
 // Cover line ticks this browser kept before covers were saved in Supabase: moved to Supabase once, then removed here.
 async function wfCovMigrate(ed, v){
   const all = wfSubAll(), pre = ed.file_name + "|nyt_lines|";
@@ -4712,7 +4715,7 @@ $("#wfnav").addEventListener("change", ev=>{
     const ed = wfBook(); if (!ed) return;
     t.disabled = true;
     api("POST", "release_steps", {file_name:ed.file_name, step:t.dataset.tick, source:"Catalog Editor"}, PATCH)
-      .then(()=>wfBookChanged(true))
+      .then(rows=>{ wfTickSaved(ed.file_name, rows); return wfBookChanged(true); })
       .catch(err=>{ t.checked = false; t.disabled = false; $("#wfmsg").textContent = friendly(err); });
     return;
   }
@@ -4808,7 +4811,7 @@ $("#wflist").addEventListener("change", async ev=>{
   const whole = step.startsWith("wf:done:") && box.checked && !wfAll, from = wfCurIndex;
   box.disabled = true;
   try{
-    if (box.checked) await api("POST", "release_steps", {file_name:f, step, source:"Catalog Editor"}, PATCH);
+    if (box.checked) wfTickSaved(f, await api("POST", "release_steps", {file_name:f, step, source:"Catalog Editor"}, PATCH));
     else{
       const gone = await api("DELETE", `release_steps?file_name=eq.${encodeURIComponent(f)}&step=eq.${encodeURIComponent(step)}`, null, PATCH);
       if (!gone || !gone.length) throw new Error("0 rows changed (no permission, or the tick is gone)");
