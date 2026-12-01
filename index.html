@@ -4744,6 +4744,7 @@ $("#wflist").addEventListener("change", async ev=>{
   const box = ev.target.closest("input[data-tick]"); if (!box) return;
   const ed = wfBook(); if (!ed) return;
   const f = ed.file_name, step = box.dataset.tick;
+  const whole = step.startsWith("wf:done:") && box.checked && !wfAll, from = wfCurIndex;
   box.disabled = true;
   try{
     if (box.checked) await api("POST", "release_steps", {file_name:f, step, source:"Catalog Editor"}, PATCH);
@@ -4752,6 +4753,12 @@ $("#wflist").addEventListener("change", async ev=>{
       if (!gone || !gone.length) throw new Error("0 rows changed (no permission, or the tick is gone)");
     }
     await wfBookChanged(true);
+    // Checking a whole step moves on to the next step that still needs doing (or simply the next step when everything after it is done).
+    if (whole && wfBook() && wfBook().file_name === f){
+      const v = wfValsFor === f ? wfVals : null, after = wfShown().filter(i=>i > from);
+      const to = after.find(i=>{ const st = wfStatus(wfCur[i], v); return !(st && st.done); }) ?? after[0];
+      if (to != null) wfGo(to);
+    }
   }catch(err){ box.checked = !box.checked; box.disabled = false; $("#wfmsg").textContent = friendly(err); }
 });
 $("#sllist").addEventListener("click", async ev=>{
