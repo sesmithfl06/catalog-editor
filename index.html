@@ -4659,7 +4659,7 @@ function wfRender(){
   let lgrp = "";
   $("#wfnav").innerHTML = `<div class="row"><span class="grow"></span>
     <label class="chk"><input type="checkbox" id="wfassume" ${wfAssumeOn() ? "checked" : ""} title="When the book has live store links (or a live Payhip link), the steps before them show as done"> Assume steps before live links are done</label></div>
-    <details class="wftodo" ${wfStepsOpen() ? "open" : ""}><summary><b>Steps</b> (${todo.length ? todo.length + " still to do" : "all done"})</summary><ol>${shown.map(i=>{
+    <details class="wftodo" ${wfStepsOpen() ? "open" : ""}><summary><b>${todo.length ? todo.length + " still to do" : "All done"}</b> (click to see the steps)</summary><ol>${shown.map(i=>{
       const s = wfCur[i], st = sts[i], d = !!(st && st.done);
       const g = s.group && s.group !== lgrp ? `<li style="list-style:none;margin-left:-1.2em;margin-top:4px;opacity:.75"><i>${esc(s.group)}</i></li>` : "";
       lgrp = s.group || "";
@@ -4750,6 +4750,7 @@ function wfOpen(kind, file){
   $("#wfsearchlist").innerHTML = ""; $("#wfsearchlist").hidden = true;
   $("#wfmsg").textContent = "";
   wfValsFor = ""; wfVals = null; wfScroll = true;   // reload each time the list opens, so new values and ticks show
+  wfStepsIsOpen = false;
   api("GET", "edition_release_notes?select=subscription_publication&subscription_publication=not.is.null&order=subscription_publication.desc&limit=1")
     .then(r=>{ wfLastSub = String(((r || [])[0] || {}).subscription_publication || ""); if ($("#wfdlg").open) wfRender(); }).catch(()=>{});
   wfBookChanged(true);
@@ -4777,9 +4778,11 @@ for (const id of ["#wfnav", "#wfnav2"]) $(id).addEventListener("click", ev=>{
   const n = ev.target.closest("button[data-nav]"); if (n){ wfMove(+n.dataset.nav); return; }
   const g = ev.target.closest("a[data-go]"); if (g) wfGo(+g.dataset.go);
 });
-// The Steps list stays open or closed the way you left it (kept in this browser).
-const wfStepsOpen = () => { try{ return localStorage.getItem("wfstepsopen") !== "0"; }catch(e){ return true; } };
-$("#wfnav").addEventListener("toggle", ev=>{ if (ev.target.matches && ev.target.matches("details.wftodo")){ try{ localStorage.setItem("wfstepsopen", ev.target.open ? "1" : "0"); }catch(e){} } }, true);
+// The Steps list starts collapsed (its heading shows how many are still to do) each time the workflow opens,
+// and stays open or closed the way you leave it while you work.
+let wfStepsIsOpen = false;
+const wfStepsOpen = () => wfStepsIsOpen;
+$("#wfnav").addEventListener("toggle", ev=>{ if (ev.target.matches && ev.target.matches("details.wftodo")) wfStepsIsOpen = ev.target.open; }, true);
 $("#wfnav").addEventListener("change", ev=>{
   const t = ev.target;
   if (t.matches("input.wftodobox")){
