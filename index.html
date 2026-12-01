@@ -551,6 +551,7 @@ dialog#srchdlg::backdrop{background:#0005}
   <label>Section in the column list <select id="ncsec"></select></label>
   <label>Sits after <select id="ncafter"></select></label>
   <label>Hover help for the column name (optional) <textarea id="ncdesc"></textarea></label>
+  <label><input type="checkbox" id="ncowa"> Only some books have this (an empty cell gets a line and isn't a blank to fill)</label>
   <div class="row"><button id="ncgo" class="primary" type="button">Add column</button><span class="hint" id="ncmsg"></span><span class="grow"></span><button id="ncclose" type="button">Cancel</button></div>
 </dialog>
 
@@ -715,7 +716,7 @@ dialog#srchdlg::backdrop{background:#0005}
       <li>Right-click a column heading → <b>Hide column</b>, <b>Hide from here to end</b> (first in the menu), Does this go to Notion?, Clear filter, <b>Delete column…</b> (only columns in the Projects section, other than Plot Order: removes the column and what is typed in it from Supabase for every book), <b>Freeze up to this column</b> (it and everything to its left stay put when you scroll sideways), Unfreeze, <b>Reset</b> (this column's width, all column widths, column order). Title and language are always shown (the Blanks view keeps only the title); series and number in series can be hidden like any other column.</li>
       <li>Drag a heading to move the column (a blue edge shows where it lands). Drag the right edge of a heading to resize; double-click that edge to reset the width.</li>
       <li><b>Show full text</b> (above the grid) shows long cells in full; otherwise only the first line shows.</li>
-      <li><b>Blanks</b> (Columns section) shows the title plus every column that has a blank to fill for at least one book shown. Striped cells are empty because the book has no such thing (no award, no subtitle, no such format) and don't count. It loads every column, so it can take a minute.</li>
+      <li><b>Blanks</b> (Columns section) shows the title plus every column that has a blank to fill for at least one book shown. Striped cells are empty because the book has no such thing (no award, no subtitle, no such format) and don't count. It loads every column, so it can take a minute. Right-click a column heading → <b>Only some books have this</b> (a tick shows it's on) for a column most books leave empty, like Subtitle or Award: its empty cells are striped and don't count. New column has the same tick box.</li>
     </ul>
   </details>
 
@@ -967,10 +968,9 @@ async function getAll(table, order){   // table may carry a filter or a select: 
 }
 
 /* ---------- column catalog ---------- */
-// kinds: ed (editions), st (stories, shared by all languages), one (one row per edition),
-// est (English text kept on a translation), ml (marketing link), fmt (format), sb (story bible, the companion book), sl (store link), ser (series), info (worked out, read-only)
-const ONE_TABLES = {edition_subtitles:["subtitle"], edition_awards:["award","badge"], edition_release_notes:["subscription_publication","collection_publication"],
-  projects:["plot","aplus","blank_on_payhip","seo_payhip","blurb_payhip"]};
+// kinds: ed (editions), st (stories, shared by all languages), one (one row per edition: projects),
+// ml (marketing link), fmt (format), sb (story bible, the companion book), sl (store link), ser (series), info (worked out, read-only)
+const ONE_TABLES = {projects:["plot","aplus","blank_on_payhip","seo_payhip","blurb_payhip"]};
 // Which fields each format uses. eBook and paperback share the book's Publication date (editions); hardcover and audiobook keep their own.
 // The story bible is a companion book with its own row in story_bibles (SB_FIELDS below), not a format.
 // Each format has its own Price ($) here, typed in the editor. The story bible price is story_bibles.price_usd.
@@ -1035,16 +1035,38 @@ function diffText(file){
 const SB_GROUP = "Story Bible (companion book)";
 const SB_FIELDS = ["isbn","publication_date","word_count","price_usd","description"];
 const SB_SELECT = "id,file_name," + SB_FIELDS.join(",");   // never the bible text itself (bible_md), which is large
-// Column ids that changed with the October 2026 data changes, so saved views and links still find them.
-const RENAMED = {"ed:long_synopsis_lead_in":["info:long_synopsis"], "ed:long_synopsis_closing_line":["info:long_synopsis"], "promo:text":["info:long_synopsis"], "ed:long_synopsis_award_line":["info:long_synopsis"], "ed:long_synopsis_series_intro":["info:long_synopsis"], "promo:line":["info:long_synopsis"], "ed:long_synopsis":["info:long_synopsis"], "ed:series_and_book_number":["info:series_and_book_number"], "ed:chapters":["ed:audio_files","ed:chapter_notes"], "fmt:Audiobook:runtime":["fmt:Audiobook:runtime_minutes"], "info:english_title":["st:english_title"], "ser:reading_note":["ser:series_note"], "sb:price_usd":["php:Story Bible"], "one:edition_release_notes:not_released_reason":["diff:all"], "diff:extra_stories":["diff:all"], "diff:omitted_stories":["diff:all"], "diff:not_released_reason":["diff:all"], "diff:paperback_price_note":["diff:all"], "diff:audio_release_dates":["diff:all"]};
+// Column ids that changed with the October 2026 data changes (and the 1 Dec 2026 move of subtitle, award, release dates and
+// English source text into editions columns), so saved views and links still find them.
+const RENAMED = {"one:edition_subtitles:subtitle":["ed:subtitle"], "one:edition_awards:award":["ed:award"], "one:edition_awards:badge":["ed:award_badge"], "one:edition_release_notes:subscription_publication":["ed:subscription_publication"], "one:edition_release_notes:collection_publication":["ed:collection_publication"], "est:title":["ed:english_source_title"], "est:subtitle":["ed:english_source_subtitle"], "est:series_synopsis":["ed:english_source_series_synopsis"], "est:long_synopsis":["ed:english_source_long_synopsis"], "est:medium_synopsis":["ed:english_source_medium_synopsis"], "est:short_synopsis":["ed:english_source_short_synopsis"], "est:archived_short_synopsis":["ed:english_source_archived_short_synopsis"], "est:loglines":["ed:english_source_loglines"], "est:keywords":["ed:english_source_keywords"], "est:excerpts":["ed:english_source_excerpts"], "est:reviews":["ed:english_source_reviews"], "est:end_of_story_promo":["ed:english_source_end_of_story_promo"], "est:copyright_page_genres":["ed:english_source_copyright_page_genres"], "est:publication_date":["ed:english_source_publication_date"], "ed:long_synopsis_lead_in":["info:long_synopsis"], "ed:long_synopsis_closing_line":["info:long_synopsis"], "promo:text":["info:long_synopsis"], "ed:long_synopsis_award_line":["info:long_synopsis"], "ed:long_synopsis_series_intro":["info:long_synopsis"], "promo:line":["info:long_synopsis"], "ed:long_synopsis":["info:long_synopsis"], "ed:series_and_book_number":["info:series_and_book_number"], "ed:chapters":["ed:audio_files","ed:chapter_notes"], "fmt:Audiobook:runtime":["fmt:Audiobook:runtime_minutes"], "info:english_title":["st:english_title"], "ser:reading_note":["ser:series_note"], "sb:price_usd":["php:Story Bible"], "one:edition_release_notes:not_released_reason":["diff:all"], "diff:extra_stories":["diff:all"], "diff:omitted_stories":["diff:all"], "diff:not_released_reason":["diff:all"], "diff:paperback_price_note":["diff:all"], "diff:audio_release_dates":["diff:all"]};
 // The award line, series intro and promo line are no longer columns (right-click the Long Synopsis → Edit shows them, with the Essential Description): a saved view that showed one shows the Long Synopsis; its filter, sort or width on that part is dropped.
 const SYN_GONE = new Set(["ed:long_synopsis_lead_in","ed:long_synopsis_closing_line","promo:text","ed:long_synopsis_award_line","ed:long_synopsis_series_intro","promo:line"]);
+// The English columns of a translated row (editions.english_source_<field>, the English the translation was made from,
+// kept only where it differs from the English row today). Until 1 Dec 2026 they were rows of english_source_text (column ids est:<field>).
+const EST_PREFIX = "english_source_";
+const estField = c => (c && c.kind==="ed" && String(c.col||"").startsWith(EST_PREFIX)) ? c.col.slice(EST_PREFIX.length) : "";
+// Columns only some books have (field_registry.only_when_applies, e.g. Subtitle, Award, the English columns of a translated row):
+// an empty cell means it doesn't apply to that book, so it gets a line and the Blanks checkbox skips it.
+// Right-click the column → Only some books have this turns it on or off.
+function owaReg(c){ return c && (c.kind==="ed" || c.kind==="st" || (c.kind==="one" && c.t==="projects")) ? REG[c.table+"."+c.col] || null : null; }
+const onlyWhenApplies = c => !!(owaReg(c) || {}).only_when_applies;
+const owaButton = id => owaReg(COLMAP[id]) ? `<button type="button" data-a="owa">${onlyWhenApplies(COLMAP[id]) ? "✓ " : ""}Only some books have this</button>` : "";
+async function toggleOnlyWhen(id){
+  const c = COLMAP[id], r = owaReg(c); if (!r) return;
+  const on = !r.only_when_applies;
+  try{
+    const rows = await api("PATCH", `field_registry?id=eq.${r.id}`, {only_when_applies:on}, {Prefer:"return=representation"});
+    if (!rows || !rows.length) throw new Error("Only owners and editors can change this.");
+    Object.assign(r, rows[0]);
+    renderGrid();
+    setStatus(on ? `${c.label}: only some books have it. An empty cell gets a line and Blanks skips it.` : `${c.label}: every book should have it. An empty cell is a blank to fill.`, "ok");
+  }catch(e){ setStatus("Not changed: " + friendly(e), "bad"); }
+}
 function renamed(id){ if (RENAMED[id]) return RENAMED[id]; const m = /^fmt:Story Bible:(.+)$/.exec(id||""); return m ? ["sb:"+m[1]] : [id]; }
 const SKIP_ED = new Set(["id","created_at","updated_at","promo_line_id","audio_files","long_synopsis_award_line","long_synopsis_series_intro","excerpts"]);   // audio_files stays in Supabase for the script; the editor does not show it. The award line and series intro are edited in the Long Synopsis popup. Excerpts are shown and edited in the Teasers & Excerpts column.
 const SKIP_ST = new Set(["created_at","updated_at","english_title"]);   // Supabase's automatic row stamps; the editor does not show them (same as Editions). english_title always matches the English edition's title (shown with "Add the corresponding English book"); it stays in Supabase.
 let COLS = [], COLMAP = {};
 let REG = {};   // field_registry by "table.column"
-const data = {editions:[], stories:{}, one:{}, est:{}, ml:{}, fmt:{}, sb:{}, sl:{}, ser:{}, info:{}, lists:{}, promo:{}, diff:{}, tsr:{}};
+const data = {editions:[], stories:{}, one:{}, ml:{}, fmt:{}, sb:{}, sl:{}, ser:{}, info:{}, lists:{}, promo:{}, diff:{}, tsr:{}};
 const loaded = new Set();
 
 function regLabel(table, col){ const r = REG[table+"."+col]; return r ? (r.label||col) : col.replace(/_/g," ").replace(/^./,c=>c.toUpperCase()); }
@@ -1097,7 +1119,7 @@ function ownHelp(c){
   if (c.kind==="slc") return "How many stores the Books2Read Universal Link for this book covers (a whole number).";
   if (c.kind==="sl") return LINK_TYPE_HELP[c.lt] || "";
   if (c.kind==="ml") return ML_HELP[c.lt] || "";
-  if (c.kind==="est") return "The English text kept next to the translation, so you can compare them.";
+  if (estField(c)) return "The English text kept next to the translation, so you can compare them.";
   if (c.kind==="diffall") return "Everything that is different for this one book, merged: extra or omitted stories, not released reason, paperback price note, audiobook parts, and this book's own author bio, series synopsis, series URL, rating and so on. Right-click → Edit to add, change or remove one.";
   if (c.kind==="tsr") return "Teasers & Excerpts: the teasers first, then the excerpts, as in the Teasers section of the Notion page. A teaser is a couple of lines (300 characters or less) used as a marketing snippet, kept in Supabase as a marketing_copy row of type Teaser; it starts with its own line “Teaser 1”, “Teaser 2”…. An excerpt is a longer passage (several paragraphs), kept in Supabase in editions.excerpts; it starts with its own line “Excerpt 1”, “Excerpt 2”… (a note after the number, such as “Excerpt 2 (chapter 3)”, is kept). To add one, type a new “Teaser N” or “Excerpt N” line and the text under it.";
   let h = HELP[({ed:"editions", st:"stories", one:c.t, ser:"series", fmt:"formats", sb:"story_bibles", info:"info", list:"list"}[c.kind]) + "." + col] || "";
@@ -1152,7 +1174,7 @@ async function showColumn(id){
 }
 function helpFor(c){
   if (c.kind==="list" && c.col==="language") return "";   // no explanation for the Pet names & invented words column
-  if (c.kind==="est") return "";   // no explanation for the English columns in the Translations section
+  if (estField(c)) return "";   // no explanation for the English columns in the Translations section
   const parts = [];
   const regTable = {promo:c.table, ed:"editions", st:"stories", one:c.t, ser:"series", fmt:"formats", sb:"story_bibles", ml:"marketing_links", info:"editions"}[c.kind];
   const r = regTable && (REG[regTable+"."+(c.col||"")] || (c.kind==="info" && REG["edition_info."+(c.col||"")]));
@@ -1168,28 +1190,28 @@ function helpFor(c){
 // The first columns (Title, Language, Series, Book number, File name, Subtitle) are set by FAVORITES above.
 // "x:*" means every column whose id starts with x: (in their usual order). A column not listed stays right after the column it used to follow.
 const DEFAULT_ORDER = [
-  "info:whole_book_number","info:series_and_book_number","est:title","est:subtitle","ed:story_id","st:story_id","ed:sheet_order",
-  "ser:series_synopsis","est:series_synopsis","ser:series_url","ser:series_note",
-  "ed:tagline","info:long_synopsis","est:long_synopsis","ed:archived_long_synopsis","ed:essential_description",
-  "ed:medium_synopsis","est:medium_synopsis","ed:short_synopsis","est:short_synopsis","ed:archived_short_synopsis","ed:alt_short_synopsis","ed:alt_medium_synopsis","ed:alt_long_synopsis","ed:reasons_to_love",
-  "ed:loglines","est:loglines","one:edition_awards:award","one:edition_awards:badge",
+  "info:whole_book_number","info:series_and_book_number","ed:english_source_title","ed:english_source_subtitle","ed:story_id","st:story_id","ed:sheet_order",
+  "ser:series_synopsis","ed:english_source_series_synopsis","ser:series_url","ser:series_note",
+  "ed:tagline","info:long_synopsis","ed:english_source_long_synopsis","ed:archived_long_synopsis","ed:essential_description",
+  "ed:medium_synopsis","ed:english_source_medium_synopsis","ed:short_synopsis","ed:english_source_short_synopsis","ed:archived_short_synopsis","ed:alt_short_synopsis","ed:alt_medium_synopsis","ed:alt_long_synopsis","ed:reasons_to_love",
+  "ed:loglines","ed:english_source_loglines","ed:award","ed:award_badge",
   "st:main_plot","st:subplots","one:projects:plot",
   "info:publisher","info:author","info:author_bio","ed:translator","ed:proofreader",
-  "ed:publication_date","est:publication_date","one:edition_release_notes:subscription_publication","one:edition_release_notes:collection_publication","ed:anthology_only","diff:all",
+  "ed:publication_date","ed:english_source_publication_date","ed:subscription_publication","ed:collection_publication","ed:anthology_only","diff:all",
   "st:rating","st:explicit_content","st:spice","calc:min_age","st:age_max","st:audience",
   "ed:word_count","ed:chapter_notes","ed:paperback_pages","ed:paperback_page_size","ed:character_sheet_included","st:connected_universe",
   "fmt:eBook:price_usd","fmt:eBook:library_price_usd","fmt:eBook:isbn","fmt:eBook:*",
   "fmt:Paperback:*","fmt:Hardcover:*","fmt:Audiobook:*","fmt:*",
-  "ed:keywords","est:keywords","ed:seo","st:tags","st:display_tags","st:main_genre_differentiated",
-  "tsr:Teaser","est:excerpts","list:reviews","est:reviews","list:copy",
-  "ed:end_of_story_promo","est:end_of_story_promo","ed:new_end_of_story_promo_file_name","ed:new_end_of_story_promo_rule",
+  "ed:keywords","ed:english_source_keywords","ed:seo","st:tags","st:display_tags","st:main_genre_differentiated",
+  "tsr:Teaser","ed:english_source_excerpts","list:reviews","ed:english_source_reviews","list:copy",
+  "ed:end_of_story_promo","ed:english_source_end_of_story_promo","ed:new_end_of_story_promo_file_name","ed:new_end_of_story_promo_rule",
   "info:translation_cache","calc:bestseller_line",
-  "ed:bisac","ed:thema","ed:copyright_page_genres","est:copyright_page_genres","ed:bowker_genres","ed:amazon_genres","ed:bn_genres","ed:kobo_genres","ed:apple_genres",
+  "ed:bisac","ed:thema","ed:copyright_page_genres","ed:english_source_copyright_page_genres","ed:bowker_genres","ed:amazon_genres","ed:bn_genres","ed:kobo_genres","ed:apple_genres",
   "ed:kindle_unlimited","ed:ai_texts","ed:ai_images","ed:ai_translations",
   "sl:Books2Read|eBook|Universal Link","sl:Books2Read|eBook|Custom Link","sl:Amazon|eBook|ASIN","sl:Apple|eBook|ID","sl:Barnes & Noble|eBook|URL","sl:Google Play|eBook|URL","sl:Kobo|eBook|URL",
   "slc:Books2Read|eBook|Universal Link","ed:vellum_link_created","sl:Payhip|*","sl:*",
   "ml:Amazon affiliate link:url","ml:Apple Books affiliate link:url","aff:*","ml:*",
-  "sb:*","list:bookclub","list:*","est:*"
+  "sb:*","list:bookclub","list:*","ed:english_source_*"
 ];
 function applyDefaultOrder(){
   const old = COLS.slice().sort((a,b)=>a.order-b.order || a.label.localeCompare(b.label));
@@ -1204,15 +1226,15 @@ function applyDefaultOrder(){
 // Only the sidebar grouping and the order inside each group are set here; the grid's column order (c.order) is untouched.
 const GROUP_ORDER = ["Book Basics","Story","Series","Marketing","Distribution","Story Bible (companion book)","Store IDs","Links","Projects","Translations"];
 const GROUP_ITEMS = {
-  "Book Basics": ["ed:file_name","ed:title","one:edition_subtitles:subtitle","ed:language","ed:series","ed:number_in_series","info:series_and_book_number","one:projects:plot",
+  "Book Basics": ["ed:file_name","ed:title","ed:subtitle","ed:language","ed:series","ed:number_in_series","info:series_and_book_number","one:projects:plot",
     "ed:loglines","ed:short_synopsis","ed:medium_synopsis","info:long_synopsis","ed:essential_description","ed:archived_short_synopsis","ed:archived_long_synopsis","ed:reasons_to_love","ed:alt_short_synopsis","ed:alt_medium_synopsis","ed:alt_long_synopsis",
     "st:rating","st:explicit_content","st:spice","calc:min_age","st:age_max","st:audience","st:main_genre_differentiated",
     "ed:word_count","ed:audio_files","ed:chapter_notes","ed:paperback_pages","ed:paperback_page_size","ed:character_sheet_included","ed:publication_date","ed:anthology_only",
-    "diff:all","one:edition_release_notes:subscription_publication","info:publisher","one:edition_release_notes:collection_publication",
+    "diff:all","ed:subscription_publication","info:publisher","ed:collection_publication",
     "list:authors_note","info:author","info:author_bio","ed:translator","ed:proofreader","ed:sheet_order","ed:story_id","st:story_id"],
   "Story": ["st:main_plot","st:subplots","st:connected_universe","list:main_characters","list:all_characters","list:char_facts","list:char_settings","list:char_rels","list:species","list:technology","list:language","list:rare","list:pron","list:scenes"],
   "Series": ["ser:series_synopsis","ser:series_url","ser:series_note"],
-  "Marketing": ["ed:tagline","st:tags","st:display_tags","tsr:Teaser","one:edition_awards:award","one:edition_awards:badge","ed:end_of_story_promo","list:reviews","list:copy"],
+  "Marketing": ["ed:tagline","st:tags","st:display_tags","tsr:Teaser","ed:award","ed:award_badge","ed:end_of_story_promo","list:reviews","list:copy"],
   "Distribution": ["ed:kindle_unlimited","ed:keywords","ed:seo","ed:bisac","ed:copyright_page_genres","ed:thema","ed:bowker_genres","ed:amazon_genres","ed:bn_genres","ed:kobo_genres","ed:apple_genres","ed:ai_texts","ed:ai_images","ed:vellum_link_created","info:whole_book_number"],
   "Story Bible (companion book)": ["sl:Payhip|Story Bible|URL","sb:price_usd","sl:BookFunnel|Story Bible|URL","sb:isbn","sb:publication_date","sb:word_count","sb:description","list:bookclub"],
   "Store IDs": ["sl:Amazon|eBook|ASIN","sl:Amazon|Paperback|ASIN","sl:Amazon|Hardcover|ASIN","sl:Apple|eBook|ID"],   // IDs, not links
@@ -1221,11 +1243,11 @@ const GROUP_ITEMS = {
     "ed:new_end_of_story_promo_file_name","ed:new_end_of_story_promo_rule"],   // the new end promo is a project not started yet: new books don't fill it
   "Translations": ["ed:ai_translations","info:translation_cache","calc:bestseller_line"]
 };
-const KIND_GROUP = {dbx:"Links", tsr:"Marketing", calc:"Book Basics", promo:"Book Basics", ed:"Book Basics", one:"Book Basics", info:"Book Basics", st:"Story", list:"Story", ser:"Series", diff:"Book Basics", fmt:"Distribution", sb:SB_GROUP, sl:"Links", ml:"Links", aff:"Links", est:"Translations"};
+const KIND_GROUP = {dbx:"Links", tsr:"Marketing", calc:"Book Basics", promo:"Book Basics", ed:"Book Basics", one:"Book Basics", info:"Book Basics", st:"Story", list:"Story", ser:"Series", diff:"Book Basics", fmt:"Distribution", sb:SB_GROUP, sl:"Links", ml:"Links", aff:"Links"};
 const FORMAT_RANK = {"eBook":0,"Paperback":1,"Hardcover":2,"Audiobook":3,"Story Bible":4};
 function placeCol(c){
   for (const g of GROUP_ORDER){ const i = GROUP_ITEMS[g].indexOf(c.id); if (i>=0){ c.group = g; c.so = i; return; } }
-  c.group = (c.kind==="sl" && (c.lt==="ASIN" || c.lt==="ID")) ? "Store IDs" : KIND_GROUP[c.kind] || "Book Basics";   // any column not listed above lands with its kind (an ASIN or ID with the Store IDs)
+  c.group = (c.kind==="sl" && (c.lt==="ASIN" || c.lt==="ID")) ? "Store IDs" : estField(c) ? "Translations" : KIND_GROUP[c.kind] || "Book Basics";   // any column not listed above lands with its kind (an ASIN or ID with the Store IDs)
   c.so = 1000 + ((c.kind==="fmt") ? (FORMAT_RANK[c.f]??9)*1000 + c.order : (c.kind==="ml" || c.kind==="aff") ? 5000 + c.order : c.order);
 }
 // Built-in nicknames: shown unless a saved name (right-click → Rename column…) replaces them. "Back to the original name" saves {plain:true}.
@@ -1241,7 +1263,7 @@ const DEFAULT_NICKS = {
   "info:translation_cache":"Translation Cache", "calc:bestseller_line":"Bestseller line",
   "ed:end_of_story_promo":"End promo (current)", "ed:new_end_of_story_promo_file_name":"New end promo project file", "ed:new_end_of_story_promo_rule":"New end promo project rule",
   "ed:character_sheet_included":"Char sheet", "st:main_genre_differentiated":"Main genre", "ed:vellum_link_created":"Vellum link",
-  "one:edition_release_notes:subscription_publication":"Subsc Pub", "one:edition_release_notes:collection_publication":"Collection Pub"
+  "ed:subscription_publication":"Subsc Pub", "ed:collection_publication":"Collection Pub"
 };
 const FMT_SHORT = {"eBook":"eB", "Paperback":"Pb", "Hardcover":"Hc", "Audiobook":"Aud", "Story Bible":"SB"};
 const STORE_SHORT = {"Barnes & Noble":"BN"};
@@ -1262,13 +1284,13 @@ function addCol(c){ placeCol(c); c.defNick = defaultNick(c); const n = colNameEn
 function buildCatalog(sample){
   COLS = []; COLMAP = {};
   const edCols = ((sample.edKeys && sample.edKeys.length) ? sample.edKeys : Object.keys(sample.editions[0]||{})).filter(c=>!SKIP_ED.has(c));
-  for (const c of edCols) addCol({id:"ed:"+c, kind:"ed", col:c, table:"editions", label:regLabel("editions",c), group:regGroup("editions",c,"Edition"), order:regOrder("editions",c), ro:c==="sheet_order"});
+  for (const c of edCols){ const est = c.startsWith(EST_PREFIX);   // the English columns of a translated row: as when they were a table of their own
+    addCol({id:"ed:"+c, kind:"ed", col:c, table:"editions", label:regLabel("editions",c), group:est ? "English text on translations" : regGroup("editions",c,"Edition"), order:est ? 5000 : regOrder("editions",c), note:est ? "Only on translated editions" : undefined, ro:c==="sheet_order"}); }
   for (const c of sample.storyCols) if (c!=="story_id" && !SKIP_ST.has(c)) addCol({id:"st:"+c, kind:"st", col:c, table:"stories", label:regLabel("stories",c), group:"Story (shared by all languages)", order:regOrder("stories",c), ro:false});
   const regOk = Object.keys(REG).length > 0;   // a project column deleted in the editor (Delete column) is gone from field_registry, so it is left out
   // projects: the columns above, then any added with right-click the Projects section → Add column… (found in field_registry)
   const oneTables = {...ONE_TABLES, projects:[...ONE_TABLES.projects, ...Object.values(REG).filter(r=>r.table_name==="projects" && !ONE_TABLES.projects.includes(r.column_name) && !["id","file_name","created_at","updated_at"].includes(r.column_name)).map(r=>r.column_name)]};
   for (const [t,cs] of Object.entries(oneTables)) for (const c of cs) if (!(t==="projects" && c!=="plot" && regOk && !REG[t+"."+c])) addCol({id:`one:${t}:${c}`, kind:"one", t, col:c, table:t, label:regLabel(t,c), group:regGroup(t,c,"Edition extras"), order:regOrder(t,c), ro:false});
-  for (const f of sample.estFields) addCol({id:"est:"+f, kind:"est", field:f, table:"english_source_text", label:(f==="title" ? "English source title" : "English "+f.replace(/_/g," ")), group:"English text on translations", order:5000, note:"Only on translated editions", ro:false});
   for (const l of sample.mlTypes){ const a = AFF_ML[l];
     addCol({id:"ml:"+l+":url", kind:"ml", lt:l, col:"url", table:"marketing_links", label:l, group:"Marketing links", order:a ? 6000.1 : 6000, ro:!!a, aff:a, note:a ? AFF_NOTE : undefined});
     if (l==="Cover image") addCol({id:"ml:"+l+":alt_text", kind:"ml", lt:l, col:"alt_text", table:"marketing_links", label:"Cover alt text", group:"Marketing links", order:6001, ro:false}); }
@@ -1324,9 +1346,10 @@ function warnDuplicateLabels(){
 /* ---------- loading ---------- */
 // The long texts on editions (about 3 MB of the 4 MB) are left out of the first load and read on their own,
 // in the background right after "Ready", or first when a view shows one of them.
-const ED_HEAVY = ["excerpts","archived_long_synopsis","essential_description","medium_synopsis","loglines","archived_short_synopsis","alt_long_synopsis"];
+const ED_HEAVY = ["excerpts","archived_long_synopsis","essential_description","medium_synopsis","loglines","archived_short_synopsis","alt_long_synopsis",
+  ...["series_synopsis","long_synopsis","medium_synopsis","short_synopsis","archived_short_synopsis","loglines","excerpts","reviews","end_of_story_promo"].map(f=>EST_PREFIX+f)];   // the long English texts of translated rows too
 const ED_HEAVY_SET = new Set(ED_HEAVY);
-function needTable(c){ if (c.kind==="aff") return "ml"; if (c.kind==="ed" && ED_HEAVY_SET.has(c.col)) return "edheavy"; if (c.kind==="ed" && ED_FMT[c.col]) return "fmt"; if (c.kind==="calc" && c.col==="bestseller_line") return "bl"; return {tsr:"tsr", promo:"promo", st:"stories", one:"one:"+c.t, est:"est", diff:"diff", diffall:"diff", ml:"ml", fmt:"fmt", sb:"sb", sl:"sl", slc:"sl", ser:"ser", info:"info", calc:"stories", list:"list:"+c.col}[c.kind]; }
+function needTable(c){ if (c.kind==="aff") return "ml"; if (c.kind==="ed" && ED_HEAVY_SET.has(c.col)) return "edheavy"; if (c.kind==="ed" && ED_FMT[c.col]) return "fmt"; if (c.kind==="calc" && c.col==="bestseller_line") return "bl"; return {tsr:"tsr", promo:"promo", st:"stories", one:"one:"+c.t, diff:"diff", diffall:"diff", ml:"ml", fmt:"fmt", sb:"sb", sl:"sl", slc:"sl", ser:"ser", info:"info", calc:"stories", list:"list:"+c.col}[c.kind]; }
 // The Payhip product code is the last part of the book's Payhip link (payhip.com/b/<code>).
 const payhipCode = l => { const m = /\/b\/([^\/?#]+)/.exec((l && (l.link_or_id || l.reader_link)) || ""); return m ? m[1] : null; };
 const inflight = {};   // table -> its load in progress, so the background preload and opening a view never fetch the same table twice
@@ -1346,7 +1369,6 @@ async function loadTable(n){
       for (const ed of data.editions){ const r = byFile[ed.file_name]; if (r) for (const k of ED_HEAVY) if (!(k in ed)) ed[k] = r[k]; }
     }
     else if (n.startsWith("one:")){ const t=n.slice(4); data.one[t]={}; for (const r of await getAll(t)) data.one[t][r.file_name]=r; }
-    else if (n==="est"){ for (const r of await getAll("english_source_text")) data.est[r.file_name+"|"+r.field]=r; }
     else if (n==="diff"){ for (const r of await getAll("edition_differences")) data.diff[r.file_name+"|"+r.field]=r; }
     else if (n==="ml"){ for (const r of await getAll("marketing_links")) data.ml[r.file_name+"|"+r.link_type]=r; }
     else if (n==="fmt"){ for (const r of await getAll("formats")) data.fmt[r.file_name+"|"+r.format]=r; }
@@ -1436,9 +1458,9 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   const last = first && !pendingJump ? readLastView() : null;
   if (first && !pendingJump && !last) openSearch(true);
   if (last){ srchFirst = true; $("#gridwrap").innerHTML = `<div class="empty">Opening your last view${last.name ? " (" + esc(last.name) + ")" : ""}…</div>`; }
-  loaded.clear(); for (const k of ["stories","est","ml","fmt","sb","sl","ser","info","lists","promo","diff","bl","tsr","dbx"]) data[k]={}; data.one={};
+  loaded.clear(); for (const k of ["stories","ml","fmt","sb","sl","ser","info","lists","promo","diff","bl","tsr","dbx"]) data[k]={}; data.one={};
   let edKeys = [];
-  const [reg, refs, eds, storyOne, estF, mlT, fmts, slK, lcols, affR, cnames, authR, dbxR] = await Promise.all([
+  const [reg, refs, eds, storyOne, mlT, fmts, slK, lcols, affR, cnames, authR, dbxR] = await Promise.all([
     api("GET","field_registry?select=*").catch(()=>[]),
     api("GET","reference_lists?select=list_name,value,note,sort_order&order=list_name.asc,sort_order.asc&limit=5000").catch(()=>[]),
     // every column name (one book), then every book without the long texts (ED_HEAVY loads right after)
@@ -1446,7 +1468,6 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
       const light = edKeys.filter(k=>!ED_HEAVY_SET.has(k));
       return getAll("editions?select=" + (light.length ? light.join(",") : "*"), "sheet_order.asc.nullslast,file_name.asc"); }),
     api("GET","stories?select=*&limit=1"),
-    api("GET","english_source_text?select=field&limit=5000").catch(()=>[]),
     api("GET","marketing_links?select=link_type&limit=5000").catch(()=>[]),
     api("GET","formats?select=format&limit=5000").catch(()=>[]),
     getAll("store_links").catch(()=>[]),
@@ -1469,7 +1490,7 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   for (const r of slK) data.sl[`${r.file_name}|${r.store}|${r.format}|${r.link_type}`]=r; loaded.add("sl");
   const uniq = (a,k)=>[...new Set(a.map(r=>r[k]))].filter(Boolean).sort();
   const fmtOrder = ["eBook","Paperback","Hardcover","Audiobook","Story Bible"];
-  buildCatalog({editions:eds, edKeys, storyCols:Object.keys((storyOne||[])[0]||{}), estFields:uniq(estF,"field"), mlTypes:uniq(mlT,"link_type"),
+  buildCatalog({editions:eds, edKeys, storyCols:Object.keys((storyOne||[])[0]||{}), mlTypes:uniq(mlT,"link_type"),
     formats:uniq(fmts,"format").sort((a,b)=>fmtOrder.indexOf(a)-fmtOrder.indexOf(b)),
     slKeys:[...new Set(slK.map(r=>`${r.store}|${r.format}|${r.link_type}`))].sort(),
     dbxLabels:[...new Set([...DBX_LABELS, ...dbxR.map(r=>r.label).sort()])]});
@@ -1521,7 +1542,7 @@ function syncColList(){
   document.querySelectorAll("#collist .grp").forEach(g=>{ const n = g.querySelectorAll("input:checked").length; g.querySelector(".n").textContent = n ? n+" ticked" : ""; });
   updateColCount();
 }
-const TITLE_NEXT = {"one:edition_subtitles:subtitle":-99.8};   // right after the title: subtitle
+const TITLE_NEXT = {"ed:subtitle":-99.8};   // right after the title: subtitle
 function isFront(c){ return KEY_COLS.has(c.id) || c.id in TITLE_NEXT; }
 function sortCols(list){ return list.sort((a,b)=>(isFront(b)-isFront(a)) || orderOf(a)-orderOf(b)); }
 function ticked(){ return sortCols(COLS.filter(c=>checked.has(c.id))); }
@@ -1647,14 +1668,14 @@ async function setSection(grp, on){
    section (two-way: loglines, excerpts, teasers, awards, links, reviews, marketing copy; always sent, no setting) and
    "📝 Notion only". notionKey gives the field_registry row the sync checks for an editor column; "shared" and "story" have no
    setting; "" means the sync has no place for it (worked-out columns that combine other columns). */
-const NOTION_SHARED_ED = new Set(["loglines","excerpts"]);
+const NOTION_SHARED_ED = new Set(["loglines","excerpts","award"]);
 const NOTION_STORY_LISTS = new Set(["main_characters","all_characters","char_settings","char_rels","species","technology","rare","bookclub"]);
 function notionKey(c){
   if (!c) return "";
   if (c.kind==="ml" || c.kind==="sl" || c.kind==="tsr") return "shared";
   if (c.kind==="list") return (c.col==="reviews" || c.col==="copy") ? "shared" : NOTION_STORY_LISTS.has(c.col) ? "story" : "";
   if ((c.kind==="ed" || c.kind==="info") && NOTION_SHARED_ED.has(c.col)) return "shared";
-  if (c.kind==="one" && c.t==="edition_awards") return c.col==="award" ? "shared" : "";
+  if (c.kind==="ed" && (c.col==="award_badge" || estField(c))) return "";
   if (c.kind==="ser") return c.col==="series_url" ? "shared" : "series."+c.col;
   if (c.kind==="ed" || c.kind==="info") return c.col==="translation_cache" ? "" : "editions."+c.col;
   if (c.kind==="st") return "stories."+c.col;
@@ -1672,10 +1693,10 @@ function notionWhy(c){
   if (c.kind==="calc" && c.col==="min_age") return " Min Age is worked out from Rating; send " + colRef("st:rating", "Rating") + " instead.";
   if (c.kind==="calc") return " It is read from another Supabase table (bestseller_lines), and the Notion page has no field for this because it is a worked-out/calculated column, edition difference, or image.";
   if (c.kind==="aff"){ const sl = COLS.find(x=>x.kind==="sl" && x.id.startsWith("sl:"+c.id.slice(4).split("|")[0]+"|")); return " Affiliate links are worked out from the store IDs; the " + (sl ? colRef(sl.id, "store links") : "store links") + " themselves go, in the Shared section."; }
-  if (c.kind==="est") return " English text on a translation is shown automatically beside the translated field in the box.";
+  if (estField(c)) return " English text on a translation is shown automatically beside the translated field in the box.";
   if (c.kind==="diff" || c.kind==="diffall") return " The Notion page has no field for this because it is a worked-out/calculated column, edition difference, or image.";
   if (c.kind==="slc") return " The Books2Read store count is only used here; the " + colRef("sl:Books2Read|eBook|Universal Link", "Books2Read link") + " goes, in the Shared section.";
-  if (c.kind==="one" && c.t==="edition_awards") return " The award badge (an image) has no place on the Notion page; the " + colRef("one:edition_awards:award", "award text") + " goes, in the Shared section.";
+  if (c.kind==="ed" && c.col==="award_badge") return " The award badge (an image) has no place on the Notion page; the " + colRef("ed:award", "award text") + " goes, in the Shared section.";
   if (c.col==="translation_cache") return " It is only used inside the Catalog Editor.";
   return " The Notion page has no field for this because it is a worked-out/calculated column, edition difference, or image.";
 }
@@ -1808,9 +1829,9 @@ $("#collist").addEventListener("contextmenu", e=>{
     e.preventDefault(); closeCtx(); qmClose();
     const m = document.createElement("div"); m.className = "ctx";
     const cc = COLMAP[cid];
-    m.innerHTML = (cc && cc.full ? `<button type="button" data-a="full">Show full name</button>` : "") + (q ? `<button type="button" data-a="what">What's this?</button>` : "") + `<button type="button" data-a="notion">Does this go to Notion?</button><button type="button" data-a="rename">Rename column…</button>`;
+    m.innerHTML = (cc && cc.full ? `<button type="button" data-a="full">Show full name</button>` : "") + (q ? `<button type="button" data-a="what">What's this?</button>` : "") + `<button type="button" data-a="notion">Does this go to Notion?</button><button type="button" data-a="rename">Rename column…</button>` + owaButton(cid);
     m.style.left = Math.min(e.clientX, innerWidth-200)+"px"; m.style.top = Math.min(e.clientY, innerHeight-150)+"px";
-    m.addEventListener("click", ev=>{ const b = ev.target.closest("button"); if(!b) return; ev.stopPropagation(); closeCtx(); if (b.dataset.a==="full") showFullName(cid, ev.clientX, ev.clientY); else if (b.dataset.a==="rename") openRename(cid); else if (b.dataset.a==="notion") showNotion(cid); else qmShow(q); });
+    m.addEventListener("click", ev=>{ const b = ev.target.closest("button"); if(!b) return; ev.stopPropagation(); closeCtx(); if (b.dataset.a==="full") showFullName(cid, ev.clientX, ev.clientY); else if (b.dataset.a==="rename") openRename(cid); else if (b.dataset.a==="owa") toggleOnlyWhen(cid); else if (b.dataset.a==="notion") showNotion(cid); else qmShow(q); });
     document.body.appendChild(m); ctxMenu = m;
     return;
   }
@@ -1878,7 +1899,7 @@ $("#showrows").onclick = showAllRows;
 const SYN_FIELDS = new Set(["short_synopsis","medium_synopsis","long_synopsis","essential_description","archived_short_synopsis","archived_long_synopsis","alt_short_synopsis","alt_medium_synopsis","alt_long_synopsis"]);
 const AUTHORS_KEY = "editor_prose_authors";   // settings row: {"<column id>|<file name or series>": "ai" | "human"}, set by right-click → Change to …
 let PROSE_AUTHORS = {};
-const authorKey = (ed, c) => c.id + "|" + (c.kind==="ser" ? ed.series : ed.file_name);
+const authorKey = (ed, c) => (estField(c) ? "est:" + estField(c) : c.id) + "|" + (c.kind==="ser" ? ed.series : ed.file_name);   // English columns keep their marks from when their id was est:<field>
 function proseAuthor(ed, c){
   const rule = proseAuthorRule(ed, c); if (!rule) return "";
   const own = PROSE_AUTHORS[authorKey(ed, c)];
@@ -1896,8 +1917,8 @@ async function setProseAuthor(ed, c, who){
   }catch(e){ setStatus("Not saved: " + e.message, "bad"); }
 }
 function proseAuthorRule(ed, c){
-  if (!c || !["ed","est","ser","info"].includes(c.kind)) return "";
-  const f = c.col || c.field;
+  if (!c || !["ed","ser","info"].includes(c.kind)) return "";
+  const f = estField(c) || c.col || c.field;
   const isProse = f==="reasons_to_love" || f==="loglines" || f==="series_synopsis" || SYN_FIELDS.has(f);
   if (!isProse) return "";
   let t = ""; try{ t = String(valueOf(ed, c) ?? "").trim(); }catch(_){}
@@ -1955,7 +1976,7 @@ $("#gridwrap").addEventListener("contextmenu", e=>{
   const locked = blanksOn() ? id===BLANK_KEEP : NO_HIDE.has(id);
   const m = document.createElement("div"); m.className = "ctx";
   m.innerHTML = (locked ? `<button type="button" disabled>Always shown</button>` : `<button type="button" data-a="hide">Hide column</button>`) + `<button type="button" data-a="end">Hide from here to end</button>`
-    + (COLMAP[id] && COLMAP[id].full ? `<button type="button" data-a="full">Show full name</button>` : "") + `<button type="button" data-a="notion">Does this go to Notion?</button><button type="button" data-a="rename">Rename column…</button>` + (colFilters[id] ? `<button type="button" data-a="unfilter">Clear filter</button>` : "")
+    + (COLMAP[id] && COLMAP[id].full ? `<button type="button" data-a="full">Show full name</button>` : "") + `<button type="button" data-a="notion">Does this go to Notion?</button><button type="button" data-a="rename">Rename column…</button>` + owaButton(id) + (colFilters[id] ? `<button type="button" data-a="unfilter">Clear filter</button>` : "")
     + (canDeleteCol(id) ? `<button type="button" data-a="delcol">Delete column…</button>` : "")
     + `<button type="button" data-a="freeze">Freeze up to this column</button>` + (frozenN>1 ? `<button type="button" data-a="unfreeze">Unfreeze (first column only)</button>` : "")
     + (colWidths[id] || Object.keys(colWidths).length || colOrder.length ? `<button type="button" data-a="tog" data-s="reset">Reset ▸</button><div class="sub" data-s="reset" hidden>`
@@ -1969,6 +1990,7 @@ $("#gridwrap").addEventListener("contextmenu", e=>{
     if (b.dataset.a==="notion"){ showNotion(id); return; }
     if (b.dataset.a==="full"){ ev.stopPropagation(); showFullName(id, ev.clientX, ev.clientY); return; }
     if (b.dataset.a==="rename"){ openRename(id); return; }
+    if (b.dataset.a==="owa"){ toggleOnlyWhen(id); return; }
     if (b.dataset.a==="unfilter"){ clearFilter(id); return; }
     if (b.dataset.a==="delcol"){ deleteColumn(id); return; }
     if (b.dataset.a==="freeze"){ freezeTo(id); return; }
@@ -2122,7 +2144,7 @@ function affUrl(ed, a){
 /* ---------- values ---------- */
 function rowKey(ed, c){
   switch(c.kind){
-    case "est": case "diff": return ed.file_name+"|"+c.field;
+    case "diff": return ed.file_name+"|"+c.field;
     case "ml": return ed.file_name+"|"+c.lt;
     case "fmt": return ed.file_name+"|"+c.f;
     case "sb": return ed.file_name;
@@ -2137,7 +2159,6 @@ function valueOf(ed, c){
     case "ed": return ed[c.col];
     case "st": r = data.stories[ed.story_id]; return r ? r[c.col] : null;
     case "one": r = (data.one[c.t]||{})[ed.file_name]; return r ? r[c.col] : null;
-    case "est": r = data.est[rowKey(ed,c)]; return r ? r.english_text : null;
     case "diff": r = data.diff[rowKey(ed,c)]; return r ? r.value : null;
     case "diffall": return diffText(ed.file_name);
     case "ml": r = data.ml[rowKey(ed,c)]; return r ? r[c.col] : null;
@@ -2212,7 +2233,7 @@ function excerptsToSave(items, oldText){
 function canEdit(ed, c){
   if (c.ro) return false;
   if (c.kind==="st") return !!ed.story_id;
-  if (c.kind==="est") return ed.language !== "English";
+  if (estField(c)) return ed.language !== "English";
   if (c.kind==="ser") return !!ed.series && !!data.ser[rowKey(ed,c)];
   if (c.kind==="fmt") return !!data.fmt[rowKey(ed,c)] || c.f==="eBook";   // only formats the book has (add one with right-click → Add format); the eBook row is made on the first save
   if (c.kind==="sb") return !!data.sb[ed.file_name];      // only books that have a story bible; add one with right-click
@@ -2222,7 +2243,7 @@ function canEdit(ed, c){
 function whyNoEdit(ed, c){
   const name = ed.title || ed.file_name;
   if (c.kind==="st" && !ed.story_id) return `${name} isn't linked to a story, and this column is kept on the story. Link it in Supabase → Table Editor → editions (fill story_id for this book), then reload.`;
-  if (c.kind==="est" && ed.language==="English") return "English text kept on a translation only exists on translated books. For an English book, edit the real column (the one this sits beside).";
+  if (estField(c) && ed.language==="English") return "English text kept on a translation only exists on translated books. For an English book, edit the real column (the one this sits beside).";
   if (c.kind==="ser" && !ed.series) return `${name} isn't in a series. Set its series in the Series column first, then this opens up.`;
   if (c.kind==="ser") return `This series has no ${ed.language} row yet. Add one in Supabase → Table Editor → series (series “${ed.series}”, language ${ed.language}), then reload.`;
   if (c.kind==="fmt") return `This book has no ${c.f}. Right-click → Add ${c.f} for this book, then edit it.`;
@@ -2406,13 +2427,14 @@ function searchRows(L, S, q){
   });
 }
 // Does the book have a row in this column's table? No row = the book isn't part of that table
-// (e.g. no award, no subtitle, no release note, no edition difference), so the empty cell is nothing to fill.
+// (e.g. no edition difference, no story bible), so the empty cell is nothing to fill. The same for an empty cell of a
+// column only some books have (field_registry.only_when_applies: Subtitle, Award, the English columns of a translated row…).
 function hasRow(ed, c){
+  if (onlyWhenApplies(c) && isEmpty(valueOf(ed,c))) return false;   // only some books have it: empty = doesn't apply to this book
   if (c.aff) return !!affRegion(ed, c.aff) && (offeredHere(ed,c) || !!data.sl[`${ed.file_name}|${c.aff.s}|${c.aff.f}|${c.aff.s==="Amazon" ? "ASIN" : "ID"}`]);   // Amazon Italy only applies to Italian editions
   switch(c.kind){
     case "st": return !!data.stories[ed.story_id];
     case "one": return !!(data.one[c.t]||{})[ed.file_name];
-    case "est": return !!data.est[rowKey(ed,c)];
     case "diff": return !!data.diff[rowKey(ed,c)];
     case "diffall": return diffRows(ed.file_name).length > 0;
     case "ml": return !!data.ml[rowKey(ed,c)];
@@ -3300,12 +3322,6 @@ async function write(ed, c, v){
       else if (v!=null){ data.one[c.t][ed.file_name] = await insertOne(c.t, {file_name:ed.file_name, [c.col]:v}); }
       return;
     }
-    case "est": {
-      const k = rowKey(ed,c), cur = data.est[k], f = fn+"&field=eq."+q(c.field);
-      if (v==null){ if (cur) data.est[k] = await patchOne("english_source_text", f, {english_text:null}); return; }   // clearing blanks the text and keeps the row
-      data.est[k] = cur ? await patchOne("english_source_text", f, {english_text:v}) : await insertOne("english_source_text", {file_name:ed.file_name, field:c.field, english_text:v});
-      return;
-    }
     case "diffall": throw new Error("Edition differences are changed with right-click → Edit.");
     case "diff": {
       const k = rowKey(ed,c), cur = data.diff[k], f = fn+"&field=eq."+q(c.field);
@@ -3599,7 +3615,7 @@ function liveApply(p){
       if (!loaded.has("stories")) return;
       if (ev === "DELETE") delete data.stories[o.story_id]; else data.stories[n.story_id] = n;
       liveRefresh(r=>r.story_id === (n ? n.story_id : o.story_id)); return;
-    case "edition_subtitles": case "edition_awards": case "edition_release_notes": case "projects":
+    case "projects":
       if (data.one[t]) liveMap(data.one[t], ev, n, o, r=>r.file_name); break;
     case "notion_sync_queue": queueCountSoon(); return;
     case "marketing_copy":
@@ -3607,7 +3623,6 @@ function liveApply(p){
       if (o.id != null) delete data.tsr[o.id];
       if (n && n.copy_type === "Teaser") data.tsr[n.id] = n; else if (n) delete data.tsr[n.id];
       break;
-    case "english_source_text": if (loaded.has("est")) liveMap(data.est, ev, n, o, r=>r.file_name+"|"+r.field); break;
     case "edition_differences": if (loaded.has("diff")) liveMap(data.diff, ev, n, o, r=>r.file_name+"|"+r.field); break;
     case "marketing_links": if (loaded.has("ml")) liveMap(data.ml, ev, n, o, r=>r.file_name+"|"+r.link_type); break;
     case "formats": if (loaded.has("fmt")) liveMap(data.fmt, ev, n, o, r=>r.file_name+"|"+r.format); break;
@@ -3744,7 +3759,7 @@ function ncTable(){
   ncFillAfter();
 }
 function openNewCol(table){
-  $("#ncname").value = ""; $("#ncdesc").value = ""; $("#ncnewlist").value = ""; $("#ncvalues").value = ""; $("#ncmsg").textContent = "";
+  $("#ncname").value = ""; $("#ncdesc").value = ""; $("#ncowa").checked = false; $("#ncnewlist").value = ""; $("#ncvalues").value = ""; $("#ncmsg").textContent = "";
   $("#nctype").value = "yes_no"; $("#nctable").value = table || "editions";
   $("#ncsec").innerHTML = GROUP_ORDER.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
   $("#nclist").innerHTML = Object.keys(REF).sort().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("") + `<option value="__new__">New list…</option>`;
@@ -3779,6 +3794,7 @@ $("#ncgo").onclick = async ()=>{
     const col = await api("POST","rpc/add_catalog_column", {p_table:table, p_label:name, p_type:type, p_section:$("#ncsec").value,
       p_after:$("#ncafter").value||null, p_description:$("#ncdesc").value.trim()||null, p_list:list, p_values:values});
     const id = (table==="stories" ? "st:" : table==="projects" ? "one:projects:" : "ed:") + col;
+    if ($("#ncowa").checked) await api("PATCH", `field_registry?table_name=eq.${table}&column_name=eq.${encodeURIComponent(col)}`, {only_when_applies:true}).catch(()=>{});
     $("#ncdlg").close();
     setStatus(`Adding "${name}"…`);
     await new Promise(r=>setTimeout(r, 1500));   // Supabase needs a moment to see the new column
@@ -4337,7 +4353,7 @@ async function wfLoadVals(ed){
     api("GET", `bestseller_lines?select=bestseller_line&language=eq.${encodeURIComponent(ed.language || "English")}`).catch(()=>[]),
     api("GET", `store_links?select=store,format,link_type,link_or_id&file_name=eq.${F}&store=in.(Payhip,BookFunnel,Amazon,Apple,Barnes%20%26%20Noble,Kobo,Google%20Play,Books2Read)`).catch(()=>[]),
     api("GET", `notion_pages?select=last_synced_at&file_name=eq.${F}`).catch(()=>[]),
-    api("GET", `edition_release_notes?select=subscription_publication,collection_publication&file_name=eq.${F}`).catch(()=>[]),
+    api("GET", `editions?select=subscription_publication,collection_publication&file_name=eq.${F}`).catch(()=>[]),
     api("GET", "settings?select=key,value&key=in.(paperback_min_words,hardcover_min_words)").catch(()=>[]),
     api("GET", `covers?select=cover,stage,done_on,done_by&file_name=eq.${F}`).catch(()=>[])
   ]);
@@ -4882,7 +4898,7 @@ function wfOpen(kind, file){
   $("#wfmsg").textContent = "";
   wfValsFor = ""; wfVals = null; wfScroll = true;   // reload each time the list opens, so new values and ticks show
   wfStepsIsOpen = false;
-  api("GET", "edition_release_notes?select=subscription_publication&subscription_publication=not.is.null&order=subscription_publication.desc&limit=1")
+  api("GET", "editions?select=subscription_publication&subscription_publication=not.is.null&order=subscription_publication.desc&limit=1")
     .then(r=>{ wfLastSub = String(((r || [])[0] || {}).subscription_publication || ""); if ($("#wfdlg").open) wfRender(); }).catch(()=>{});
   wfBookChanged(true);
   if (!$("#wfdlg").open) $("#wfdlg").showModal();

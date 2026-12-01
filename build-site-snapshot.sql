@@ -471,7 +471,8 @@ create trigger site_snapshot_mark_ud after insert or delete on public.editions
 drop trigger if exists site_snapshot_mark_u on public.editions;
 create trigger site_snapshot_mark_u
   after update of file_name, story_id, language, title, series, number_in_series, publication_date,
-                  paperback_pages, paperback_page_size, word_count, anthology_only on public.editions
+                  paperback_pages, paperback_page_size, word_count, anthology_only,
+                  award_badge, subscription_publication, collection_publication on public.editions
   for each statement execute function public.mark_site_snapshot();
 
 drop trigger if exists site_snapshot_mark_ud on public.stories;
@@ -526,7 +527,7 @@ create trigger site_snapshot_mark_u
 do $do$
 declare t text;
 begin
-  foreach t in array array['edition_differences', 'edition_awards', 'edition_release_notes', 'tag_vocab', 'settings'] loop
+  foreach t in array array['edition_differences', 'tag_vocab', 'settings'] loop   -- award badge and release dates: editions columns (rare-columns.sql), above
     execute format('drop trigger if exists site_snapshot_mark on public.%I', t);
     execute format('create trigger site_snapshot_mark after insert or update or delete on public.%I
                     for each statement execute function public.mark_site_snapshot()', t);
