@@ -255,12 +255,13 @@ dialog#rldlg::backdrop{background:#0006}
 .rlstep .ev{color:var(--muted);font-size:12px}
 /* Story / story bible workflow lists */
 dialog#wfdlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:900px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:20px}
-dialog#wfdlg::backdrop{background:#0006}
+dialog#wfdlg::backdrop{background:#000b;backdrop-filter:blur(3px)}
 #wfdlg [hidden]{display:none!important}
 #wfdlg .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
 #wfdlg .row .grow{flex:1}
 #wfdlg label.chk{display:flex;gap:6px;align-items:center;font-size:13px}
 #wfbook{min-width:280px;max-width:100%}
+#wfnav2{margin-left:auto}
 .wfstep{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:13px}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0}
