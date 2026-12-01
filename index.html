@@ -636,7 +636,8 @@ dialog#srchdlg::backdrop{background:#0005}
 
   <details><summary>…open just the books and columns I need (the search)?</summary>
     <ul>
-      <li>The editor opens on a search box. Type part of a title, a file name, a series, a saved view, a column name or a value (e.g. <i>Spice 3</i>, <i>Italian</i>, <i>Kindle Unlimited Yes</i>), then press <kbd>Enter</kbd> or click to pick it. Pick as many as you like.</li>
+      <li>The editor opens on the last view you had (each person signed in on this browser gets their own). If you have no last view yet, it opens on a search box.</li>
+      <li>In the search, type part of a title, a file name, a series, a saved view, a column name or a value (e.g. <i>Spice 3</i>, <i>Italian</i>, <i>Kindle Unlimited Yes</i>), then press <kbd>Enter</kbd> or click to pick it. Pick as many as you like.</li>
       <li>Books, series and “Find …” picks choose the rows (several are shown together). Views and columns choose the columns. A value picks its column and keeps only the books with that value.</li>
       <li>Press <kbd>Enter</kbd> on an empty box (or click Open) to show the grid. <kbd>Esc</kbd> closes the search and shows every book with the usual columns.</li>
       <li><kbd>⌘</kbd>+<kbd>K</kbd> (Mac) or <kbd>Ctrl</kbd>+<kbd>K</kbd> brings the search back at any time. “Add to what's shown” keeps the current books and columns and adds your picks.</li>
@@ -1411,7 +1412,10 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   if (first) gridShown = false;
   setStatus("Loading…");
   const presetsP = fetchPresets();   // views first, on their own, so the search can list them before the books are in
-  if (first && !pendingJump) openSearch(true);   // the editor opens on the search; you can type while the books load (a link that opened this tab skips it)
+  // The editor opens on your last view; with no last view it opens on the search, where you can type while the books load (a link that opened this tab skips both)
+  const last = first && !pendingJump ? readLastView() : null;
+  if (first && !pendingJump && !last) openSearch(true);
+  if (last){ srchFirst = true; $("#gridwrap").innerHTML = `<div class="empty">Opening your last view${last.name ? " (" + esc(last.name) + ")" : ""}…</div>`; }
   loaded.clear(); for (const k of ["stories","est","ml","fmt","sb","sl","ser","info","lists","promo","diff","bl","tsr","dbx"]) data[k]={}; data.one={};
   const [reg, refs, eds, storyOne, estF, mlT, fmts, slK, lcols, affR, cnames, authR, dbxR] = await Promise.all([
     api("GET","field_registry?select=*").catch(()=>[]),
@@ -1451,7 +1455,7 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   valIndex = null; if (srchIsOpen()) renderSearch();   // views, books, series and columns can be suggested now
   await ensureLoaded([{kind:"sb"}, {kind:"fmt"}]);   // lines on format, store link and story bible cells need both, whatever columns are shown
   if (srchIsOpen()) $("#gridwrap").innerHTML = `<div class="empty">Pick books and columns in the search (⌘K / Ctrl+K).</div>`;   // the grid waits for your picks
-  else await showDefaultGrid();   // opened from a link, or the search was closed while loading
+  else if (!last) await showDefaultGrid();   // opened from a link, or the search was closed while loading
   setStatus("Ready", "ok");
   warnDuplicateLabels();   // after "Ready" so the warning stays visible
   queueCount();
@@ -1464,6 +1468,12 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
     await ensureLoaded([{kind:"st"}]);
   })().then(()=>{ valIndex = null; if (/^Loading/.test($("#status").textContent)) setStatus("Ready","ok"); if (srchIsOpen()) renderSearch(); }).catch(()=>{});
   readyRes();
+  if (last){
+    const ok = last.id != null ? !!presetById(last.id) : true;
+    if (ok){ await openFromSearch([last.id != null ? {t:"view", id:last.id} : {t:"row", row:{columns:last.columns, editor_view:last.editor_view}, pins:last.pins}]);
+      setStatus(`Opened your last view${last.name ? " (" + last.name + ")" : ""}. ⌘K / Ctrl+K or Search to look for something else.`, "ok"); }
+    else openSearch(true);   // that saved view was deleted
+  }
   slAutoRecent();
   await runPendingJump();   // a link that opened this tab jumps now, after sign-in and loading
 }
@@ -5140,7 +5150,8 @@ async function jumpTo(book, colId){
    Picks are chips in the box. Books, series and "Find …" picks choose the rows; views and columns choose the columns;
    a value ("Spice: 3") ticks its column and keeps only the books with that value. Enter on an empty box opens the grid.
    A view you leave that isn't a saved view is kept for RECENT_DAYS in this browser (localStorage) under Recent. */
-const RECENT_KEY = "ce_recent_views", RECENT_DAYS = 14, RECENT_MAX = 10;
+const RECENT_KEY = "ce_recent_views", RECENT_DAYS = 14, RECENT_MAX = 10, LAST_VIEW_KEY = "ce_last_view";
+const userKey = k => k + ":" + (($("#who").textContent || "").trim().toLowerCase());   // each person signed in on this browser keeps their own
 const SEARCH_ALIAS = {spice:"heat level steam", rating:"age", kindle_unlimited:"ku"};   // extra words a column can be found by
 const VAL_KINDS = new Set(["ed","st","one","fmt","ser","sb","calc"]);
 const VAL_SKIP = new Set(["ed:title","ed:file_name"]);   // found as books instead
@@ -5151,8 +5162,8 @@ const srchIsOpen = () => $("#srchdlg").open;
 const chipKey = ch => ch.t + "|" + (ch.id ?? ch.fn ?? ch.s ?? ch.q ?? ch.at ?? "") + "|" + (ch.v ?? "");
 /* ----- the columns each person uses most (searched for, picked or ticked), kept in this browser: they load first and come first in the search ----- */
 const COL_USE_KEY = "ce_col_use", COL_USE_DAYS = 90;
-function colUse(){ let u = {}; try{ u = JSON.parse(store.get(COL_USE_KEY) || "{}") || {}; }catch(e){} const cut = Date.now() - COL_USE_DAYS*864e5; for (const k in u) if (!u[k] || !(Date.parse(u[k].at) > cut)) delete u[k]; return u; }
-function noteColUse(ids, w){ try{ const u = colUse(), at = new Date().toISOString(); for (const id of ids) if (id && !KEY_COLS.has(id)) u[id] = {n:((u[id]||{}).n||0) + (w||1), at}; store.set(COL_USE_KEY, JSON.stringify(u)); }catch(e){} }
+function colUse(){ let u = {}; try{ u = JSON.parse(store.get(userKey(COL_USE_KEY)) || "{}") || {}; }catch(e){} const cut = Date.now() - COL_USE_DAYS*864e5; for (const k in u) if (!u[k] || !(Date.parse(u[k].at) > cut)) delete u[k]; return u; }
+function noteColUse(ids, w){ try{ const u = colUse(), at = new Date().toISOString(); for (const id of ids) if (id && !KEY_COLS.has(id)) u[id] = {n:((u[id]||{}).n||0) + (w||1), at}; store.set(userKey(COL_USE_KEY), JSON.stringify(u)); }catch(e){} }
 function mostUsedCols(max){ const u = colUse(); return Object.keys(u).filter(id=>COLMAP[id]).sort((a,b)=>u[b].n-u[a].n || Date.parse(u[b].at)-Date.parse(u[a].at)).slice(0, max).map(id=>COLMAP[id]); }
 const fmtDateTime = iso => { const d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleString("en-US", {month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit"}); };
 
@@ -5177,7 +5188,7 @@ $("#srchdlg").addEventListener("close", ()=>{ if (srchQuiet){ srchQuiet = false;
 
 /* ----- recent views (not saved as views) ----- */
 function readRecent(){
-  let list = []; try{ list = JSON.parse(store.get(RECENT_KEY) || "[]"); }catch(e){}
+  let list = []; try{ list = JSON.parse(store.get(userKey(RECENT_KEY)) || "[]"); }catch(e){}
   const cut = Date.now() - RECENT_DAYS*864e5;
   return (Array.isArray(list) ? list : []).filter(r=>r && r.at && Date.parse(r.at) > cut && Array.isArray(r.columns)).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
 }
@@ -5192,11 +5203,17 @@ function saveRecentView(){
     if (!gridShown || linkView || !COLS.length) return;
     const body = currentViewBody(""), pins = pinned.slice(), sig = viewSig(body.columns, body.editor_view, pins);
     if (sig === viewSig(DEFAULT_COLS, {}, [])) return;   // the plain starting view: nothing worth keeping
-    if (PRESETS.some(p=>p.editor_view && viewSig(p.columns, p.editor_view, []) === sig)) return;   // it is a saved view
+    const saved = PRESETS.find(p=>p.editor_view && viewSig(p.columns, p.editor_view, []) === sig);
+    // the view to open next time (a saved view by its id, so later changes to it are picked up)
+    store.set(userKey(LAST_VIEW_KEY), JSON.stringify(saved ? {at:new Date().toISOString(), id:saved.id, name:saved.preset_name} : {at:new Date().toISOString(), columns:body.columns, editor_view:body.editor_view, pins}));
+    if (saved) return;   // it is a saved view: not kept under Recent
     const list = readRecent().filter(r=>viewSig(r.columns, r.editor_view, r.pins) !== sig);
     list.unshift({at:new Date().toISOString(), columns:body.columns, editor_view:body.editor_view, pins});
-    store.set(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX)));
+    store.set(userKey(RECENT_KEY), JSON.stringify(list.slice(0, RECENT_MAX)));
   }catch(e){}
+}
+function readLastView(){
+  try{ const v = JSON.parse(store.get(userKey(LAST_VIEW_KEY)) || "null"); return v && (v.id != null || Array.isArray(v.columns)) ? v : null; }catch(e){ return null; }
 }
 window.addEventListener("pagehide", saveRecentView);
 document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "hidden") saveRecentView(); });
@@ -5315,13 +5332,14 @@ async function srchAction(act, text){
   else if (act === "workflow"){ const b = srchChips.find(ch=>ch.t==="book"); wfOpen("auto", b ? b.fn : undefined); }
 }
 // Enter on an empty box / Open: show the grid with the picks
-async function openFromSearch(){
-  const chips = srchChips.slice(), keep = !srchFirst && gridShown && $("#srchkeep").checked;
+async function openFromSearch(given){   // given: picks to open instead of the search's (the last view, on opening the editor)
+  const chips = (given || srchChips).slice(), keep = !given && !srchFirst && gridShown && $("#srchkeep").checked;
   closeSearchQuiet();
   if (!appReady){ setStatus("Still loading… the grid opens as soon as the books are in."); await readyP; }
   leaveLinkView();
-  const views = chips.filter(ch=>ch.t==="view" || ch.t==="recent").map(ch=>{
+  const views = chips.filter(ch=>ch.t==="view" || ch.t==="recent" || ch.t==="row").map(ch=>{
     if (ch.t==="view"){ const row = presetById(ch.id); return row ? {row, pins:[]} : null; }
+    if (ch.t==="row") return {row:ch.row, pins:ch.pins||[]};
     const r = readRecent().find(x=>x.at===ch.at); return r ? {row:{columns:r.columns, editor_view:r.editor_view}, pins:r.pins||[]} : null;
   }).filter(Boolean);
   const startFresh = () => {
