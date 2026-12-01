@@ -4394,6 +4394,8 @@ function wfCoverDetailsText(d){
 async function wfLoadVals(ed){
   const F = encodeURIComponent(ed.file_name);
   const coverP = wfLoadCoverDetails(ed).catch(()=>null);   // read at the same time as the rest
+  // The prompts quote this book's Essential synopsis: read just this one (not every book's long texts).
+  const essP = ("essential_description" in ed) ? null : api("GET", `editions?select=essential_description&file_name=eq.${F}`).then(r=>{ if (r && r[0]) ed.essential_description = r[0].essential_description; }).catch(()=>{});
   const [rel, ticks, fm, info, sbs, bl, links, notion, notes, sets, cov] = await Promise.all([
     api("POST", "rpc/release_checklist_for", {p_files:[ed.file_name]}).catch(()=>null),
     api("GET", `release_steps?select=step,done_on,done_by&file_name=eq.${F}&step=like.wf:*`).catch(()=>[]),
@@ -4408,6 +4410,7 @@ async function wfLoadVals(ed){
     api("GET", `covers?select=cover,stage,done_on,done_by&file_name=eq.${F}`).catch(()=>[])
   ]);
   const coverDetails = await coverP;
+  if (essP) await essP;
   const rules = {}; for (const r of sets || []) rules[r.key] = r.value;
   const bibles = new Set((sbs || []).map(r=>r.file_name));
   const isbn = {}; for (const r of fm || []) if (!r.not_offered) isbn[r.format] = r.isbn || "";
@@ -4835,7 +4838,6 @@ function wfImper(t){
     return r[0].toUpperCase() + r.slice(1); });
 }
 function wfRender(){
-  if (!loaded.has("edheavy")){ ensureLoaded([{kind:"ed", col:"essential_description"}]).then(()=>{ if (loaded.has("edheavy")) wfRender(); }).catch(()=>{}); }   // the prompts quote the Essential synopsis
   wfLangFromBook();
   const ed = wfBook(), db = wfKind === "db";
   const fileNow = ed ? ed.file_name : "";
