@@ -255,7 +255,7 @@ dialog#rldlg::backdrop{background:#0006}
 .rlstep .ev{color:var(--muted);font-size:12px}
 /* Story / story bible workflow lists */
 dialog#wfdlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:48px 56px}
-dialog#wfdlg::backdrop{background-color:#07080de6;background-image:radial-gradient(ellipse at center,#07080d00 0,#07080d33 35%,#07080dee 85%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='white' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='white' fill-opacity='.11'/%3E%3Cg fill='black' fill-opacity='.28'%3E%3Cellipse cx='50' cy='0' rx='3' ry='9' transform='rotate%28-20 50 0%29'/%3E%3Cellipse cx='50' cy='100' rx='3' ry='9' transform='rotate%28-20 50 100%29'/%3E%3Cellipse cx='0' cy='50' rx='3' ry='9' transform='rotate%28-20 0 50%29'/%3E%3Cellipse cx='100' cy='50' rx='3' ry='9' transform='rotate%28-20 100 50%29'/%3E%3C/g%3E%3Cg stroke='white' fill='none'%3E%3Cpath d='M0 0L100 100M100 0L0 100' stroke-width='4' stroke-opacity='.07'/%3E%3Cpath d='M0 0L100 100M100 0L0 100' stroke-width='.9' stroke-opacity='.45'/%3E%3C/g%3E%3Cg fill='url%28%23g%29'%3E%3Ccircle cx='50' cy='50' r='9'/%3E%3Ccircle cx='0' cy='0' r='9'/%3E%3Ccircle cx='100' cy='0' r='9'/%3E%3Ccircle cx='0' cy='100' r='9'/%3E%3Ccircle cx='100' cy='100' r='9'/%3E%3C/g%3E%3C/svg%3E");background-size:100% 100%,140px 140px}
+dialog#wfdlg::backdrop{background:#000}
 #wfdlg [hidden]{display:none!important}
 #wfdlg .row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:22px 0}
 #wfdlg .row .grow{flex:1}
@@ -263,7 +263,7 @@ dialog#wfdlg::backdrop{background-color:#07080de6;background-image:radial-gradie
 #wfbook{min-width:280px;max-width:100%}
 #wfnav2{margin-left:auto}
 #wfdlg select:focus,#wfdlg button:focus{outline:none;box-shadow:none}
-#wfgear{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0}
+#wfgear{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;margin-left:auto}
 .wfstep{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:22px 28px;margin:20px 0;font-size:14px}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0}
@@ -503,7 +503,7 @@ dialog#srchdlg::backdrop{background:#0005}
 <dialog id="wfdlg">
   <div class="row" style="position:sticky;top:-20px;z-index:2;background:var(--panel);margin:-20px -20px 6px;padding:14px 20px 6px">
     <select id="wfbook" class="grow" aria-label="Book"></select>
-    <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button id="wfx" type="button">✕ Close</button>
   </div>
   <div class="row" id="wfsearchrow" hidden>
@@ -518,9 +518,9 @@ dialog#srchdlg::backdrop{background:#0005}
     </div>
     <div class="row" id="wfassumerow"><label class="chk"><input type="checkbox" id="wfassume" title="When the book has live store links (or a live Payhip link), the steps before them show as done"> Assume steps before live links are done</label></div>
   </div>
-  <div id="wfnav"></div>
   <div id="wflist"></div>
   <div class="row"><span id="wfnav2"></span><span class="hint" id="wfmsg"></span></div>
+  <div id="wfnav"></div>
 </dialog>
 
 <!-- ============ New column ============ -->
@@ -4826,6 +4826,7 @@ function wfRender(){
   const v = ed && wfValsFor === ed.file_name ? wfVals : null;
   // The workflow type shows only while no book is picked; after that it (and Assume…) sits behind the gear.
   $("#wfopts").hidden = !(wfOptsOpen || !ed);
+  $("#wfbook").hidden = !(wfOptsOpen || !ed);
   $("#wfassumerow").hidden = !ed;
   $("#wfassume").checked = wfAssumeOn();
   wfCur = wfSteps(db ? "db" : "nondb", lang, ed, v);
@@ -4834,7 +4835,7 @@ function wfRender(){
   const doneN = sts.filter(st=>st && st.done).length;
   const counted = sts.filter(Boolean).length;
   const other = v && ed.language === "English" && (db ? !v.sub : !!v.sub) ? (db ? " · This book has no Subsc Pub date, so it isn't a Dragon Box book" : " · This book has a Subsc Pub date: it is a Dragon Box book") : "";
-  if (ed && !v){ $("#wfnav").innerHTML = `<div class="hint" style="padding:12px 0">Loading this book…</div>`; $("#wfnav2").innerHTML = ""; $("#wflist").innerHTML = ""; $("#wfmsg").textContent = ""; return; }
+  if (ed && !v){ $("#wfnav").innerHTML = ""; $("#wfnav2").innerHTML = ""; $("#wflist").innerHTML = `<div class="hint" style="padding:12px 0">Loading this book…</div>`; $("#wfmsg").textContent = ""; return; }
   const note = v ? (v.rel && !v.rel.size ? "Not in progress, so Release has no checklist for it." : "") + other.replace(/^ · /, " ") : "";
   const shown = wfCur.map((s,i)=>!(s.opt && v && !sts[i]) ? i : -1).filter(i=>i >= 0);
   wfCurIndex = wfAll ? -1 : wfPos != null && shown.includes(wfPos) ? wfPos : next >= 0 ? next : shown[shown.length - 1] ?? 0;
@@ -4846,7 +4847,7 @@ function wfRender(){
   const lateAt = i => !!(dues[i] && dues[i] < today && !(sts[i] && sts[i].done));
   for (const i of shown) if (sts[i]) sts[i].late = lateAt(i);
   let lgrp = "";
-  $("#wfnav").innerHTML = `<details class="wftodo" ${wfStepsOpen() ? "open" : ""}><summary><b>${todo.length ? todo.length + " of " + shown.length + " still to do" : "All done"}</b></summary><ol>${shown.map(i=>{
+  $("#wfnav").innerHTML = `<details class="wftodo" ${wfStepsOpen() ? "open" : ""}><summary>${todo.length ? todo.length + " of " + shown.length + " still to do" : "All done"}</summary><ol>${shown.map(i=>{
       const s = wfCur[i], st = sts[i], d = !!(st && st.done);
       const g = s.group && s.group !== lgrp ? `<li style="list-style:none;margin-left:-1.2em;margin-top:4px;opacity:.75"><i>${esc(s.group)}</i></li>` : "";
       lgrp = s.group || "";
@@ -4874,7 +4875,7 @@ function wfRender(){
     const attBox = s.attach ? `<div class="att">${/^Attach /.test(s.attach) ? "" : "Attach: "}${esc(s.attach)}</div>` : "";
     // The prompt itself isn't shown: one copy button per prompt, and which AI it goes into.
     const pn = (s.prompts || []).length;
-    const pblocks = aiStep ? `<div class="wfdo">Copy ${s.prompts.map((p, j)=>`<button type="button" class="wfcopy" data-a="prompt" data-i="${i}" data-j="${j}" title="Copy the prompt" aria-label="Copy the prompt">${WF_COPY_ICON}</button>${pn > 1 ? esc(p.label || "prompt " + (j + 1)) + (j < pn - 1 ? ", " : "") : ""}`).join("")}${pn > 1 ? "" : " prompt"} into ${forWho}.</div>` : "";
+    const pblocks = aiStep ? `<div class="wfdo">Copy ${pn > 1 ? "" : "the "}${s.prompts.map((p, j)=>`<button type="button" class="wfcopy" data-a="prompt" data-i="${i}" data-j="${j}" title="Copy the prompt" aria-label="Copy the prompt">${WF_COPY_ICON}</button>${pn > 1 ? esc(p.label || "prompt " + (j + 1)) + (j < pn - 1 ? ", " : "") : ""}`).join("")}${pn > 1 ? "" : " prompt"} into ${forWho}.</div>` : "";
     const vals = (s.vals || []).map(([k, val], j)=>`<div class="wfval"><span class="k">${esc(k)}</span>` +
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
