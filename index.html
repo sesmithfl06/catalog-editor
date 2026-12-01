@@ -3860,7 +3860,7 @@ function slRowHtml(b, i){
         <td>${esc(b.title||b.file_name)}<div class="ev">${esc(b.file_name)}</div></td>
         <td>${esc(b.store)}<div class="ev">${esc(b.format)} · ${esc(b.link_type)}</div></td>
         <td>${s ? `<a href="${esc(s)}" target="_blank" rel="noopener">${b.store==="Books2Read" ? "Open Books2Read" : "Search"}</a>` : ""}</td>
-        <td class="val"><input type="text" value="${esc(b.value||"")}" placeholder="${b.link_type==="URL" || b.link_type==="Universal Link" ? "Paste the store page link" : "Paste the store page link or the " + esc(b.link_type)}">${b.why ? `<div class="ev">${esc(b.why)}</div>` : ""}</td>
+        <td class="val"><input type="text" value="${esc(b.value||"")}" placeholder="${b.link_type==="Custom Link" ? "Paste the Books2Read custom link" : b.link_type==="URL" || b.link_type==="Universal Link" ? "Paste the store page link" : "Paste the store page link or the " + esc(b.link_type)}">${b.why ? `<div class="ev">${esc(b.why)}</div>` : ""}</td>
         <td class="acts"><button type="button" class="primary" data-a="save">Save</button></td>
       </tr>`;
 }
@@ -3895,6 +3895,15 @@ async function slRun(files){
       if (w){ b.value = w.value; b.why = b.why || w.why; }
       slRows.push(b);
     }
+    // Each book's links in this order: eBook stores (Amazon, Apple, B&N, Google Play, Kobo, then Books2Read universal and custom link,
+    // Payhip, Storytel audiobook), then paperback, hardcover, story bible, bundle; the other audiobook links go in the closed section.
+    const SL_STORE = ["Amazon","Apple","Barnes & Noble","Google Play","Kobo","Books2Read","Payhip","Storytel"];
+    const SL_FMT = {"eBook":0,"Paperback":1,"Hardcover":2,"Story Bible":3,"Bundle":4,"Audiobook":5};
+    const fr = b => b.store==="Storytel" ? 0 : (SL_FMT[b.format] ?? 6);
+    const sr = b => { const i = SL_STORE.indexOf(b.store); return i<0 ? 99 : i; };
+    const lr = b => b.link_type==="Custom Link" ? 1 : 0;
+    const bookAt = new Map(); slRows.forEach((b,i)=>{ if (!bookAt.has(b.file_name)) bookAt.set(b.file_name, i); });
+    slRows.sort((a,b)=>bookAt.get(a.file_name)-bookAt.get(b.file_name) || fr(a)-fr(b) || sr(a)-sr(b) || lr(a)-lr(b));
   }catch(err){ slMsg(friendly(err)); return; }
   finally{ slBusy = false; btn.disabled = false; slRender(); }
   const nCheck = slRows.filter(slToCheck).length;

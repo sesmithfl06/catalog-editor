@@ -271,6 +271,11 @@ UNION ALL
         ('Audible'::text,'Audiobook'::text,'URL'::text, aud.offered),
         ('Downpour'::text,'Audiobook'::text,'URL'::text, aud.offered),
         ('Storytel'::text,'Audiobook'::text,'URL'::text, aud.offered),
+        -- Books2Read custom link: once the book has a universal link, or when its universal link is listed as blank
+        ('Books2Read'::text,'eBook'::text,'Custom Link'::text, NOT COALESCE(e.kindle_unlimited, false) AND (
+           EXISTS ( SELECT 1 FROM store_links l WHERE l.file_name = e.file_name AND l.store = 'Books2Read'::text AND l.link_type = 'Universal Link'::text AND NOT needs_value(l.link_or_id))
+           OR EXISTS ( SELECT 1 FROM store_gaps g WHERE g.file_name = e.file_name AND (g.release_status = ANY (ARRAY['published'::text, 'upcoming'::text]))
+                         AND NOT g.in_kindle_unlimited AND NOT g.below_wide_minimum AND needs_value(g.books2read_link)))),
         ('Payhip'::text,'Story Bible'::text,'URL'::text, bib.has),
         ('Payhip'::text,'Bundle'::text,'URL'::text, bib.has)
       ) x(store, format, link_type, applies)
