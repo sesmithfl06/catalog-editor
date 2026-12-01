@@ -4361,11 +4361,18 @@ function wfSteps(kind, lang, ed, v){
   const nytList = xx ? [C("eBook cover", "eBook", "line")].concat(pb || hc ? [C("Print cover" + ifOff, "Print", "line")] : [])
     : [C("eBook cover", "eBook", "line")].concat(aud ? [C("Audiobook cover", "Audiobook", "line")] : [], pb ? [C("Paperback cover" + ifOff, "Paperback", "line")] : [],
       hc ? [C("Hardcover cover" + ifOff, "Hardcover", "line")] : [], hasBible ? [C("Story bible cover", "Story bible", "line")] : []);
-  const nyt = xx ? {id:"nyt", app:"ChatGPT", text:"makes this edition's covers from the English covers, with the cover text lines Claude gave you (in a new chat).", cov:nytList,
-      attach:"Attach the English edition's covers.",
-      prompts:[{who:"bob", text:`Make the ${ed ? ed.language : "<language>"} covers for ${ed && ed.title ? `“${ed.title}”` : "this translation"} from the attached English covers. Keep the art, layout, colors and lettering style exactly as they are, and replace only the text with these lines, spelled exactly as I wrote them: <paste the cover text lines from Claude>. Make ONE image at a time, starting with the eBook cover, each the same shape and size as its English cover, and wait for my OK before making the next one.`}]}
-    : {id:"nyt", app:"Photoshop", text:"Check that the NYT line is on these covers (add it if ChatGPT left it off):", cov:nytList,
-    vals: v ? [["Bestseller line", v.best]] : []};
+  // One step per cover, each with one checkbox (the cover's own tick). A translation's covers come from ChatGPT, all in one chat.
+  const lc = t => t.charAt(0).toLowerCase() + t.slice(1);
+  const plainLabel = c => c.label.replace(ifOff, "");
+  const nytSteps = nytList.map((c, k)=>{
+    const id = "nyt_" + (c.cover + "_" + c.stage).toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    if (xx) return k === 0
+      ? {id, app:"ChatGPT", text:`makes the ${ed ? ed.language + " " : ""}${lc(c.label)} from the English one, with the cover text lines Claude gave you (in a new chat).`, cov:[c],
+          attach:"Attach the English edition's covers.",
+          prompts:[{who:"bob", text:`Make the ${ed ? ed.language : "<language>"} ${nytList.map(x=>lc(plainLabel(x))).join(" and ")} for ${ed && ed.title ? `“${ed.title}”` : "this translation"} from the attached English ${nytList.length > 1 ? "covers" : "cover"}. Keep the art, layout, colors and lettering style exactly as they are, and replace only the text with these lines, spelled exactly as I wrote them: <paste the cover text lines from Claude>.${nytList.length > 1 ? ` Make ONE image at a time, starting with the ${lc(plainLabel(nytList[0]))}, each the same shape and size as its English cover, and wait for my OK before making the next one.` : " Make it the same shape and size as the English cover."}`}]}
+      : {id, app:"ChatGPT", text:`makes the ${ed ? ed.language + " " : ""}${lc(c.label)} (same chat, once the last image is approved).`, cov:[c]};
+    return {id, app:"Photoshop", text:`Check that the NYT line is on the ${lc(c.label)} (add it if ChatGPT left it off).`, cov:[c], vals: v ? [["Bestseller line", v.best]] : []};
+  });
   const upscale = {id:"upscale", app:"Photoshop", text:"Upscale the finished eBook cover for Vellum (Vellum asks for 1707 x 2560 or larger): Image > Image Size, Height 2560 pixels, Resample on, Preserve Details 2.0. Skip the Payhip square (it doesn't need it); upscale the audiobook square only if the store asks for a larger size.", tick:"cover_upscale"};
   const coverLink = {id:"cover_link", app:"Catalog Editor", text:"Paste the Cover image link.", fields:[["Cover image link", "ml:Cover image:url"]], rk:"cover"};
   const bundleCover = {id:"bundle_cover", opt:o, app:"Photoshop", text:"Make the bundle cover.", cov:[C("Bundle cover", "Bundle", "created")]};
@@ -4413,6 +4420,10 @@ function wfSteps(kind, lang, ed, v){
     cov: [].concat(pb ? [C("Paperback cover with text", "Paperback", "print_fit"), C("Paperback cover with no text", "Paperback (no text)", "print_fit")] : [],
       hc ? [C("Hardcover cover with text", "Hardcover", "print_fit")] : []),
     prompts:[{who:"bob", text:`Adjust the attached draft print covers for ${t} to the attached KDP and B&N templates: resize the canvas and spine and move anything that sits outside the safe areas. Make one file that works for both: KDP's overall size and B&N's margins (keep text and important art 0.25" inside the trim and spine edges). Keep the art and text placement otherwise the same, and keep the space for the NYT line on the covers with text. I need: the paperback with text, the paperback with no text${hc ? ", and the hardcover with text" : ""}.`}]};
+  // One step per print cover, each with its own single checkbox (one ChatGPT chat for all of them).
+  const printArtSteps = printArt.cov.map((c, k)=>k === 0
+    ? Object.assign({}, printArt, {text:`fits the ${lc(c.label)} to the KDP and B&N templates (in a new chat).`, cov:[c]})
+    : {id:"print_fit_" + (c.cover + "_" + c.stage).toLowerCase().replace(/[^a-z0-9]+/g, "_"), opt:"print", app:"ChatGPT", text:`fits the ${lc(c.label)} to the templates (same chat, once the last one is approved).`, cov:[c]});
 
   // ---- release ----
   const ku = !!(ed && ed.kindle_unlimited);
@@ -4437,12 +4448,12 @@ function wfSteps(kind, lang, ed, v){
 
   const S = (stage, list) => list.map(s=>Object.assign({stage}, s));
   if (xx) return [
-    ...S("Before release", [meta, nyt, upscale, {app:"Bowker", text:"Assign the eBook ISBN.", links:bowkerLink, chk:isbnChk([["eBook ISBN", "fmt:eBook:isbn"]])}, {app:"Catalog Editor", text:"Paste the eBook ISBN.", fields:[["eBook ISBN", "fmt:eBook:isbn"]]},
+    ...S("Before release", [meta, ...nytSteps, upscale, {app:"Bowker", text:"Assign the eBook ISBN.", links:bowkerLink, chk:isbnChk([["eBook ISBN", "fmt:eBook:isbn"]])}, {app:"Catalog Editor", text:"Paste the eBook ISBN.", fields:[["eBook ISBN", "fmt:eBook:isbn"]]},
       xxPages, vellum, pages, printSpecs, coverLink, pubDate]),
     ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
   ];
   if (!db) return [
-    ...S("Before release", [meta, bibleWrite, bowker, isbnPaste, ...coverSteps, upscale, vellum, pages, printSpecs, printArt, nyt, coverLink, pubDate]),
+    ...S("Before release", [meta, bibleWrite, bowker, isbnPaste, ...coverSteps, upscale, vellum, pages, printSpecs, ...printArtSteps, ...nytSteps, coverLink, pubDate]),
     ...S("Audiobook (only if one is offered)", [narrator, ...audioSteps]),
     ...S("Story bible (only if this book gets one)", [bibleIsbn, bibleIsbnPaste, bundleCover, bibleVellum, biblePayhip, bibleLinks]),
     ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
@@ -4452,7 +4463,7 @@ function wfSteps(kind, lang, ed, v){
     ...S("1. Catalog and ISBNs", [meta, bowker, isbnPaste]),
     ...S("2. Covers and story bible pictures", coverSteps),
     ...S("3. Narrator", [narrator]),
-    ...S("4. Vellum, print covers, and cover lines", [upscale, vellum, bibleVellum, pages, printSpecs, printArt, nyt, coverLink, bundleCover]),
+    ...S("4. Vellum, print covers, and cover lines", [upscale, vellum, bibleVellum, pages, printSpecs, ...printArtSteps, ...nytSteps, coverLink, bundleCover]),
     ...S("5. Payhip and BookFunnel", [
       {app:"Payhip", text:"Make the eBook, story bible, and bundle products (the bundle is a normal product, not Payhip's bundle function). Upload both EPUBs of each. Descriptions: values below. The bundle's description is the book's description plus the Formats line.", links:payhipLink, tick:"payhip_products", vals: payVals.concat(sbVal, bundleVals)},
       {app:"BookFunnel", text:"Upload both EPUBs of each title. Add the Payhip link. Build the bundle page.", links:[["Open BookFunnel", "https://bookfunnel.com/dashboard"]], tick:"bookfunnel"},
@@ -4523,7 +4534,7 @@ function wfStatus(s, v){
   if (s.cov && s.cov.length){
     const got = s.cov.filter(c=>wfCovRow(v, c)).length;
     parts.push(got === s.cov.length);
-    if (got < s.cov.length) notes.push(`${got} of ${s.cov.length} done`);
+    if (got < s.cov.length && s.cov.length > 1) notes.push(`${got} of ${s.cov.length} done`);
   }
   if (s.fields){
     const ed = wfBook();
@@ -4546,6 +4557,15 @@ function wfStatus(s, v){
   const why = wfAssumed(s, v);
   if (why) return {done:true, late:false, note:"assumed done: " + why, tickKey:null, ticked:false, locked:false, assumed:true};
   return r;
+}
+// The one checkbox a step shows (in the step and in Still to do): a single cover's tick, else the step's Done tick, else the whole-step mark.
+function wfBox(s, st, v){
+  const marked = !!(st && st.marked);
+  if (s.cov && s.cov.length === 1){ const r = wfCovRow(v, s.cov[0]);
+    return {attr:"data-cov", key:wfCovKey(s.cov[0]), checked:!!r || marked, disabled:marked && !r, title: r ? "Done " + rlDay(r.done_on) + (r.done_by ? " by " + r.done_by : "") + ". Untick to undo" : "Tick when done"}; }
+  // The Done tick only when ticking it finishes the step (a step that also waits on the Release checklist uses the whole-step mark).
+  if (st && st.tickKey && !(s.tick && s.rk)) return {attr:"data-tick", key:st.tickKey, checked:!!st.done, disabled:!!st.locked, title: st.locked ? "Done from the catalog" : st.done ? "Untick to undo" : "Tick when done"};
+  return {attr:"data-tick", key:"wf:done:" + wfKey(s), checked:marked, disabled:false, title: marked ? "Checked as a whole. Untick to undo" : "Tick when done"};
 }
 // A cover in a cov list: its row in covers (or its 'wf:' tick), or null when not done yet.
 function wfCovRow(v, c){ return !v ? null : c.step ? v.ticks.get(c.step) || null : v.covers.get(c.cover + "|" + c.stage) || null; }
@@ -4596,7 +4616,7 @@ function wfRender(){
     <button type="button" class="primary" data-nav="1" ${atLast || wfAll ? "disabled" : ""}>Next →</button><span class="grow"></span>
     <label class="chk"><input type="checkbox" id="wfall" ${wfAll ? "checked" : ""}> Show all steps</label>
     <label class="chk"><input type="checkbox" id="wfassume" ${wfAssumeOn() ? "checked" : ""} title="When the book has live store links (or a live Payhip link), the steps before them show as done"> Assume steps before live links are done</label></div>
-    <details class="wftodo" ${todo.length ? "open" : ""}><summary><b>Still to do (${todo.length})</b></summary>${todo.length ? `<ol>${todo.map(i=>`<li value="${i+1}">${ed && v ? `<input type="checkbox" class="wftodobox" data-tick="${esc("wf:done:" + wfKey(wfCur[i]))}" aria-label="Check whole step" title="Check this whole step as done"> ` : ""}<a data-go="${i}">${esc(wfShort(wfCur[i]))}</a>${sts[i] && sts[i].late ? " <b>(late)</b>" : ""}</li>`).join("")}</ol>` : `<div class="hint">Everything that applies to this book is done.</div>`}</details>`;
+    <details class="wftodo" ${todo.length ? "open" : ""}><summary><b>Still to do (${todo.length})</b></summary>${todo.length ? `<ol>${todo.map(i=>`<li value="${i+1}">${ed && v ? `${(b=>`<input type="checkbox" class="wftodobox" ${b.attr}="${esc(b.key)}" ${b.disabled ? "disabled" : ""} aria-label="Done" title="Tick when done">`)(wfBox(wfCur[i], sts[i], v))} ` : ""}<a data-go="${i}">${esc(wfShort(wfCur[i]))}</a>${sts[i] && sts[i].late ? " <b>(late)</b>" : ""}</li>`).join("")}</ol>` : `<div class="hint">Everything that applies to this book is done.</div>`}</details>`;
   $("#wfnav2").innerHTML = wfAll ? "" : `<button type="button" data-nav="-1" ${atFirst ? "disabled" : ""}>← Back</button><button type="button" class="primary" data-nav="1" ${atLast ? "disabled" : ""}>Next →</button>`;
   let stage = null;
   $("#wflist").innerHTML = wfCur.map((s,i)=>{
@@ -4605,30 +4625,28 @@ function wfRender(){
     const head = s.stage !== stage ? `<div class="wfstage">${esc(stage = s.stage)}</div>` : "";
     const acts = [];
     // The box between the number and the text checks the whole step (shared with the Distribution app).
+    // One checkbox per step: the step's own tick (its cover, or its Done tick), else the whole-step mark.
     let wholeBox = "";
-    if (ed && v && !(s.opt && !st)){
-      const marked = !!(st && st.marked);
-      wholeBox = `<input type="checkbox" class="wfwhole" data-tick="${esc("wf:done:" + wfKey(s))}" ${marked ? "checked" : ""} aria-label="Check whole step" title="${marked ? "Checked as a whole. Untick to undo" : "Check the whole step and go to the next one"}">`;
-    }
-    if (st && st.tickKey) acts.push(`<label class="chk"><input type="checkbox" data-tick="${esc(st.tickKey)}" ${st.done ? "checked" : ""} ${st.locked ? "disabled" : ""} title="${st.locked ? "Done from the catalog" : st.done ? "Untick to undo" : "Tick when done"}"> Done</label>`);
+    if (ed && v && !(s.opt && !st)){ const b = wfBox(s, st, v);
+      wholeBox = `<input type="checkbox" class="wfwhole" ${b.attr}="${esc(b.key)}" ${b.checked ? "checked" : ""} ${b.disabled ? "disabled" : ""} aria-label="Done" title="${esc(b.title)}">`; }
     for (const [label, url] of s.links || []) acts.push(`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`);
     if (s.btn) acts.push(`<button type="button" class="primary" data-a="${s.btn[0]}" data-i="${i}" ${ed ? "" : "disabled title=\"Pick the book first\""}>${esc(s.btn[1])}</button>`);
     if (s.fields) acts.push(`<button type="button" class="primary" data-a="save" data-i="${i}" ${ed ? "" : "disabled title=\"Pick the book first\""}>Save</button>`);
     // A step with a prompt shows only who it is for and the prompt itself (the prompt holds the instructions; you copy it yourself).
     const aiStep = !!(s.prompts || []).length, forWho = aiStep ? (s.prompts[0].who === "claude" ? "Claude" : "ChatGPT") : "";
     const attBox = s.attach ? `<div class="att">${/^Attach /.test(s.attach) ? "" : "Attach: "}${esc(s.attach)}</div>` : "";
-    const pblocks = (s.prompts || []).map(p=>`<div class="wfprompt"><pre>${esc(p.text)}</pre></div>`).join("");
+    const pblocks = (s.prompts || []).map(p=>`<div class="wfprompt"><div class="wfboxhead">Prompt for ${forWho} (copy it)</div><pre>${esc(p.text)}</pre></div>`).join("");
     const vals = (s.vals || []).map(([k, val], j)=>`<div class="wfval"><span class="k">${esc(k)}</span>` +
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
     return head + `<div class="${cls}" data-i="${i}"><span class="n">${st && st.done ? "✓" : st && st.late ? "!" : i+1}</span>${wholeBox}<div class="body">
-      <div>${aiStep ? `<span class="app">Prompt for ${forWho}:</span>` : s.text ? `<span class="app">${esc(s.app)}:</span> ${wfRich(s.text)}` : ""}${i === next ? ` <span class="nexttag">Next</span>` : ""}</div>
+      <div>${s.text ? `<span class="app">${esc(s.app)}:</span> ${wfRich(s.text)}` : ""}${i === next ? ` <span class="nexttag">Next</span>` : ""}</div>
       ${st && st.note ? `<div class="stnote">${esc(st.note)}</div>` : ""}
       ${st && st.blanks ? `<div class="stnote">${esc(st.blanks.head)}<ul class="wfblanks">${st.blanks.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${st.blanks.tip ? esc(st.blanks.tip) : ""}</div>` : ""}
-      ${s.cov && s.cov.length ? `<ul class="wfsub">${s.cov.map(c=>{ const r = wfCovRow(v, c);
+      ${s.cov && s.cov.length > 1 ? `<ul class="wfsub">${s.cov.map(c=>{ const r = wfCovRow(v, c);
         return `<li><label class="chk"><input type="checkbox" data-cov="${esc(wfCovKey(c))}" ${r ? "checked" : ""} ${v ? "" : "disabled"} title="${!v ? "Pick the book first" : r ? esc("Done " + rlDay(r.done_on) + (r.done_by ? " by " + r.done_by : "") + ". Untick to undo") : "Tick when done"}"> <span>${esc(c.label)}</span></label></li>`; }).join("")}</ul>` : ""}
-      ${s.sub ? `<div class="wfinstr"><div class="wfboxhead">Instructions</div><ul class="wfsub">${s.sub.map((x, k)=>{ const key = wfSubKey(s, k); return `<li><label class="chk"><input type="checkbox" data-sub="${esc(key)}" ${wfSubGet(key) ? "checked" : ""}> <span>${wfRich(x)}</span></label></li>`; }).join("")}</ul></div>` : ""}
+      ${s.sub ? `<div class="wfinstr"><div class="wfboxhead">Instructions</div><ul class="wfsub">${s.sub.map(x=>`<li>${wfRich(x)}</li>`).join("")}</ul></div>` : ""}
       ${vals ? `<div class="wfvals">${vals}</div>` : ""}
       ${s.fields ? `<div class="wffields">${s.fields.map(([k, id])=>{ const c = COLMAP[id], cur = ed && c ? show(valueOf(ed, c)) : "";
         return `<label for="wff${i}_${esc(id)}">${esc(k)}</label><input id="wff${i}_${esc(id)}" type="text" data-col="${esc(id)}" value="${esc(cur)}" ${ed ? "" : "disabled placeholder=\"pick the book first\""}>`; }).join("")}</div>` : ""}
@@ -4714,8 +4732,10 @@ $("#wfnav").addEventListener("change", ev=>{
     // A step checked from the Still to do list: saved like the whole-step box, and the list stays where it is.
     const ed = wfBook(); if (!ed) return;
     t.disabled = true;
-    api("POST", "release_steps", {file_name:ed.file_name, step:t.dataset.tick, source:"Catalog Editor"}, PATCH)
-      .then(rows=>{ wfTickSaved(ed.file_name, rows); return wfBookChanged(true); })
+    const cov = t.dataset.cov, [cover, stage] = (cov || "").split("|");
+    (cov && !cov.startsWith("wf:") ? api("POST", "covers", {file_name:ed.file_name, cover, stage, source:"Catalog Editor"}, PATCH)
+      : api("POST", "release_steps", {file_name:ed.file_name, step:cov || t.dataset.tick, source:"Catalog Editor"}, PATCH).then(rows=>{ wfTickSaved(ed.file_name, rows); }))
+      .then(()=>wfBookChanged(true))
       .catch(err=>{ t.checked = false; t.disabled = false; $("#wfmsg").textContent = friendly(err); });
     return;
   }
@@ -4793,6 +4813,7 @@ $("#wflist").addEventListener("change", async ev=>{
   const ed = wfBook(); if (!ed) return;
   const f = encodeURIComponent(ed.file_name), key = box.dataset.cov, tick = key.startsWith("wf:");
   const [cover, stage] = key.split("|");
+  const whole = box.classList.contains("wfwhole") && box.checked && !wfAll, from = wfCurIndex;
   box.disabled = true;
   try{
     if (box.checked) await api("POST", tick ? "release_steps" : "covers", tick ? {file_name:ed.file_name, step:key, source:"Catalog Editor"} : {file_name:ed.file_name, cover, stage, source:"Catalog Editor"}, PATCH);
@@ -4802,13 +4823,21 @@ $("#wflist").addEventListener("change", async ev=>{
       if (!gone || !gone.length) throw new Error("0 rows changed (no permission, or the tick is gone)");
     }
     await wfBookChanged(true);
+    if (whole) wfAdvance(from, ed.file_name);
   }catch(err){ box.checked = !box.checked; box.disabled = false; $("#wfmsg").textContent = friendly(err); }
 });
+// Ticking a step's box moves on to the next step that still needs doing (or simply the next step when everything after it is done).
+function wfAdvance(from, f){
+  if (!wfBook() || wfBook().file_name !== f) return;
+  const v = wfValsFor === f ? wfVals : null, after = wfShown().filter(i=>i > from);
+  const to = after.find(i=>{ const st = wfStatus(wfCur[i], v); return !(st && st.done); }) ?? after[0];
+  if (to != null) wfGo(to);
+}
 $("#wflist").addEventListener("change", async ev=>{
   const box = ev.target.closest("input[data-tick]"); if (!box) return;
   const ed = wfBook(); if (!ed) return;
   const f = ed.file_name, step = box.dataset.tick;
-  const whole = step.startsWith("wf:done:") && box.checked && !wfAll, from = wfCurIndex;
+  const whole = box.classList.contains("wfwhole") && box.checked && !wfAll, from = wfCurIndex;
   box.disabled = true;
   try{
     if (box.checked) wfTickSaved(f, await api("POST", "release_steps", {file_name:f, step, source:"Catalog Editor"}, PATCH));
@@ -4817,12 +4846,7 @@ $("#wflist").addEventListener("change", async ev=>{
       if (!gone || !gone.length) throw new Error("0 rows changed (no permission, or the tick is gone)");
     }
     await wfBookChanged(true);
-    // Checking a whole step moves on to the next step that still needs doing (or simply the next step when everything after it is done).
-    if (whole && wfBook() && wfBook().file_name === f){
-      const v = wfValsFor === f ? wfVals : null, after = wfShown().filter(i=>i > from);
-      const to = after.find(i=>{ const st = wfStatus(wfCur[i], v); return !(st && st.done); }) ?? after[0];
-      if (to != null) wfGo(to);
-    }
+    if (whole) wfAdvance(from, f);
   }catch(err){ box.checked = !box.checked; box.disabled = false; $("#wfmsg").textContent = friendly(err); }
 });
 $("#sllist").addEventListener("click", async ev=>{
