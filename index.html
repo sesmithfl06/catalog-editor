@@ -814,6 +814,7 @@ dialog#srchdlg::backdrop{background:#0005}
     <button id="signout">Sign out</button>
     <span class="brk"></span>
     <span id="status">Loading…</span>
+    <span id="ulnote" class="hidden"><button id="ulgo" type="button" class="primary"></button> <button id="uldone" type="button" title="Hide this">Done</button></span>
     <button id="linkexit" type="button" class="hidden" title="This view shows only the book and cell the link opened. Click to go back to your usual books and columns.">Show all books &amp; columns</button>
     <span class="grow"></span>
     <button id="wfopen" title="Each book's release, step by step (Dragon Box, Non-Dragon Box or translation): what is done, what is due or late, and what to do next">Release workflow</button>
@@ -3964,6 +3965,26 @@ function slAutoRecent(){
   const files = data.editions.filter(e=>e.created_at && Date.parse(e.created_at) >= since).map(e=>e.file_name);
   if (files.length) slAutoFind(files);
 }
+/* When auto-find fills the last blank among a book's Amazon eBook ASIN, Apple ID, B&N, Google Play and Kobo eBook links,
+   a button opens that book's U-link (Books2Read) so the links can be added there, with a reminder about the Payhip links. */
+const UL_NEED = ["Amazon|eBook|ASIN","Apple|eBook|ID","Barnes & Noble|eBook|URL","Google Play|eBook|URL","Kobo|eBook|URL"];
+const ulComplete = file => UL_NEED.every(k=>{ const r = data.sl[`${file}|${k}`]; return r && r.link_or_id && String(r.link_or_id).trim(); });
+let ulQueue = [];
+function ulShow(){
+  const n = $("#ulnote"); n.classList.toggle("hidden", !ulQueue.length);
+  if (!ulQueue.length) return;
+  const f = ulQueue[0];
+  $("#ulgo").textContent = `Open U-link for ${f}` + (ulQueue.length>1 ? ` (+${ulQueue.length-1} more)` : "");
+  $("#ulgo").title = "All 5 eBook store links (Amazon, Apple, B&N, Google Play, Kobo) are now filled. Opens this book's U-link so you can add them there. Also add the Payhip eBook, paperback and audiobook links to the U-link.";
+}
+$("#ulgo").onclick = ()=>{
+  const f = ulQueue.shift(), r = data.sl[`${f}|Books2Read|eBook|Universal Link`];
+  const u = r && /^https?:\/\//.test(r.link_or_id||"") ? r.link_or_id : "https://books2read.com/";
+  window.open(u, "_blank", "noopener");
+  setStatus(`U-link for ${f}: add the store links there, and remember the Payhip eBook, paperback and audiobook links.`, "warn");
+  ulShow();
+};
+$("#uldone").onclick = ()=>{ ulQueue = []; ulShow(); };
 async function slAutoFind(files){
   files = files.filter(f=>!slAutoAsked.has(f) || Date.now() - slAutoAsked.get(f) > 6e5);   // the same book at most every 10 minutes
   files.forEach(f=>slAutoAsked.set(f, Date.now()));
@@ -3984,7 +4005,11 @@ async function slAutoFind(files){
         slAutoDone.add(slKey(b));
         const ed = data.editions.find(e=>e.file_name===b.file_name); if (!ed) continue;
         const k = slKey(b), old = data.sl[k] ? data.sl[k].link_or_id : null;
-        if (await saveCell(ed, slCol(b), f.value, old, null, true)) saved.push(`${b.store} for ${b.title}`);
+        const was = ulComplete(b.file_name);
+        if (await saveCell(ed, slCol(b), f.value, old, null, true)){
+          saved.push(`${b.store} for ${b.title}`);
+          if (!was && ulComplete(b.file_name) && !ulQueue.includes(b.file_name)){ ulQueue.push(b.file_name); ulShow(); }
+        }
       }
     }
   }finally{
