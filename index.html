@@ -59,7 +59,8 @@ header .grow{flex:1}
 header .tools1{display:inline-flex;gap:10px;align-items:center;flex:none;white-space:nowrap}   /* Undo, Redo, Export, Send shown to Notion and its ? stay together on the first line */
 header .brk{flex:0 0 100%;height:0}   /* forces a new line: Sign out stays on the top line, the status text starts the second line */
 header .who{color:var(--muted);font-size:12px}
-#status{font-size:12px;color:var(--muted);flex:0 0 260px;width:260px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}   /* fixed width so the buttons after it never shift; full text shows on hover */
+#status{font-size:12px;color:var(--muted);flex:100 1 260px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:default}   /* takes all free space in the top bar; click a cut-off message to read all of it */
+#status.cut{cursor:pointer} #status.open{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #status.bad{color:var(--bad)} #status.ok{color:var(--ok)} #status.warn{color:var(--warn)}
 
 aside{border-right:1px solid var(--line);background:var(--panel);min-height:0;overflow:auto}
@@ -3442,7 +3443,10 @@ document.addEventListener("keydown", e=>{
 });
 
 /* ---------- status ---------- */
-function setStatus(t, kind){ const s = $("#status"); s.textContent = t; s.title = t; s.className = kind||""; }
+function setStatus(t, kind){ const s = $("#status"); s.textContent = t; s.title = t; s.className = kind||""; checkStatusCut(); }
+function checkStatusCut(){ const s = $("#status"); requestAnimationFrame(()=>{ if (s.classList.contains("open")) return; s.classList.toggle("cut", s.scrollWidth > s.clientWidth + 1); }); }
+$("#status").addEventListener("click", ()=>{ const s = $("#status"); if (s.classList.contains("open")) { s.classList.remove("open"); checkStatusCut(); } else if (s.classList.contains("cut")) s.classList.add("open"); });
+window.addEventListener("resize", checkStatusCut);
 
 /* ---------- start ---------- */
 function step(name){ document.querySelectorAll("#signin .step").forEach(d=>d.classList.toggle("hidden", d.id!=="st-"+name)); }
