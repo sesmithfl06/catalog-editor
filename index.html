@@ -263,6 +263,7 @@ dialog#wfdlg::backdrop{background:#0006}
 .wfstep{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:13px}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0}
+.wfstep .wfwhole{flex:none;width:18px;height:18px;margin:2px 0 0;cursor:pointer}
 .wfstep .app{font-weight:600}
 .wfstep.na{opacity:.55}
 .wffields{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px}
@@ -4550,9 +4551,11 @@ function wfRender(){
     const st = sts[i];
     const head = s.stage !== stage ? `<div class="wfstage">${esc(stage = s.stage)}</div>` : "";
     const acts = [];
+    // The box between the number and the text checks the whole step (shared with the Distribution app).
+    let wholeBox = "";
     if (ed && v && !(s.opt && !st)){
       const marked = !!(st && st.marked);
-      acts.push(`<label class="chk"><input type="checkbox" data-tick="${esc("wf:done:" + wfKey(s))}" ${marked ? "checked" : ""} title="${marked ? "Untick to undo" : "Tick when everything in this step is finished"}"> Check whole step</label>`);
+      wholeBox = `<input type="checkbox" class="wfwhole" data-tick="${esc("wf:done:" + wfKey(s))}" ${marked ? "checked" : ""} aria-label="Check whole step" title="${marked ? "Checked as a whole. Untick to undo" : "Check the whole step and go to the next one"}">`;
     }
     if (st && st.tickKey) acts.push(`<label class="chk"><input type="checkbox" data-tick="${esc(st.tickKey)}" ${st.done ? "checked" : ""} ${st.locked ? "disabled" : ""} title="${st.locked ? "Done from the catalog" : st.done ? "Untick to undo" : "Tick when done"}"> Done</label>`);
     for (const [label, url] of s.links || []) acts.push(`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`);
@@ -4564,7 +4567,7 @@ function wfRender(){
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
-    return head + `<div class="${cls}" data-i="${i}"><span class="n">${st && st.done ? "✓" : st && st.late ? "!" : i+1}</span><div class="body">
+    return head + `<div class="${cls}" data-i="${i}"><span class="n">${st && st.done ? "✓" : st && st.late ? "!" : i+1}</span>${wholeBox}<div class="body">
       <div>${s.text && !aiStep ? `<span class="app">${esc(s.app)}:</span> ${wfRich(s.text)}` : ""}${i === next ? ` <span class="nexttag">Next</span>` : ""}</div>
       ${st && st.note ? `<div class="stnote">${esc(st.note)}</div>` : ""}
       ${s.cov && s.cov.length ? `<ul class="wfsub">${s.cov.map(c=>{ const r = wfCovRow(v, c);
