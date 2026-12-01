@@ -4812,7 +4812,12 @@ function wfSubGet(key){ return !!wfSubAll()[key]; }
 function wfSubSet(key, on){ try{ const a = wfSubAll(); if (on) a[key] = 1; else delete a[key]; localStorage.setItem("wfsubs", JSON.stringify(a)); }catch(e){} }
 let wfAll = false, wfPos = null, wfPosFor = "";
 const wfPlain = t => String(t).replace(/⟦([^⟧|]*)\|[^⟧]*⟧/g, "$1").replace(/⟦([^⟧]*)⟧/g, "$1");
-const wfShort = s => { const x = (/^[a-z]/.test(s.text) ? s.app + " " : s.app + ": ") + wfPlain(wfSplit(s.text)[0]); return x.length > 70 ? x.slice(0, 68) + "…" : x; };
+const wfShort = s => {   // "App: what it does", trimmed to a succinct heading (never cut off with "…")
+  let t = wfPlain(wfSplit(s.text)[0]).replace(/[.:]\s*$/, "");
+  const m = /,| \(| from | into | using | with | for | and (?=[a-z])| so | that /.exec(t.slice(12));
+  if (m) t = t.slice(0, 12 + m.index);
+  return (s.app ? s.app + ": " : "") + t;
+};
 // Steps that apply to this book (grey, not-applicable steps are skipped by Back and Next).
 function wfShown(){ const v = wfValsFor && wfBook() && wfValsFor === wfBook().file_name ? wfVals : null; return wfCur.map((s,i)=>!(s.opt && v && !wfStatus(s, v)) ? i : -1).filter(i=>i >= 0); }
 function wfGo(i){ wfPos = i; wfAll = false; wfRender(); const l = $("#wflist"); if (l) l.scrollIntoView({block:"nearest"}); }
