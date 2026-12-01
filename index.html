@@ -267,12 +267,15 @@ dialog#wfdlg::backdrop{background:#000}
 #wfgear{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
 #wfx{color:var(--muted);font-size:12px;padding:4px 10px}
 .wfstep{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:36px 40px;margin:12px 0;font-size:18px;border-radius:18px;background:rgba(255,255,255,.035)}
-.wfstep .wfhead{font-size:22px;line-height:1.35;margin-bottom:6px}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0}
 .wfstep .wfwhole{flex:none;width:18px;height:18px;margin:2px 0 0;cursor:pointer}
 .wfstep .app{font-weight:600}
-.wfstep .wfhead,.wfstep .wfhead *{color:var(--muted)}
+.wfstep{letter-spacing:.05em}
+.wfstep .wfhead,.wfstep .wfhead *{color:#fff}
+.wfstep .wfhead{font-size:28px;line-height:1.3;margin-bottom:12px;letter-spacing:.07em}
+.wfstep .wfdesc{color:var(--muted);font-size:16px;margin-top:10px}
+.wfstep .wfmore,.wfstep .wfsub,.wfstep .wfinstr{font-size:15px;color:var(--muted)}
 .wftodo summary{color:var(--muted)}
 .wfstep.na{opacity:.55}
 .wffields{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px}
@@ -299,8 +302,8 @@ dialog#wfdlg::backdrop{background:#000}
 .wfstep.next{border-color:var(--line);box-shadow:none}
 .wftodo{border:1px solid var(--line);border-radius:12px;padding:14px 22px;margin:14px 0 0;font-size:14px}.wftodo ol{margin:6px 0 2px 18px;padding:0}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}.wftodo .wftodobox{margin:0 4px 0 0;vertical-align:-2px;cursor:pointer}
 .wfstep .wfcopy{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;margin:0 2px;vertical-align:middle;cursor:pointer;border:1px solid var(--accent)}
-.wfstep .wfcopy svg{width:15px;height:15px}
-.wfstep .wfdo{margin-top:14px;font-size:20px}
+.wfstep .wfcopy svg{width:22px;height:22px}
+.wfstep .wfdo{margin-top:0;font-size:28px;line-height:1.4;color:#fff;letter-spacing:.07em}
 .wfstep .nexttag{font-size:11px;font-weight:600;color:var(--accent);margin-left:4px}
 .wfstep .stnote{color:var(--muted);font-size:14px;margin-top:3px}.wfstep .wfblanks{margin:2px 0 4px 18px;padding:0}
 .wfstep.late .stnote{color:var(--bad)}
@@ -4882,14 +4885,14 @@ function wfRender(){
     const attBox = s.attach ? `<div class="att">${/^Attach /.test(s.attach) ? "" : "Attach: "}${esc(s.attach)}</div>` : "";
     // The prompt itself isn't shown: one copy button per prompt, and which AI it goes into.
     const pn = (s.prompts || []).length;
-    const pblocks = aiStep ? `<div class="wfdo">Copy ${pn > 1 ? "" : "the "}${s.prompts.map((p, j)=>`<button type="button" class="wfcopy" data-a="prompt" data-i="${i}" data-j="${j}" title="Copy the prompt" aria-label="Copy the prompt">${WF_COPY_ICON}</button>${pn > 1 ? esc(p.label || "prompt " + (j + 1)) + (j < pn - 1 ? ", " : "") : ""}`).join("")}${pn > 1 ? "" : " prompt"} into ${forWho}.</div>` : "";
+    const pblocks = aiStep ? `<div class="wfdo">Copy ${s.prompts.map((p, j)=>`<button type="button" class="wfcopy" data-a="prompt" data-i="${i}" data-j="${j}" title="Copy the prompt" aria-label="Copy the prompt">${WF_COPY_ICON}</button>${pn > 1 ? esc(p.label || "prompt " + (j + 1)) + (j < pn - 1 ? ", " : "") : " the prompt"}`).join("")} into ${forWho}.</div>` : "";
     const vals = (s.vals || []).map(([k, val], j)=>`<div class="wfval"><span class="k">${esc(k)}</span>` +
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
     return head + `<div class="${cls}" data-i="${i}">${st && (st.done || st.late) ? `<span class="n">${st.done ? "✓" : "!"}</span>` : ""}${wholeBox}<div class="body">
-      <div class="wfhead">${s.text ? (aiStep ? `<b>${wfRich(wfImper(ttl))}</b>` : `<span class="app">${esc(s.app)}:</span> <b>${wfRich(ttl)}</b>`) : ""}</div>
-      ${more && !aiStep ? `<div>${wfRich(more)}</div>` : ""}
+      ${aiStep ? pblocks + (s.text ? `<div class="wfdesc">${wfRich("to " + wfImper(ttl).replace(/^[A-Z]/, c=>c.toLowerCase()))}</div>` : "") : `<div class="wfhead">${s.text ? `<span class="app">${esc(s.app)}:</span> <b>${wfRich(ttl)}</b>` : ""}</div>`}
+      ${more && !aiStep ? `<div class="wfmore">${wfRich(more)}</div>` : ""}
       ${dues[i] && !(st && st.done) ? `<div class="stnote">${lateAt(i) ? "<b>Late:</b> was due " : "Due "}${esc(rlDay(dues[i]))}</div>` : ""}
       ${st && st.note ? `<div class="stnote">${esc(st.note)}</div>` : ""}
       ${st && st.blanks ? `<div class="stnote">${esc(st.blanks.head)}<ul class="wfblanks">${st.blanks.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${st.blanks.tip ? esc(st.blanks.tip) : ""}</div>` : ""}
@@ -4900,7 +4903,6 @@ function wfRender(){
       ${s.fields ? `<div class="wffields">${s.fields.map(([k, id])=>{ const c = COLMAP[id], cur = ed && c ? show(valueOf(ed, c)) : "";
         return `<label for="wff${i}_${esc(id)}">${esc(k)}</label><input id="wff${i}_${esc(id)}" type="text" data-col="${esc(id)}" value="${esc(cur)}" ${ed ? "" : "disabled placeholder=\"pick the book first\""}>`; }).join("")}</div>` : ""}
       ${aiStep ? "" : attBox}
-      ${pblocks}
       ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}</div></div>`;
   }).join("");
   if (wfScroll && v){ wfScroll = false; const n = $("#wflist .wfstep.next"); if (n) n.scrollIntoView({block:"center"}); }
