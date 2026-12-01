@@ -1400,6 +1400,7 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   appReady = false; resetReady();
   if (first) gridShown = false;
   setStatus("Loading…");
+  const presetsP = fetchPresets();   // views first, on their own, so the search can list them before the books are in
   if (first && !pendingJump) openSearch(true);   // the editor opens on the search; you can type while the books load (a link that opened this tab skips it)
   loaded.clear(); for (const k of ["stories","est","ml","fmt","sb","sl","ser","info","lists","promo","diff","bl","tsr","dbx"]) data[k]={}; data.one={};
   const [reg, refs, eds, storyOne, estF, mlT, fmts, slK, lcols, affR, cnames, authR, dbxR] = await Promise.all([
@@ -1435,7 +1436,7 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
     slKeys:[...new Set(slK.map(r=>`${r.store}|${r.format}|${r.link_type}`))].sort(),
     dbxLabels:[...new Set([...DBX_LABELS, ...dbxR.map(r=>r.label).sort()])]});
   fillFilters();
-  await loadPresetsDb();
+  await loadPresetsDb(presetsP);
   renderColumnList();
   valIndex = null; if (srchIsOpen()) renderSearch();   // views, books, series and columns can be suggested now
   await ensureLoaded([{kind:"sb"}, {kind:"fmt"}]);   // lines on format, store link and story bible cells need both, whatever columns are shown
@@ -1930,11 +1931,20 @@ $("#gridwrap").addEventListener("contextmenu", e=>{
 /* ---------- view presets (saved in Supabase: column_presets, so they follow you to any device) ----------
    Views saved here keep their filters and sort in column_presets.editor_view.
    The older Excel views in that table (editor_view empty) are listed too, columns only, and can't be changed here. */
-let PRESETS = [];   // column_presets rows
+const PRESET_CACHE_KEY = "ce_views_cache";   // the views as last loaded, so the search lists them at once (replaced as soon as Supabase answers)
+let PRESETS = (()=>{ try{ const v = JSON.parse(store.get(PRESET_CACHE_KEY) || "[]"); return Array.isArray(v) ? v : []; }catch(e){ return []; } })();   // column_presets rows
 const LOCAL_PRESET_KEY = "ce_presets";   // views saved on this device by the old version; moved to Supabase once
-async function loadPresetsDb(){
-  try{ PRESETS = await api("GET","column_presets?select=*&order=sort_order.asc.nullslast,preset_name.asc") || []; }
-  catch(e){ PRESETS = []; setStatus("Couldn't load saved views: " + friendly(e), "bad"); }
+function fetchPresets(){
+  return api("GET","column_presets?select=*&order=sort_order.asc.nullslast,preset_name.asc").then(rows=>{
+    PRESETS = rows || [];
+    store.set(PRESET_CACHE_KEY, JSON.stringify(PRESETS.filter(p=>p.editor_view)));
+    if (srchIsOpen()) renderSearch();
+    return true;
+  }).catch(e=>e);
+}
+async function loadPresetsDb(pending){
+  const r = await (pending || fetchPresets());
+  if (r !== true){ PRESETS = []; setStatus("Couldn't load saved views: " + friendly(r), "bad"); }
   await moveLocalPresets();
   renderPresetMenu("");
 }
@@ -1966,6 +1976,7 @@ function presetToView(row){
 }
 function renderPresetMenu(sel){
   const mine = PRESETS.filter(p=>p.editor_view);
+  store.set(PRESET_CACHE_KEY, JSON.stringify(mine));   // keeps the search's quick list current after Save / Update / Delete view
   const opt = p => `<option value="id:${esc(p.id)}"${p.purpose && !p.editor_view ? ` title="${esc(p.purpose)}"` : ""}>${esc(p.preset_name)}</option>`;
   $("#presetsel").innerHTML = `<option value="">Views…</option>` +
     (mine.length ? `<optgroup label="Saved views">` + mine.map(opt).join("") + `</optgroup>` : "");
