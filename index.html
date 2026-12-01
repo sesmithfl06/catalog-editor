@@ -287,7 +287,7 @@ dialog#wfdlg::backdrop{background:#0006}
 .wfstep.next{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .wftodo{border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:6px 0;font-size:13px}.wftodo ol{margin:6px 0 2px 18px;padding:0}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}.wftodo .wftodobox{margin:0 4px 0 0;vertical-align:-2px;cursor:pointer}
 .wfstep .nexttag{font-size:11px;font-weight:600;color:var(--accent);margin-left:4px}
-.wfstep .stnote{color:var(--muted);font-size:12px;margin-top:3px}
+.wfstep .stnote{color:var(--muted);font-size:12px;margin-top:3px}.wfstep .wfblanks{margin:2px 0 4px 18px;padding:0}
 .wfstep.late .stnote{color:var(--bad)}
 .wfstep pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0 0;font-size:12px;font-family:inherit}
 .rlstep .due{color:var(--muted);font-size:12px;white-space:nowrap}
@@ -4481,12 +4481,17 @@ function wfStatus(s, v){
   if (!v) return null;
   if ((s.opt === "bible" && !v.sb) || (s.opt === "print" && !v.print) || (s.opt === "audio" && !v.offered.has("Audiobook"))) return null;   // doesn't apply to this book
   const parts = [], notes = [];
-  let late = false, tickKey = null, ticked = false, tickRow = null;
+  let late = false, tickKey = null, ticked = false, tickRow = null, blanks = [];
   if (s.rk && v.rel){
     const rows = [].concat(s.rk).map(k=>v.rel.get(k)).filter(Boolean);
     for (const r of rows){
       parts.push(!!r.done); if (!r.done && r.overdue) late = true;
       if (r.done) notes.push((RL_HOW[r.done_how] || r.done_how || "done") + (r.done_on ? " " + rlDay(r.done_on) : ""));
+      else if (r.step_key === "details"){
+        // The blanks check's list, one item per blank (commas inside brackets stay with their item).
+        blanks = blanks.concat(String(r.detail || "").split(/;\s*|,\s*(?![^()]*\))/).map(x=>x.trim()).filter(Boolean));
+        if (r.due) notes.push((r.overdue ? "late, due " : "due ") + rlDay(r.due));
+      }
       else notes.push([r.due ? (r.overdue ? "late, due " : "due ") + rlDay(r.due) : "", r.detail].filter(Boolean).join(" · "));
     }
     if (rows.length === 1 && rows[0].can_tick){ tickKey = rows[0].step_key; ticked = !!rows[0].done_on; }
@@ -4513,10 +4518,13 @@ function wfStatus(s, v){
   if (parts.length){
     const done = s.tick && !s.rk ? parts.includes(true) : parts.every(Boolean);
     r = {done, late: late && !done, note: notes.filter(Boolean).join(" · "), tickKey, ticked, locked: done && !ticked};
+    if (blanks.length) r.blanks = {head:"Still blank in the catalog:", items:blanks,
+      tip:"Done the Claude metadata chat? Check this step: anything still blank is taken as something we don't have."};
     if (done) return r;
   }
   const mark = v.ticks.get("wf:done:" + wfKey(s));
-  if (mark) return {done:true, late:false, note:"checked as a whole " + rlDay(mark.done_on) + (mark.done_by ? " by " + mark.done_by : ""), tickKey:null, ticked:false, locked:false, marked:true};
+  if (mark) return {done:true, late:false, note:"checked as a whole " + rlDay(mark.done_on) + (mark.done_by ? " by " + mark.done_by : ""), tickKey:null, ticked:false, locked:false, marked:true,
+    blanks: blanks.length ? {head:"Left blank (we don't have these):", items:blanks} : null};
   const why = wfAssumed(s, v);
   if (why) return {done:true, late:false, note:"assumed done: " + why, tickKey:null, ticked:false, locked:false, assumed:true};
   return r;
@@ -4594,6 +4602,7 @@ function wfRender(){
     return head + `<div class="${cls}" data-i="${i}"><span class="n">${st && st.done ? "✓" : st && st.late ? "!" : i+1}</span>${wholeBox}<div class="body">
       <div>${s.text && !aiStep ? `<span class="app">${esc(s.app)}:</span> ${wfRich(s.text)}` : ""}${i === next ? ` <span class="nexttag">Next</span>` : ""}</div>
       ${st && st.note ? `<div class="stnote">${esc(st.note)}</div>` : ""}
+      ${st && st.blanks ? `<div class="stnote">${esc(st.blanks.head)}<ul class="wfblanks">${st.blanks.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${st.blanks.tip ? esc(st.blanks.tip) : ""}</div>` : ""}
       ${s.cov && s.cov.length ? `<ul class="wfsub">${s.cov.map(c=>{ const r = wfCovRow(v, c);
         return `<li><label class="chk"><input type="checkbox" data-cov="${esc(wfCovKey(c))}" ${r ? "checked" : ""} ${v ? "" : "disabled"} title="${!v ? "Pick the book first" : r ? esc("Done " + rlDay(r.done_on) + (r.done_by ? " by " + r.done_by : "") + ". Untick to undo") : "Tick when done"}"> <span>${esc(c.label)}</span></label></li>`; }).join("")}</ul>` : ""}
       ${s.sub ? `<ul class="wfsub">${s.sub.map((x, k)=>{ const key = wfSubKey(s, k); return `<li><label class="chk"><input type="checkbox" data-sub="${esc(key)}" ${wfSubGet(key) ? "checked" : ""}> <span>${wfRich(x)}</span></label></li>`; }).join("")}</ul>` : ""}
