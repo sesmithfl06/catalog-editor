@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Catalog Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500&display=swap">
 <style>
 :root{
   --bg:#f6f5f2; --panel:#ffffff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e1dc; --soft:#efeee9;
@@ -224,7 +227,7 @@ code{font-size:12px;word-break:break-all}
 .ctx button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:5px;font-size:13px}
 .ctx button:hover{background:var(--soft)}
 .ctx .sub{padding-left:12px}
-.wfsub{list-style:none;padding-left:4px}
+.wfsub{list-style:none;padding-left:0}
 .wfsub input:checked + span{text-decoration:line-through;opacity:.6}
 .colref{text-decoration:underline dotted;cursor:context-menu}
 /* Find store links */
@@ -254,22 +257,26 @@ dialog#rldlg::backdrop{background:#0006}
 .rlstep.done .what{color:var(--muted)}
 .rlstep .ev{color:var(--muted);font-size:12px}
 /* Story / story bible workflow lists */
-dialog#wfdlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:28px 40px 32px}
+dialog#wfdlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:52px 40px 56px;text-align:center;font-family:'Quicksand',system-ui,sans-serif;position:relative}
 dialog#wfdlg::backdrop{background:#000}
 #wfdlg [hidden]{display:none!important}
 #wfdlg .row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:14px 0}
 #wfdlg .row .grow{flex:1}
 #wfdlg label.chk{display:flex;gap:6px;align-items:center;font-size:13px}
 #wfbook{min-width:280px;max-width:100%}
-#wfnav2{margin-left:auto}
 #wfdlg select:focus,#wfdlg button:focus{outline:none;box-shadow:none}
-#wfbottom{justify-content:flex-end;margin-top:28px}
-#wfgear{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
-#wfx{color:var(--muted);font-size:12px;padding:4px 10px}
-.wfstep{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:36px 40px;margin:12px 0;font-size:18px;border-radius:18px;background:rgba(255,255,255,.035)}
+#wfgear{position:absolute;bottom:12px;right:14px;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
+#wfx{z-index:3;position:absolute;top:12px;right:14px;color:var(--muted);font-size:12px;padding:4px 10px}
+#wfdue{position:absolute;bottom:16px;left:20px;color:var(--muted);font-size:14px;letter-spacing:.05em}
+#wfdlg .row{justify-content:center}
+#wfmsg:empty{display:none}
+#wfnav2{margin-left:0}
+.wfloading{font-size:30px;letter-spacing:.08em;color:var(--muted);padding:70px 0;text-align:center}
+.wfstep .wfduenote{display:none}
+.wfstep{display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;border:1px solid var(--line);border-radius:12px;padding:36px 40px;margin:12px 0;font-size:18px;border-radius:18px;background:rgba(255,255,255,.035)}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
-.wfstep .body{flex:1;min-width:0}
-.wfstep .wfwhole{flex:none;width:18px;height:18px;margin:2px 0 0;cursor:pointer}
+.wfstep .body{flex:1;min-width:0;width:100%}
+.wfstep .wfwhole{flex:none;width:26px;height:26px;margin:10px 0 0;cursor:pointer;order:2}
 .wfstep .app{font-weight:600}
 .wfstep{letter-spacing:.05em}
 .wfstep .wfhead,.wfstep .wfhead *{color:#fff}
@@ -509,7 +516,7 @@ dialog#srchdlg::backdrop{background:#0005}
 
 <!-- ============ Story / story bible workflow ============ -->
 <dialog id="wfdlg">
-  <div class="row" id="wftop" style="position:sticky;top:-28px;z-index:2;background:var(--panel);margin:-28px -40px 8px;padding:20px 40px 8px">
+  <div class="row" id="wftop" style="position:sticky;top:-52px;z-index:2;background:var(--panel);margin:-52px -40px 8px;padding:40px 40px 8px">
     <select id="wfbook" class="grow" aria-label="Book"></select>
   </div>
   <div class="row" id="wfsearchrow" hidden>
@@ -527,10 +534,9 @@ dialog#srchdlg::backdrop{background:#0005}
   <div id="wflist"></div>
   <div class="row"><span id="wfnav2"></span><span class="hint" id="wfmsg"></span></div>
   <div id="wfnav"></div>
-  <div class="row" id="wfbottom">
     <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button id="wfx" type="button">✕ Close</button>
-  </div>
+  <div id="wfdue"></div>
 </dialog>
 
 <!-- ============ New column ============ -->
@@ -4845,7 +4851,7 @@ function wfRender(){
   const doneN = sts.filter(st=>st && st.done).length;
   const counted = sts.filter(Boolean).length;
   const other = v && ed.language === "English" && (db ? !v.sub : !!v.sub) ? (db ? " · This book has no Subsc Pub date, so it isn't a Dragon Box book" : " · This book has a Subsc Pub date: it is a Dragon Box book") : "";
-  if (ed && !v){ $("#wfnav").innerHTML = ""; $("#wfnav2").innerHTML = ""; $("#wflist").innerHTML = `<div class="hint" style="padding:12px 0">Loading this book…</div>`; $("#wfmsg").textContent = ""; return; }
+  if (ed && !v){ $("#wfnav").innerHTML = ""; $("#wfnav2").innerHTML = ""; $("#wflist").innerHTML = `<div class="wfloading">Loading this book…</div>`; $("#wfmsg").textContent = ""; $("#wfdue").innerHTML = ""; return; }
   const note = v ? (v.rel && !v.rel.size ? "Not in progress, so Release has no checklist for it." : "") + other.replace(/^ · /, " ") : "";
   const shown = wfCur.map((s,i)=>!(s.opt && v && !sts[i]) ? i : -1).filter(i=>i >= 0);
   wfCurIndex = wfAll ? -1 : wfPos != null && shown.includes(wfPos) ? wfPos : next >= 0 ? next : shown[shown.length - 1] ?? 0;
@@ -4893,7 +4899,7 @@ function wfRender(){
     return head + `<div class="${cls}" data-i="${i}">${st && (st.done || st.late) ? `<span class="n">${st.done ? "✓" : "!"}</span>` : ""}${wholeBox}<div class="body">
       ${aiStep ? pblocks + (s.text ? `<div class="wfdesc">${wfRich("to " + wfImper(ttl).replace(/^[A-Z]/, c=>c.toLowerCase()))}</div>` : "") : `<div class="wfhead">${s.text ? `<b>${wfRich((/^[a-z]/.test(ttl) ? wfImper(ttl) : ttl).replace(/[.:]\s*$/, "") + (s.app ? " in " + s.app : "") + ".")}</b>` : ""}</div>`}
       ${more && !aiStep ? `<div class="wfmore">${wfRich(more)}</div>` : ""}
-      ${dues[i] && !(st && st.done) ? `<div class="stnote">${lateAt(i) ? "<b>Late:</b> was due " : "Due "}${esc(rlDay(dues[i]))}</div>` : ""}
+      ${dues[i] && !(st && st.done) ? `<div class="stnote wfduenote">${lateAt(i) ? "<b>Late:</b> was due " : "Due "}${esc(rlDay(dues[i]))}</div>` : ""}
       ${st && st.note ? `<div class="stnote">${esc(st.note)}</div>` : ""}
       ${st && st.blanks ? `<div class="stnote">${esc(st.blanks.head)}<ul class="wfblanks">${st.blanks.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${st.blanks.tip ? esc(st.blanks.tip) : ""}</div>` : ""}
       ${s.cov && s.cov.length > 1 ? `<ul class="wfsub">${s.cov.map(c=>{ const r = wfCovRow(v, c);
@@ -4905,6 +4911,7 @@ function wfRender(){
       ${aiStep ? "" : attBox}
       ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}</div></div>`;
   }).join("");
+  { const d = $("#wflist .wfstep.next .wfduenote") || $("#wflist .wfduenote"); $("#wfdue").innerHTML = d ? d.innerHTML : ""; }
   if (wfScroll && v){ wfScroll = false; const n = $("#wflist .wfstep.next"); if (n) n.scrollIntoView({block:"center"}); }
 }
 let wfLoadSeq = 0;   // only the newest load is shown, so a slower, older load can't bring back ticks from before a change
