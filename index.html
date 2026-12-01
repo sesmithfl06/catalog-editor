@@ -4567,11 +4567,14 @@ function wfMove(d){
 }
 let wfCurIndex = 0;
 function wfRender(){
+  wfLangFromBook();
   const ed = wfBook(), db = wfKind === "db";
   const fileNow = ed ? ed.file_name : "";
   if (wfPosFor !== fileNow){ wfPosFor = fileNow; wfPos = null; }
   const lang = wfKind === "xx" ? "xx" : "en";
   const kr = document.querySelector(`input[name=wfkind][value=${wfKind}]`); if (kr) kr.checked = true;
+  const xxOnly = !!(ed && ed.language && ed.language !== "English");
+  document.querySelectorAll("input[name=wfkind]").forEach(r=>{ r.disabled = xxOnly && r.value !== "xx"; r.parentNode.title = r.disabled ? "A translation is always Non-Dragon Box" : ""; });
   const v = ed && wfValsFor === ed.file_name ? wfVals : null;
   $("#wftitle").textContent = db ? "Release workflow: Dragon Box" : lang === "xx" ? "Release workflow: translation" : "Release workflow: Non-Dragon Box";
   $("#wfhint").textContent = (db ? "For a Dragon Box book." : lang === "xx" ? "For a translation." : "For an English book outside the Dragon Box. Grey steps don't apply to this book.") +
@@ -4679,7 +4682,8 @@ function wfOpen(kind, file){
   wfBookChanged(true);
   if (!$("#wfdlg").open) $("#wfdlg").showModal();
 }
-function wfLangFromBook(){}
+// A non-English book is never a Dragon Box book: it always gets the Non-Dragon Box translation workflow.
+function wfLangFromBook(){ const ed = wfBook(); if (ed && ed.language && ed.language !== "English") wfKind = "xx"; }
 // While the workflow is open, Supabase changes (Claude's skills, the Distribution app, other people) show up in it by themselves:
 // a new book is picked when "New book" is selected, and the picked book's steps are checked again.
 let wfLiveTimer = null, wfLiveNew = "";
