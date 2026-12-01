@@ -3885,6 +3885,8 @@ async function slRun(files){
       if (w){ b.value = w.value; b.why = b.why || w.why; }
       slRows.push(b);
     }
+    const isAud = b => b.format==="Audiobook" ? 1 : 0;
+    slRows.sort((a,b)=>isAud(a) - isAud(b));   // audiobook links grouped together at the end (the sort keeps book order within each group)
   }catch(err){ slMsg(friendly(err)); return; }
   finally{ slBusy = false; btn.disabled = false; slRender(); }
   const nCheck = slRows.filter(slToCheck).length;
