@@ -285,7 +285,7 @@ dialog#wfdlg::backdrop{background:#0006}
 .wfstep.done .n{background:var(--ok)} .wfstep.late .n{background:var(--bad)}
 .wfstep.done .app,.wfstep.done .body>div:first-child{color:var(--muted)}
 .wfstep.next{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.wftodo{border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:6px 0;font-size:13px}.wftodo ol{margin:6px 0 2px 18px;padding:0}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}
+.wftodo{border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:6px 0;font-size:13px}.wftodo ol{margin:6px 0 2px 18px;padding:0}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}.wftodo .wftodobox{margin:0 4px 0 0;vertical-align:-2px;cursor:pointer}
 .wfstep .nexttag{font-size:11px;font-weight:600;color:var(--accent);margin-left:4px}
 .wfstep .stnote{color:var(--muted);font-size:12px;margin-top:3px}
 .wfstep.late .stnote{color:var(--bad)}
@@ -4567,7 +4567,7 @@ function wfRender(){
     <button type="button" class="primary" data-nav="1" ${atLast || wfAll ? "disabled" : ""}>Next →</button><span class="grow"></span>
     <label class="chk"><input type="checkbox" id="wfall" ${wfAll ? "checked" : ""}> Show all steps</label>
     <label class="chk"><input type="checkbox" id="wfassume" ${wfAssumeOn() ? "checked" : ""} title="When the book has live store links (or a live Payhip link), the steps before them show as done"> Assume steps before live links are done</label></div>
-    <details class="wftodo" ${todo.length ? "open" : ""}><summary><b>Still to do (${todo.length})</b></summary>${todo.length ? `<ol>${todo.map(i=>`<li value="${i+1}"><a data-go="${i}">${esc(wfShort(wfCur[i]))}</a>${sts[i] && sts[i].late ? " <b>(late)</b>" : ""}</li>`).join("")}</ol>` : `<div class="hint">Everything that applies to this book is done.</div>`}</details>`;
+    <details class="wftodo" ${todo.length ? "open" : ""}><summary><b>Still to do (${todo.length})</b></summary>${todo.length ? `<ol>${todo.map(i=>`<li value="${i+1}">${ed && v ? `<input type="checkbox" class="wftodobox" data-tick="${esc("wf:done:" + wfKey(wfCur[i]))}" aria-label="Check whole step" title="Check this whole step as done"> ` : ""}<a data-go="${i}">${esc(wfShort(wfCur[i]))}</a>${sts[i] && sts[i].late ? " <b>(late)</b>" : ""}</li>`).join("")}</ol>` : `<div class="hint">Everything that applies to this book is done.</div>`}</details>`;
   $("#wfnav2").innerHTML = wfAll ? "" : `<button type="button" data-nav="-1" ${atFirst ? "disabled" : ""}>← Back</button><button type="button" class="primary" data-nav="1" ${atLast ? "disabled" : ""}>Next →</button>`;
   let stage = null;
   $("#wflist").innerHTML = wfCur.map((s,i)=>{
@@ -4674,6 +4674,15 @@ for (const id of ["#wfnav", "#wfnav2"]) $(id).addEventListener("click", ev=>{
 });
 $("#wfnav").addEventListener("change", ev=>{
   const t = ev.target;
+  if (t.matches("input.wftodobox")){
+    // A step checked from the Still to do list: saved like the whole-step box, and the list stays where it is.
+    const ed = wfBook(); if (!ed) return;
+    t.disabled = true;
+    api("POST", "release_steps", {file_name:ed.file_name, step:t.dataset.tick, source:"Catalog Editor"}, PATCH)
+      .then(()=>wfBookChanged(true))
+      .catch(err=>{ t.checked = false; t.disabled = false; $("#wfmsg").textContent = friendly(err); });
+    return;
+  }
   if (t.id === "wfjump") wfGo(+t.value);
   else if (t.id === "wfall"){ wfAll = t.checked; wfRender(); }
   else if (t.id === "wfassume"){ try{ localStorage.setItem("wfassume", t.checked ? "1" : "0"); }catch(e){} wfRender(); }
