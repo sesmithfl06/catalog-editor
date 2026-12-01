@@ -4411,10 +4411,11 @@ function wfSteps(kind, lang, ed, v){
   const notion = {id:"notion", app:"Catalog Editor", text:"Send the book to Notion.", btn:["notion", "Send this book to Notion"],
     chk: v=>v ? (v.synced ? {done:true, detail:"Sent " + rlDay(v.synced.slice(0,10))} : {done:false, detail:"Not sent to Notion yet"}) : null};
   const links = {id:"store_links", app:"Catalog Editor", text:"2 days after Pub: find the store links.", btn:["links", "Find store links for this book"], rk:["links_main","links_hardcover","links_audiobook"]};
-  // After the store links are found: fill the store numbers into the Books2Read universal link, then the Vellum link (vlink) can use them
-  const ulink = ku ? {id:"ulink", app:"Books2Read", text:"Fill in the store numbers in the universal link. (Skip for Kindle Unlimited.)", chk: v=>v ? {done:true, detail:"Kindle Unlimited: no Books2Read link"} : null}
-    : {id:"ulink", app:"Books2Read", text:"Fill in the store numbers in the universal link (the values below), make its custom link, then paste the links and how many stores it covers.",
-      links:[["Open Books2Read", "https://books2read.com/"]],
+  // After the store links are found: check the Books2Read universal link has every store, count them into Store #; then the Vellum link (vlink)
+  const ubl = /books2read\.com\/(?:u|links\/ubl)\/([A-Za-z0-9]+)/i.exec((v && v.eb["Books2Read|Universal Link"]) || "");
+  const ulink = ku ? {id:"ulink", app:"Books2Read", text:"Check the universal link's stores and fill in Store #. (Skip for Kindle Unlimited.)", chk: v=>v ? {done:true, detail:"Kindle Unlimited: no Books2Read link"} : null}
+    : {id:"ulink", app:"Books2Read", text:"Open the universal link and make sure all the store links are in it (add any missing one from the values below). Count how many store links it has and enter that number in Store #. If it has no custom name yet, give it one and paste it in U-link Custom.",
+      links:[[ubl ? "Open this book's universal link in Books2Read" : "Open Books2Read", ubl ? `https://books2read.com/links/ubl/${ubl[1]}` : "https://books2read.com/"]],
       vals: v ? [["ASIN", v.eb["Amazon|ASIN"]], ["Apple ID", v.eb["Apple|ID"]], ["Nook link (B&N eBook)", v.eb["Barnes & Noble|URL"]], ["Google Play link", v.eb["Google Play|URL"]], ["Kobo link", v.eb["Kobo|URL"]]] : [],
       fields:[["U-link", "sl:Books2Read|eBook|Universal Link"], ["U-link Custom", "sl:Books2Read|eBook|Custom Link"], ["Store #", "slc:Books2Read|eBook|Universal Link"]]};
 
