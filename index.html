@@ -269,13 +269,12 @@ dialog#wfdlg::backdrop{background:radial-gradient(60% 50% at 18% 22%,#2a2d3677,t
 #wfdlg select:focus,#wfdlg button:focus{outline:none;box-shadow:none}
 #wfgear{position:absolute;bottom:12px;right:14px;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
 #wfx{z-index:3;position:absolute;top:12px;right:14px;color:var(--muted);font-size:12px;padding:4px 10px}
-#wfdue{position:absolute;bottom:16px;left:20px;color:var(--muted);font-size:14px;letter-spacing:.05em}
 #wfdlg .row{justify-content:center}
 #wfmsg:empty{display:none}
 #wfnav2{margin-left:0}
 .wfloading{font-size:30px;letter-spacing:.08em;color:var(--muted);padding:70px 0;text-align:center}
-.wfstep .wfduenote{display:none}
-.wfstep{display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;border:1px solid var(--line);border-radius:12px;padding:36px 40px;margin:12px 0;font-size:18px;border-radius:18px;background:rgba(255,255,255,.035)}
+.wfstep .wfduenote{position:absolute;left:24px;bottom:18px;margin:0;font-size:14px;letter-spacing:.05em}
+.wfstep{position:relative;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;border:1px solid var(--line);border-radius:12px;padding:36px 40px;margin:12px 0;font-size:18px;border-radius:18px;background:rgba(255,255,255,.035)}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0;width:100%}
 .wfstep .wfwhole{flex:none;width:26px;height:26px;margin:10px 0 0;cursor:pointer;order:2}
@@ -538,7 +537,6 @@ dialog#srchdlg::backdrop{background:#0005}
   <div id="wfnav"></div>
     <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button id="wfx" type="button">✕ Close</button>
-  <div id="wfdue"></div>
 </dialog>
 
 <!-- ============ New column ============ -->
@@ -4853,7 +4851,7 @@ function wfRender(){
   const doneN = sts.filter(st=>st && st.done).length;
   const counted = sts.filter(Boolean).length;
   const other = v && ed.language === "English" && (db ? !v.sub : !!v.sub) ? (db ? " · This book has no Subsc Pub date, so it isn't a Dragon Box book" : " · This book has a Subsc Pub date: it is a Dragon Box book") : "";
-  if (ed && !v){ $("#wfnav").innerHTML = ""; $("#wfnav2").innerHTML = ""; $("#wflist").innerHTML = `<div class="wfloading">Loading this book…</div>`; $("#wfmsg").textContent = ""; $("#wfdue").innerHTML = ""; return; }
+  if (ed && !v){ $("#wfnav").innerHTML = ""; $("#wfnav2").innerHTML = ""; $("#wflist").innerHTML = `<div class="wfloading">Loading this book…</div>`; $("#wfmsg").textContent = ""; return; }
   const note = v ? (v.rel && !v.rel.size ? "Not in progress, so Release has no checklist for it." : "") + other.replace(/^ · /, " ") : "";
   const shown = wfCur.map((s,i)=>!(s.opt && v && !sts[i]) ? i : -1).filter(i=>i >= 0);
   wfCurIndex = wfAll ? -1 : wfPos != null && shown.includes(wfPos) ? wfPos : next >= 0 ? next : shown[shown.length - 1] ?? 0;
@@ -4913,7 +4911,6 @@ function wfRender(){
       ${aiStep ? "" : attBox}
       ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}</div></div>`;
   }).join("");
-  { const d = $("#wflist .wfstep.next .wfduenote") || $("#wflist .wfduenote"); $("#wfdue").innerHTML = d ? d.innerHTML : ""; }
   if (wfScroll && v){ wfScroll = false; const n = $("#wflist .wfstep.next"); if (n) n.scrollIntoView({block:"center"}); }
 }
 let wfLoadSeq = 0;   // only the newest load is shown, so a slower, older load can't bring back ticks from before a change
