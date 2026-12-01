@@ -4835,7 +4835,7 @@ function wfRender(){
   for (const i of shown) if (sts[i]) sts[i].late = lateAt(i);
   let lgrp = "";
   $("#wfnav").innerHTML = `<div class="row"><span class="grow"></span>
-    <label class="chk"><input type="checkbox" id="wfassume" ${wfAssumeOn() ? "checked" : ""} title="When the book has live store links (or a live Payhip link), the steps before them show as done"> Assume steps before live links are done</label></div>
+    <label class="chk"><input type="checkbox" id="wfassume" ${wfAssumeOn() ? "checked" : ""} title="When the book has live store links (or a live Payhip link), the steps before them show as done"> When there is a live link, assume that all steps before distribution are done</label></div>
     <details class="wftodo" ${wfStepsOpen() ? "open" : ""}><summary><b>${todo.length ? todo.length + " still to do" : "All done"}</b> (click to see the steps)</summary><ol>${shown.map(i=>{
       const s = wfCur[i], st = sts[i], d = !!(st && st.done);
       const g = s.group && s.group !== lgrp ? `<li style="list-style:none;margin-left:-1.2em;margin-top:4px;opacity:.75"><i>${esc(s.group)}</i></li>` : "";
