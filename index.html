@@ -274,7 +274,9 @@ dialog#wfdlg::backdrop{background:#0006}
 .wfstep .att{color:var(--muted);font-size:12px;margin-top:3px}
 .wfstep .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .wfstep .acts a{font-size:12px}
-.wfstep .wfprompt{margin-top:8px}
+.wfstep .wfprompt,.wfstep .wfinstr{margin-top:8px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:6px 10px}
+.wfstep .wfinstr{border-left-color:var(--muted)}
+.wfstep .wfboxhead{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
 .wfstep ul{margin:4px 0 0;padding-left:18px}
 .wfvals{margin-top:6px;display:grid;gap:4px}
 .wfval{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
@@ -4594,7 +4596,9 @@ function wfRender(){
     if (s.btn) acts.push(`<button type="button" class="primary" data-a="${s.btn[0]}" data-i="${i}" ${ed ? "" : "disabled title=\"Pick the book first\""}>${esc(s.btn[1])}</button>`);
     if (s.fields) acts.push(`<button type="button" class="primary" data-a="save" data-i="${i}" ${ed ? "" : "disabled title=\"Pick the book first\""}>Save</button>`);
     const aiStep = !!(s.text && (s.prompts || []).length && /^[a-z]/.test(s.text));
-    const pblocks = (s.prompts || []).map((p, k)=>`<div class="wfprompt">${p.label ? `<div class="hint"><b>${esc(p.label)}</b></div>` : ""}<div class="acts"><button type="button" class="primary" data-a="${p.who}" data-i="${i}" data-p="${k}">Open ${p.who === "claude" ? "Claude" : "ChatGPT"} with the prompt</button><span class="hint" style="align-self:center">or</span><button type="button" data-a="copy" data-i="${i}" data-p="${k}">Copy prompt</button>${aiStep && k === 0 ? `<i class="hint">(${esc(s.app)} ${esc(s.text)})</i>` : ""}</div><details><summary class="hint" style="cursor:pointer">Prompt</summary><pre>${esc(p.text)}</pre></details></div>`).join("");
+    const attBox = s.attach ? `<div class="att">${/^Attach /.test(s.attach) ? "" : "Attach: "}${esc(s.attach)}</div>` : "";
+    // Each prompt sits in its own bordered box (its name, buttons, what to attach and the prompt text), so it can't be read as part of the instructions above or below it.
+    const pblocks = (s.prompts || []).map((p, k)=>`<div class="wfprompt"><div class="wfboxhead">Prompt${p.label ? ": " + esc(p.label) : ""}</div><div class="acts"><button type="button" class="primary" data-a="${p.who}" data-i="${i}" data-p="${k}">Open ${p.who === "claude" ? "Claude" : "ChatGPT"} with the prompt</button><span class="hint" style="align-self:center">or</span><button type="button" data-a="copy" data-i="${i}" data-p="${k}">Copy prompt</button>${aiStep && k === 0 ? `<i class="hint">(${esc(s.app)} ${esc(s.text)})</i>` : ""}</div>${k === 0 ? attBox : ""}<details><summary class="hint" style="cursor:pointer">Show the prompt</summary><pre>${esc(p.text)}</pre></details></div>`).join("");
     const vals = (s.vals || []).map(([k, val], j)=>`<div class="wfval"><span class="k">${esc(k)}</span>` +
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
@@ -4605,11 +4609,11 @@ function wfRender(){
       ${st && st.blanks ? `<div class="stnote">${esc(st.blanks.head)}<ul class="wfblanks">${st.blanks.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${st.blanks.tip ? esc(st.blanks.tip) : ""}</div>` : ""}
       ${s.cov && s.cov.length ? `<ul class="wfsub">${s.cov.map(c=>{ const r = wfCovRow(v, c);
         return `<li><label class="chk"><input type="checkbox" data-cov="${esc(wfCovKey(c))}" ${r ? "checked" : ""} ${v ? "" : "disabled"} title="${!v ? "Pick the book first" : r ? esc("Done " + rlDay(r.done_on) + (r.done_by ? " by " + r.done_by : "") + ". Untick to undo") : "Tick when done"}"> <span>${esc(c.label)}</span></label></li>`; }).join("")}</ul>` : ""}
-      ${s.sub ? `<ul class="wfsub">${s.sub.map((x, k)=>{ const key = wfSubKey(s, k); return `<li><label class="chk"><input type="checkbox" data-sub="${esc(key)}" ${wfSubGet(key) ? "checked" : ""}> <span>${wfRich(x)}</span></label></li>`; }).join("")}</ul>` : ""}
+      ${s.sub ? `<div class="wfinstr"><div class="wfboxhead">Instructions</div><ul class="wfsub">${s.sub.map((x, k)=>{ const key = wfSubKey(s, k); return `<li><label class="chk"><input type="checkbox" data-sub="${esc(key)}" ${wfSubGet(key) ? "checked" : ""}> <span>${wfRich(x)}</span></label></li>`; }).join("")}</ul></div>` : ""}
       ${vals ? `<div class="wfvals">${vals}</div>` : ""}
       ${s.fields ? `<div class="wffields">${s.fields.map(([k, id])=>{ const c = COLMAP[id], cur = ed && c ? show(valueOf(ed, c)) : "";
         return `<label for="wff${i}_${esc(id)}">${esc(k)}</label><input id="wff${i}_${esc(id)}" type="text" data-col="${esc(id)}" value="${esc(cur)}" ${ed ? "" : "disabled placeholder=\"pick the book first\""}>`; }).join("")}</div>` : ""}
-      ${s.attach ? `<div class="att">${/^Attach /.test(s.attach) ? "" : "Attach: "}${esc(s.attach)}</div>` : ""}
+      ${(s.prompts || []).length ? "" : attBox}
       ${pblocks}
       ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}</div></div>`;
   }).join("");
