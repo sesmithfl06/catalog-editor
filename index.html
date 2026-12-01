@@ -257,7 +257,7 @@ dialog#rldlg::backdrop{background:#0006}
 .rlstep.done .what{color:var(--muted)}
 .rlstep .ev{color:var(--muted);font-size:12px}
 /* Story / story bible workflow lists */
-dialog#wfdlg{border:1px solid rgba(255,255,255,.3);background:linear-gradient(135deg,rgba(255,255,255,.17),rgba(255,255,255,.04) 38%,rgba(255,255,255,.05) 68%,rgba(255,255,255,.13));backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);color:#eef2f8;box-shadow:0 30px 90px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 0 60px rgba(255,255,255,.04);border-radius:12px;color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:52px 40px 56px;text-align:center;font-family:'Quicksand',system-ui,sans-serif;position:relative}
+dialog#wfdlg{border:1px solid rgba(230,180,80,.6);background:linear-gradient(135deg,rgba(255,255,255,.17),rgba(255,255,255,.04) 38%,rgba(255,255,255,.05) 68%,rgba(255,255,255,.13));backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);color:#eef2f8;box-shadow:0 0 28px rgba(230,176,64,.45),0 0 90px rgba(230,176,64,.22),0 30px 90px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,225,150,.55),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 0 60px rgba(255,255,255,.04);border-radius:12px;color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:52px 40px 56px;text-align:center;font-family:'Quicksand',system-ui,sans-serif;position:relative}
 dialog#wfdlg::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.12),transparent 30%)}
 #wfdlg .wfstep,#wfdlg .wftodo{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 dialog#wfdlg::backdrop{background:radial-gradient(60% 50% at 18% 22%,#2a2d3677,transparent 70%),radial-gradient(55% 50% at 82% 30%,#22242c88,transparent 70%),radial-gradient(60% 55% at 70% 85%,#1b1d24aa,transparent 70%),radial-gradient(45% 40% at 20% 85%,#17181d99,transparent 70%),#020203}
@@ -309,7 +309,7 @@ dialog#wfdlg::backdrop{background:radial-gradient(60% 50% at 18% 22%,#2a2d3677,t
 .wfstep.done .n{background:var(--ok)} .wfstep.late .n{background:var(--bad)}
 .wfstep.done .app,.wfstep.done .body>div:first-child{color:var(--muted)}
 .wfstep.next{border-color:var(--line);box-shadow:none}
-.wftodo{border:1px solid var(--line);border-radius:12px;padding:14px 22px;margin:14px 0 0;font-size:14px}.wftodo ol{margin:6px 0 2px 18px;padding:0}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}.wftodo .wftodobox{margin:0 4px 0 0;vertical-align:-2px;cursor:pointer}
+.wftodo{border:1px solid var(--line);border-radius:12px;padding:14px 22px;margin:14px 0 0;font-size:14px}.wftodo ol{margin:6px 0 2px 18px;padding:0;text-align:left}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}.wftodo .wftodobox{margin:0 4px 0 0;vertical-align:-2px;cursor:pointer}
 .wfstep .wfcopy{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;margin:0 2px;vertical-align:middle;cursor:pointer;border:1px solid var(--accent)}
 .wfstep .wfcopy svg{width:22px;height:22px}
 .wfstep .wfdo{margin-top:0;font-size:28px;line-height:1.4;color:#fff;letter-spacing:.07em}
@@ -531,7 +531,7 @@ dialog#srchdlg::backdrop{background:#0005}
       <label class="chk"><input type="radio" name="wfkind" value="en"> Non-Dragon Box: English book</label>
       <label class="chk"><input type="radio" name="wfkind" value="xx"> Non-Dragon Box: Translation</label>
     </div>
-    <div class="row" id="wfassumerow"><label class="chk"><input type="checkbox" id="wfassume" title="When the book has live store links (or a live Payhip link), the steps before them show as done"> Assume steps before live links are done</label></div>
+    <div class="row" id="wfassumerow"><label class="chk"><input type="checkbox" id="wfassume" title="When the book has live store links (or a live Payhip link), the steps before them show as done"> When there is a live link, assume that all steps before distribution are done.</label></div>
   </div>
   <div id="wflist"></div>
   <div class="row"><span id="wfnav2"></span><span class="hint" id="wfmsg"></span></div>
