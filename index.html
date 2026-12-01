@@ -263,8 +263,11 @@ dialog#wfdlg::backdrop{background:#000}
 #wfbook{min-width:280px;max-width:100%}
 #wfnav2{margin-left:auto}
 #wfdlg select:focus,#wfdlg button:focus{outline:none;box-shadow:none}
-#wfgear{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;margin-left:auto}
-.wfstep{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:22px 28px;margin:12px 0;font-size:14px}
+#wfbottom{justify-content:flex-end;margin-top:28px}
+#wfgear{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
+#wfx{color:var(--muted);font-size:12px;padding:4px 10px}
+.wfstep{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:36px 40px;margin:12px 0;font-size:18px;border-radius:18px;background:rgba(255,255,255,.035)}
+.wfstep .wfhead{font-size:22px;line-height:1.35;margin-bottom:6px}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0}
 .wfstep .wfwhole{flex:none;width:18px;height:18px;margin:2px 0 0;cursor:pointer}
@@ -297,9 +300,9 @@ dialog#wfdlg::backdrop{background:#000}
 .wftodo{border:1px solid var(--line);border-radius:12px;padding:14px 22px;margin:14px 0 0;font-size:14px}.wftodo ol{margin:6px 0 2px 18px;padding:0}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}.wftodo .wftodobox{margin:0 4px 0 0;vertical-align:-2px;cursor:pointer}
 .wfstep .wfcopy{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;margin:0 2px;vertical-align:middle;cursor:pointer;border:1px solid var(--accent)}
 .wfstep .wfcopy svg{width:15px;height:15px}
-.wfstep .wfdo{margin-top:4px}
+.wfstep .wfdo{margin-top:14px;font-size:20px}
 .wfstep .nexttag{font-size:11px;font-weight:600;color:var(--accent);margin-left:4px}
-.wfstep .stnote{color:var(--muted);font-size:12px;margin-top:3px}.wfstep .wfblanks{margin:2px 0 4px 18px;padding:0}
+.wfstep .stnote{color:var(--muted);font-size:14px;margin-top:3px}.wfstep .wfblanks{margin:2px 0 4px 18px;padding:0}
 .wfstep.late .stnote{color:var(--bad)}
 .wfstep pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0 0;font-size:12px;font-family:inherit}
 .rlstep .due{color:var(--muted);font-size:12px;white-space:nowrap}
@@ -503,10 +506,8 @@ dialog#srchdlg::backdrop{background:#0005}
 
 <!-- ============ Story / story bible workflow ============ -->
 <dialog id="wfdlg">
-  <div class="row" style="position:sticky;top:-28px;z-index:2;background:var(--panel);margin:-28px -40px 8px;padding:20px 40px 8px">
+  <div class="row" id="wftop" style="position:sticky;top:-28px;z-index:2;background:var(--panel);margin:-28px -40px 8px;padding:20px 40px 8px">
     <select id="wfbook" class="grow" aria-label="Book"></select>
-    <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-    <button id="wfx" type="button">✕ Close</button>
   </div>
   <div class="row" id="wfsearchrow" hidden>
     <input id="wfsearch" type="search" autocomplete="off" placeholder="Type part of a title or file name, then click the book" aria-label="Search for a book" style="min-width:280px;flex:1">
@@ -523,6 +524,10 @@ dialog#srchdlg::backdrop{background:#0005}
   <div id="wflist"></div>
   <div class="row"><span id="wfnav2"></span><span class="hint" id="wfmsg"></span></div>
   <div id="wfnav"></div>
+  <div class="row" id="wfbottom">
+    <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <button id="wfx" type="button">✕ Close</button>
+  </div>
 </dialog>
 
 <!-- ============ New column ============ -->
@@ -4828,7 +4833,7 @@ function wfRender(){
   const v = ed && wfValsFor === ed.file_name ? wfVals : null;
   // The workflow type shows only while no book is picked; after that it (and Assume…) sits behind the gear.
   $("#wfopts").hidden = !(wfOptsOpen || !ed);
-  $("#wfbook").hidden = !(wfOptsOpen || !ed);
+  $("#wftop").hidden = !(wfOptsOpen || !ed);
   $("#wfassumerow").hidden = !ed;
   $("#wfassume").checked = wfAssumeOn();
   wfCur = wfSteps(db ? "db" : "nondb", lang, ed, v);
