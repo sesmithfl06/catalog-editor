@@ -1125,6 +1125,7 @@ document.addEventListener("keydown", e=>{
 });
 window.addEventListener("scroll", qmClose, true);
 async function showColumn(id){
+  noteColUse([id]);
   leaveLinkView();
   const c = COLMAP[id]; if (!c) return;
   const vb = viewSnap();
@@ -1458,6 +1459,7 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   appReady = true;
   // In the background: first what the saved views' columns need (in the order of the views, so Latest Book is first), then the story values (Spice, Rating…) for the search
   bgLoad = (async()=>{
+    try{ await ensureLoaded(mostUsedCols(30)); }catch(e){}   // the columns you use most, first
     for (const p of PRESETS.filter(p=>p.editor_view)){ try{ const v = presetToView(p); await ensureLoaded(v.cols.map(id=>COLMAP[id]).filter(Boolean)); }catch(e){} }
     await ensureLoaded([{kind:"st"}]);
   })().then(()=>{ valIndex = null; if (/^Loading/.test($("#status").textContent)) setStatus("Ready","ok"); if (srchIsOpen()) renderSearch(); }).catch(()=>{});
@@ -1520,6 +1522,7 @@ function updateColCount(){ const n = onSet().size; $("#colcount").textContent = 
 $("#collist").addEventListener("change", async e=>{
   const id = e.target.dataset.id; if(!id) return;
   const vb = viewSnap(); setColOn(id, e.target.checked); recordView(vb);
+  if (e.target.checked) noteColUse([id]);
   await refresh();
 });
 $("#colsearch").addEventListener("input", renderColumnList);
@@ -5146,6 +5149,11 @@ let readyRes = ()=>{}, readyP = Promise.resolve(), bgLoad = Promise.resolve();
 function resetReady(){ readyP = new Promise(r=>{ readyRes = r; }); }
 const srchIsOpen = () => $("#srchdlg").open;
 const chipKey = ch => ch.t + "|" + (ch.id ?? ch.fn ?? ch.s ?? ch.q ?? ch.at ?? "") + "|" + (ch.v ?? "");
+/* ----- the columns each person uses most (searched for, picked or ticked), kept in this browser: they load first and come first in the search ----- */
+const COL_USE_KEY = "ce_col_use", COL_USE_DAYS = 90;
+function colUse(){ let u = {}; try{ u = JSON.parse(store.get(COL_USE_KEY) || "{}") || {}; }catch(e){} const cut = Date.now() - COL_USE_DAYS*864e5; for (const k in u) if (!u[k] || !(Date.parse(u[k].at) > cut)) delete u[k]; return u; }
+function noteColUse(ids, w){ try{ const u = colUse(), at = new Date().toISOString(); for (const id of ids) if (id && !KEY_COLS.has(id)) u[id] = {n:((u[id]||{}).n||0) + (w||1), at}; store.set(COL_USE_KEY, JSON.stringify(u)); }catch(e){} }
+function mostUsedCols(max){ const u = colUse(); return Object.keys(u).filter(id=>COLMAP[id]).sort((a,b)=>u[b].n-u[a].n || Date.parse(u[b].at)-Date.parse(u[a].at)).slice(0, max).map(id=>COLMAP[id]); }
 const fmtDateTime = iso => { const d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleString("en-US", {month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit"}); };
 
 async function showDefaultGrid(){
@@ -5243,7 +5251,8 @@ function srchSuggest(text){
     const sers = {}; for (const ed of data.editions) if (ed.series) sers[ed.series] = (sers[ed.series]||0) + 1;
     Object.keys(sers).filter(s=>hit(s.toLowerCase())).sort((a,b)=>starts(a)-starts(b) || a.localeCompare(b)).slice(0,6)
       .forEach(s=>add("Series", {k:"Series", t:s, s:sers[s] + " rows", chip:{t:"series", s, label:s}}));
-    COLS.filter(c=>hit(colHay(c))).sort((a,b)=>starts(a.label)-starts(b.label) || a.label.localeCompare(b.label)).slice(0,8)
+    const use = colUse(), used = id => (use[id]||{}).n || 0;
+    COLS.filter(c=>hit(colHay(c))).sort((a,b)=>starts(a.label)-starts(b.label) || used(b.id)-used(a.id) || a.label.localeCompare(b.label)).slice(0,8)
       .forEach(c=>add("Columns", {k:"Column", t:c.label, s:c.group, chip:{t:"col", id:c.id, label:c.label}}));
     if (!valIndex) valIndex = buildValIndex();
     const vals = [];
@@ -5254,7 +5263,7 @@ function srchSuggest(text){
       if (!x.inVal && x.cnt > 12) continue;   // only the column's name typed: list its values when it has a few (Spice 0-5, Rating, Yes/No)
       vals.push(x);
     }
-    vals.sort((a,b)=>(b.inVal-a.inVal) || starts(a.v)-starts(b.v) || (a.inVal ? b.n-a.n : collator.compare(a.v, b.v)));
+    vals.sort((a,b)=>(b.inVal-a.inVal) || starts(a.v)-starts(b.v) || (a.c===b.c ? 0 : used(b.c.id)-used(a.c.id)) || (a.inVal ? b.n-a.n : collator.compare(a.v, b.v)));
     vals.slice(0,8).forEach(x=>{ const note = spiceNote(x.c, x.v);
       add("Values", {k:"Value", t:`${x.c.label}: ${x.v}` + (note ? ` (${note})` : ""), s:x.n + (x.n===1 ? " row" : " rows"), chip:{t:"value", id:x.c.id, v:x.v, label:`${x.c.label}: ${x.v}`}}); });
   } else add("Loading", {k:"", t:"Books and columns are still loading; keep typing…", noop:true});
@@ -5332,6 +5341,7 @@ async function openFromSearch(){
     pinned.length = 0; views[0].pins.forEach(fn=>pinned.push(fn));
     for (const v of views.slice(1)){ presetToView(v.row).cols.forEach(id=>checked.add(id)); v.pins.forEach(fn=>{ if (!pinned.includes(fn)) pinned.push(fn); }); }
   } else if (!keep) startFresh();
+  noteColUse(chips.filter(ch=>ch.t==="col" || ch.t==="value").map(ch=>ch.id), 2);   // picked in the search: counts double
   for (const ch of chips){
     if (ch.t==="col" && COLMAP[ch.id]) checked.add(ch.id);
     if (ch.t==="value" && COLMAP[ch.id]){ checked.add(ch.id); (colFilters[ch.id] = colFilters[ch.id] || new Set()).add(ch.v); }
