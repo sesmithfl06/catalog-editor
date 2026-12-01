@@ -354,6 +354,8 @@ dialog#srchdlg::backdrop{background:#0005}
 .sitem .s.cnt{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 .svcols{display:none;position:absolute;right:6px;top:calc(100% - 6px);z-index:3;max-width:min(560px,calc(100% - 12px));flex-wrap:wrap;gap:4px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px #0003}
 .sview:has(.s.cnt:hover) .svcols,.svcols:hover{display:flex}
+.svcols.plain{display:none;font-size:12px;color:var(--muted);line-height:1.6}
+.sview:has(.s.cnt:hover) .svcols.plain{display:block}
 .svcols button{font-size:11px;padding:1px 7px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
 .svcols button:hover{color:var(--ink);border-color:var(--accent)}
 .sempty{color:var(--muted);padding:14px 10px}
@@ -1931,6 +1933,10 @@ $("#gridwrap").addEventListener("contextmenu", e=>{
 /* ---------- view presets (saved in Supabase: column_presets, so they follow you to any device) ----------
    Views saved here keep their filters and sort in column_presets.editor_view.
    The older Excel views in that table (editor_view empty) are listed too, columns only, and can't be changed here. */
+const VIEW_COLS_KEY = "ce_view_col_names";   // column id -> name, for the columns in the views
+function viewColLabels(){ try{ return JSON.parse(store.get(VIEW_COLS_KEY) || "{}") || {}; }catch(e){ return {}; } }
+// A name for a column before the columns have loaded (first visit only): "ed:publication_date" -> "Publication date"
+function plainColName(id){ const t = String(id).split(":").pop().replace(/[_|]/g," ").trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
 const PRESET_CACHE_KEY = "ce_views_cache";   // the views as last loaded, so the search lists them at once (replaced as soon as Supabase answers)
 let PRESETS = (()=>{ try{ const v = JSON.parse(store.get(PRESET_CACHE_KEY) || "[]"); return Array.isArray(v) ? v : []; }catch(e){ return []; } })();   // column_presets rows
 const LOCAL_PRESET_KEY = "ce_presets";   // views saved on this device by the old version; moved to Supabase once
@@ -1977,6 +1983,7 @@ function presetToView(row){
 function renderPresetMenu(sel){
   const mine = PRESETS.filter(p=>p.editor_view);
   store.set(PRESET_CACHE_KEY, JSON.stringify(mine));   // keeps the search's quick list current after Save / Update / Delete view
+  if (COLS.length){ const m = {}; for (const p of mine) for (const id of p.columns||[]) if (COLMAP[id]) m[id] = COLMAP[id].label; store.set(VIEW_COLS_KEY, JSON.stringify(m)); }   // the views' column names, for the search's quick list next time
   const opt = p => `<option value="id:${esc(p.id)}"${p.purpose && !p.editor_view ? ` title="${esc(p.purpose)}"` : ""}>${esc(p.preset_name)}</option>`;
   $("#presetsel").innerHTML = `<option value="">Views…</option>` +
     (mine.length ? `<optgroup label="Saved views">` + mine.map(opt).join("") + `</optgroup>` : "");
@@ -5259,9 +5266,14 @@ function renderSearch(){
   srchItems.forEach((it, i)=>{
     if (it.grp !== grp){ grp = it.grp; html += `<div class="sgrp">${esc(grp)}</div>`; }
     // a view's columns, as suggestions: shown only while the mouse is on its number of columns (or on the list itself)
-    const cs = it.cols && COLS.length ? it.cols.filter(id=>!KEY_COLS.has(id) && COLMAP[id] && !srchChips.some(ch=>ch.t==="col" && ch.id===id)) : [];
+    // Until the columns have loaded it is a plain list (names remembered from the last visit); then each name can be clicked to add it.
+    const live = COLS.length > 0;
+    const cs = !it.cols ? [] : live ? it.cols.filter(id=>!KEY_COLS.has(id) && COLMAP[id] && !srchChips.some(ch=>ch.t==="col" && ch.id===id)) : it.cols.filter(id=>!KEY_COLS.has(id));
     const row = `<div class="sitem${i===srchActive && !it.noop ? " on" : ""}" data-i="${i}" role="option"><span class="k">${esc(it.k||"")}</span><span class="t">${esc(it.t)}</span>${it.s ? `<span class="s${cs.length ? " cnt" : ""}">${esc(it.s)}</span>` : ""}</div>`;
-    html += cs.length ? `<div class="sview">${row}<div class="svcols">` + cs.map(id=>`<button type="button" data-col="${esc(id)}" title="Add this column">+ ${esc(COLMAP[id].label)}</button>`).join("") + `</div></div>` : row;
+    const names = live ? null : viewColLabels();
+    html += !cs.length ? row : live
+      ? `<div class="sview">${row}<div class="svcols">` + cs.map(id=>`<button type="button" data-col="${esc(id)}" title="Add this column">+ ${esc(COLMAP[id].label)}</button>`).join("") + `</div></div>`
+      : `<div class="sview">${row}<div class="svcols plain">${esc(cs.map(id=>names[id] || plainColName(id)).join(" · "))}</div></div>`;
   });
   if (!text && !srchItems.length) html = `<div class="sempty">Type a title, file name, series, view, column or a value such as “Spice 3”.</div>`;
   else if (!text) html += `<div class="sempty">Or type a title, file name, series, column or a value such as “Spice 3”. Enter on an empty box opens the grid.</div>`;
