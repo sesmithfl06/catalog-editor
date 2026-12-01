@@ -351,6 +351,7 @@ dialog#ncdlg::backdrop{background:#0006}
 #sllist td.acts button{padding:2px 8px;font-size:12px}
 #sllist .ev{color:var(--muted);font-size:12px;max-width:340px}
 #sllist td.val input{min-width:320px}
+#sllist summary{cursor:pointer;padding:8px 10px;font-weight:600;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -3705,6 +3706,7 @@ function slSearch(b){
     case "Amazon": return `https://www.${SL_AMZ[b.language]||"amazon.com"}/s?k=${e(b.format==="eBook" ? (isbn || t) : t)}` + (b.format==="eBook" ? "&i=digital-text" : "&i=stripbooks");   // paperbacks and hardcovers: Amazon gives its own number, so search by title
     case "Apple": return `https://www.google.com/search?q=${e(`site:books.apple.com "${b.title}" S.E. Smith` + (b.format==="Audiobook" ? " audiobook" : ""))}`;
     case "Audible": return `https://www.audible.com/search?keywords=${e(t)}`;
+    case "Storytel": return `https://www.google.com/search?q=${e(`site:storytel.com "${b.title}" S.E. Smith`)}`;
     case "Downpour": return `https://www.downpour.com/catalogsearch/result/?q=${e(t)}`;
     case "Kobo": return `https://www.kobo.com/${cc}/${lang}/search?query=${e(isbn || t)}`;
     case "Google Play": return `https://play.google.com/store/search?q=${e(isbn || t)}&c=books`;
@@ -3841,8 +3843,14 @@ function slRender(){
   cb.textContent = slOnlyCheck ? "Show all blank links" : `Show the ${nCheck} to check`;
   if (!slRows.length){ $("#sllist").innerHTML = `<div class="empty">${slBusy ? "Looking up…" : "No blank store links left for the books shown (books marked not released are not checked)."}</div>`; $("#slsaveall").disabled = true; return; }
   $("#slsaveall").disabled = false;
-  $("#sllist").innerHTML = `<table><thead><tr><th>Book</th><th>Store</th><th>Look it up</th><th>Paste the link or ID</th><th></th></tr></thead><tbody>` +
-    slRows.map((b,i)=>{
+  const head = `<table><thead><tr><th>Book</th><th>Store</th><th>Look it up</th><th>Paste the link or ID</th><th></th></tr></thead><tbody>`;
+  const isAud = b => b.format==="Audiobook" && b.store!=="Storytel";   // audiobook links go in a closed section at the end; Storytel stays with the eBook links
+  const nAud = slRows.filter(b=>isAud(b) && !(slOnlyCheck && !slToCheck(b))).length;
+  const wasOpen = !!$("#sllist details[open]");
+  $("#sllist").innerHTML = head + slRows.map((b,i)=>isAud(b) ? "" : slRowHtml(b,i)).join("") + `</tbody></table>` +
+    (nAud ? `<details${wasOpen ? " open" : ""}><summary>Audiobook links (${nAud})</summary>` + head + slRows.map((b,i)=>isAud(b) ? slRowHtml(b,i) : "").join("") + `</tbody></table></details>` : "");
+}
+function slRowHtml(b, i){
       if (slOnlyCheck && !slToCheck(b)) return "";
       const s = slSearch(b);
       return `<tr data-i="${i}">
@@ -3852,7 +3860,6 @@ function slRender(){
         <td class="val"><input type="text" value="${esc(b.value||"")}" placeholder="${b.link_type==="URL" || b.link_type==="Universal Link" ? "Paste the store page link" : "Paste the store page link or the " + esc(b.link_type)}">${b.why ? `<div class="ev">${esc(b.why)}</div>` : ""}</td>
         <td class="acts"><button type="button" class="primary" data-a="save">Save</button></td>
       </tr>`;
-    }).join("") + `</tbody></table>`;
 }
 async function slRun(files){
   if (slBusy) return;
@@ -3885,8 +3892,6 @@ async function slRun(files){
       if (w){ b.value = w.value; b.why = b.why || w.why; }
       slRows.push(b);
     }
-    const isAud = b => b.format==="Audiobook" ? 1 : 0;
-    slRows.sort((a,b)=>isAud(a) - isAud(b));   // audiobook links grouped together at the end (the sort keeps book order within each group)
   }catch(err){ slMsg(friendly(err)); return; }
   finally{ slBusy = false; btn.disabled = false; slRender(); }
   const nCheck = slRows.filter(slToCheck).length;
