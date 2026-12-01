@@ -780,7 +780,7 @@ dialog#srchdlg::backdrop{background:#0005}
   <details><summary>…send books to Notion, and what exactly happens?</summary>
     <h3>Sending</h3>
     <ul>
-      <li><b>Reminder: once a book has synced to Notion, it keeps syncing.</b> Any later edit to what its Notion box shows queues it automatically, and every night all synced pages are queued again. You only need “Send shown to Notion” for books never sent, or to refresh a page right now. An edit never creates a Notion page.</li>
+      <li><b>Reminder: you don't need to send books to Notion.</b> A new book (every language) is queued by itself as soon as it is added to Supabase with a title, and its Notion page is made. After that, any edit to what its Notion box shows queues it automatically, and every night all synced pages are queued again. You only need “Send shown to Notion” to refresh a page right now.</li>
       <li><b>Send shown to Notion</b> sends the books shown in the grid after your filters (one click), with <i>all</i> the Notion columns for each, not only the columns you can see.</li>
       <li>Each book is added to the queue unless it is already Waiting or Working. Then the sync starts. If it can't start right away, the every-minute schedule starts it.</li>
       <li>The top bar shows “N waiting for Notion · N failed”. Click the red “failed” to see the reason for each book and press “Try these again”, or “Dismiss” to clear a line without sending the book. You can close the page; the sync carries on.</li>
@@ -804,9 +804,10 @@ dialog#srchdlg::backdrop{background:#0005}
     </ul>
     <h3>What queues a book by itself</h3>
     <ul>
-      <li>Changing anything the Notion box shows queues that book, and every other book it also appears on (other editions of the story, books that recommend a retitled book, other books with the same character, and so on). Only books whose Notion page has been synced at least once are queued; an edit never creates a Notion page; a book already Waiting isn't queued twice.</li>
+      <li>Changing anything the Notion box shows queues that book, and every other book it also appears on (other editions of the story, books that recommend a retitled book, other books with the same character, and so on). Only books whose Notion page has been synced at least once are queued this way; a book already Waiting isn't queued twice.</li>
+      <li>A new book with no Notion page is queued as soon as it is added with a title (or its title or file name changes), so its page is made without pressing anything.</li>
       <li>Reviews and marketing copy are not watched (they are edited in Notion); the nightly refresh carries them over.</li>
-      <li>Every night at 06:23 UTC (2:23 am New York in summer, 1:23 am in winter) every page the catalog created, and every page synced at least once, is queued again. This catches recommendation changes caused by other books.</li>
+      <li>Every night at 06:23 UTC (2:23 am New York in summer, 1:23 am in winter) every page the catalog created, and every page synced at least once, is queued again. This catches recommendation changes caused by other books. Every book that still has no Notion page (for example, its first send failed) is queued too.</li>
     </ul>
   </details>
 
@@ -823,8 +824,8 @@ dialog#srchdlg::backdrop{background:#0005}
       <button id="undo" title="Ctrl/⌘+Z" disabled>Undo</button>
       <button id="redo" title="⌘+Shift+Z, or Ctrl+Y" disabled>Redo</button>
       <button id="export" title="Download a CSV file (opens in Excel): what you see now, or everything">Export</button>
-      <button id="notionShown" title="Sync the books shown in the grid (after your filters) to Notion. Books already synced once keep syncing by themselves after any edit, so this is only needed for books never sent.">Send shown to Notion</button>
-      <span class="helptip" tabindex="0" role="note" aria-label="Help: Send shown to Notion" data-tip="Sends all prearranged columns to Notion for each visible row. Reminder: a book already synced to Notion once keeps syncing by itself whenever you edit it (and every night), so you only need this for books never sent.">?</span>
+      <button id="notionShown" title="Sync the books shown in the grid (after your filters) to Notion right now. New books go to Notion by themselves, and synced books keep syncing after any edit, so this is only needed to refresh a page right now.">Send shown to Notion</button>
+      <span class="helptip" tabindex="0" role="note" aria-label="Help: Send shown to Notion" data-tip="Sends all prearranged columns to Notion for each visible row. Reminder: new books go to Notion by themselves, and a synced book keeps syncing whenever you edit it (and every night), so you only need this to refresh a page right now.">?</span>
     </span>
     <span class="grow"></span>
     <span class="who" id="nqueue"></span>
@@ -1965,7 +1966,7 @@ async function openNotionPage(ed, sec){
   try{
     const rows = await api("GET", `notion_pages?select=*&file_name=eq.${encodeURIComponent(ed.file_name)}&order=is_main.desc.nullslast&limit=1`) || [];
     let url = rows[0] && rows[0].notion_page_url;
-    if (!url) throw new Error("This book has no Notion page yet. Use Send shown to Notion to create it.");
+    if (!url) throw new Error("This book has no Notion page yet. It is made automatically within a few minutes of the book being added; if it still isn't there, use Send shown to Notion.");
     const head = rows[0][sec==="story" ? "story_heading_id" : "shared_heading_id"];
     if (head) url = url.replace(/#.*$/, "") + "#" + String(head).replace(/-/g, "");
     else setStatus(`Notion page opened at the top: scroll to ${sec==="story" ? "Story details" : "“🔄 Shared with Supabase”"}. It will open at that heading after the book's next sync.`, "ok");
