@@ -4446,7 +4446,7 @@ function wfSteps(kind, lang, ed, v){
       ["Google Play link", v.eb["Google Play|URL"]], ["U-link", v.eb["Books2Read|Universal Link"]], ["Payhip eBook link", v.eb["Payhip|URL"]]] : []};
   const notion = {id:"notion", app:"Catalog Editor", text:"Send the book to Notion.", btn:["notion", "Send this book to Notion"],
     chk: v=>v ? (v.synced ? {done:true, detail:"Sent " + rlDay(v.synced.slice(0,10))} : {done:false, detail:"Not sent to Notion yet"}) : null};
-  const links = {id:"store_links", app:"Catalog Editor", text:"Once the store links are live (usually the day after it goes on sale; Apple can take longer): find the store links for the Vellum link. No due date.", btn:["links", "Find store links for this book"], rk:["links_main","links_hardcover","links_audiobook"]};
+  const links = {id:"store_links", app:"Catalog Editor", text:"Once the store links are live (usually the day after it goes on sale; Apple can take longer): find the store links (the ones the Vellum link uses, plus Storytel). No due date.", btn:["links", "Find store links for this book"], rk:["links_main","links_hardcover","links_audiobook"]};
   // After the store links are found: check the Books2Read universal link has every store, count them into Store #; then the Vellum link (vlink)
   const ubl = /books2read\.com\/(?:u|links\/ubl)\/([A-Za-z0-9]+)/i.exec((v && v.eb["Books2Read|Universal Link"]) || "");
   const ulink = ku ? {id:"ulink", app:"Books2Read", text:"Check the universal link's stores and fill in Store #. (Skip for Kindle Unlimited.)", chk: v=>v ? {done:true, detail:"Kindle Unlimited: no Books2Read link"} : null}
