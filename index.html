@@ -332,6 +332,31 @@ dialog#hdlg::backdrop{background:#0006}
 #hbody h3{margin:14px 0 4px}
 dialog#ncdlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:520px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:20px}
 dialog#ncdlg::backdrop{background:#0006}
+/* search (opens with the editor, and with ⌘K / Ctrl+K) */
+dialog#srchdlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:820px;width:calc(100% - 32px);max-height:calc(100vh - 80px);padding:0;margin-top:56px;display:none;flex-direction:column;overflow:hidden}
+dialog#srchdlg[open]{display:flex}
+dialog#srchdlg::backdrop{background:#0005}
+#srchbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+#srchchips{display:contents}
+#srchq{flex:1;min-width:220px;border:0;outline:0;background:transparent;color:var(--ink);font-size:18px;padding:4px 2px}
+.schip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:2px 4px 2px 8px;font-size:13px;background:var(--soft);max-width:100%}
+.schip.cols{border-left-color:var(--ok)} .schip.filter{border-left-color:var(--warn)}
+.schip small{color:var(--muted)}
+.schip button{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 4px;font-size:13px}
+#srchlist{overflow:auto;padding:6px 8px 10px;flex:1;min-height:120px}
+.sgrp{font-size:12px;color:var(--muted);margin:10px 8px 4px}
+.sitem{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:8px;cursor:pointer}
+.sitem.on{background:var(--sel)}
+.sitem .k{font-size:11px;color:var(--muted);min-width:64px}
+.sitem .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitem .s{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.svcols{display:flex;flex-wrap:wrap;gap:4px;margin:0 10px 6px 84px}
+.svcols button{font-size:11px;padding:1px 7px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.svcols button:hover{color:var(--ink);border-color:var(--accent)}
+.sempty{color:var(--muted);padding:14px 10px}
+#srchfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+#srchfoot .grow{flex:1} #srchfoot .hint{flex:1 1 100%;font-size:12px;color:var(--muted)} #srchfoot label.chk{display:flex;gap:6px;align-items:center;font-size:13px} #srchfoot label.chk[hidden]{display:none}
+@media (max-width:600px){ .sitem .k{display:none} .svcols{margin-left:10px} .sitem .s{display:none} }
 #ncdlg label{display:block;margin:10px 0 0;font-size:13px}
 #ncdlg input[type=text],#ncdlg select,#ncdlg textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px}
 #ncdlg textarea{min-height:70px}
@@ -582,11 +607,38 @@ dialog#ncdlg::backdrop{background:#0006}
   <div class="row"><span class="hint" id="rnmsg"></span><span class="grow"></span><button id="rnreset" type="button">Back to the original name</button><button id="rnsave" type="button" class="primary">Save</button><button id="rnclose" type="button">Cancel</button></div>
 </dialog>
 
+<!-- ============ Search (opens with the editor, and with ⌘K / Ctrl+K) ============ -->
+<dialog id="srchdlg" aria-label="Search books, series, views, columns and values">
+  <div id="srchbox">
+    <span id="srchchips"></span>
+    <input id="srchq" type="text" autocomplete="off" spellcheck="false" placeholder="Search a title, file name, series, view, column or value (e.g. Spice 3)…">
+  </div>
+  <div id="srchlist" role="listbox"></div>
+  <div id="srchfoot">
+    <span class="hint">↑ ↓ to move · Enter picks · Enter on an empty box opens · Backspace removes the last pick · Esc closes</span>
+    <span class="grow"></span>
+    <label id="srchkeeplbl" class="chk" hidden title="On: your picks are added to the books and columns shown now. Off: the grid starts again from only your picks."><input type="checkbox" id="srchkeep" checked> Add to what's shown</label>
+    <button id="srchbrowse" type="button" title="Close the search and open the full column list, to browse for a column">Browse all columns</button>
+    <button id="srchgo" type="button" class="primary">Open</button>
+  </div>
+</dialog>
+
 <!-- ============ How do I... ============ -->
 <dialog id="hdlg">
   <h2>How do I…</h2>
   <p class="hint">Things the editor does that you can't see by looking at it. On a Windows keyboard, ⌘ is Ctrl.</p>
   <div id="hbody">
+
+  <details><summary>…open just the books and columns I need (the search)?</summary>
+    <ul>
+      <li>The editor opens on a search box. Type part of a title, a file name, a series, a saved view, a column name or a value (e.g. <i>Spice 3</i>, <i>Italian</i>, <i>Kindle Unlimited Yes</i>), then press <kbd>Enter</kbd> or click to pick it. Pick as many as you like.</li>
+      <li>Books, series and “Find …” picks choose the rows (several are shown together). Views and columns choose the columns. A value picks its column and keeps only the books with that value.</li>
+      <li>Press <kbd>Enter</kbd> on an empty box (or click Open) to show the grid. <kbd>Esc</kbd> closes the search and shows every book with the usual columns.</li>
+      <li><kbd>⌘</kbd>+<kbd>K</kbd> (Mac) or <kbd>Ctrl</kbd>+<kbd>K</kbd> brings the search back at any time. “Add to what's shown” keeps the current books and columns and adds your picks.</li>
+      <li>When you leave a view that isn't a saved view, it is kept for 14 days under <b>Recent</b>, named by its date and time, so you can open it again from the search. Recent views are kept in this browser on this computer only.</li>
+      <li>No column with the name you typed? The last suggestion is <b>Create yes/no column “…”</b>.</li>
+    </ul>
+  </details>
 
   <details><summary>…select cells (a column, a block, several cells)?</summary>
     <ul>
@@ -738,6 +790,7 @@ dialog#ncdlg::backdrop{background:#0006}
   <header>
     <h1>Catalog Editor</h1>
     <span class="tools1">
+      <button id="srchopen" title="Search books, series, views, columns and values (⌘K / Ctrl+K)">Search</button>
       <button id="undo" title="Ctrl/⌘+Z" disabled>Undo</button>
       <button id="redo" title="⌘+Shift+Z, or Ctrl+Y" disabled>Redo</button>
       <button id="export" title="Download a CSV file (opens in Excel): what you see now, or everything">Export</button>
@@ -1339,10 +1392,12 @@ async function refreshInfo(file){
   try{ for (const r of await api("GET","edition_info?select="+INFO_SELECT+(file ? "&file_name=eq."+encodeURIComponent(file) : "&limit=5000"))) data.info[r.file_name]=r; }catch(e){}
 }
 const SYN_PIECES = new Set(["long_synopsis_award_line","long_synopsis_series_intro","essential_description"]);
-async function loadAll(){
+async function loadAll(first){   // first: the load right after sign-in (opens on the search); otherwise a reload after adding or deleting a column
   for (const k in condTypes) delete condTypes[k];
-  appReady = false;
+  appReady = false; resetReady();
+  if (first) gridShown = false;
   setStatus("Loading…");
+  if (first && !pendingJump) openSearch(true);   // the editor opens on the search; you can type while the books load (a link that opened this tab skips it)
   loaded.clear(); for (const k of ["stories","est","ml","fmt","sb","sl","ser","info","lists","promo","diff","bl","tsr","dbx"]) data[k]={}; data.one={};
   const [reg, refs, eds, storyOne, estF, mlT, fmts, slK, lcols, affR, cnames, authR, dbxR] = await Promise.all([
     api("GET","field_registry?select=*").catch(()=>[]),
@@ -1376,15 +1431,20 @@ async function loadAll(){
     formats:uniq(fmts,"format").sort((a,b)=>fmtOrder.indexOf(a)-fmtOrder.indexOf(b)),
     slKeys:[...new Set(slK.map(r=>`${r.store}|${r.format}|${r.link_type}`))].sort(),
     dbxLabels:[...new Set([...DBX_LABELS, ...dbxR.map(r=>r.label).sort()])]});
-  await ensureLoaded([{kind:"sb"}, {kind:"fmt"}]);   // lines on format, store link and story bible cells need both, whatever columns are shown
   fillFilters();
   await loadPresetsDb();
-  renderColumnList(); await ensureLoaded(ticked()); renderGrid();   // the editor opens on the plain column grid, not a saved view
+  renderColumnList();
+  valIndex = null; if (srchIsOpen()) renderSearch();   // views, books, series and columns can be suggested now
+  await ensureLoaded([{kind:"sb"}, {kind:"fmt"}]);   // lines on format, store link and story bible cells need both, whatever columns are shown
+  if (srchIsOpen()) $("#gridwrap").innerHTML = `<div class="empty">Pick books and columns in the search (⌘K / Ctrl+K).</div>`;   // the grid waits for your picks
+  else await showDefaultGrid();   // opened from a link, or the search was closed while loading
   setStatus("Ready", "ok");
   warnDuplicateLabels();   // after "Ready" so the warning stays visible
   queueCount();
   startLive();
   appReady = true;
+  bgLoad = ensureLoaded([{kind:"st"}]).then(()=>{ valIndex = null; if (/^Loading/.test($("#status").textContent)) setStatus("Ready","ok"); if (srchIsOpen()) renderSearch(); }).catch(()=>{});   // story values (Spice, Rating…) for the search, in the background
+  readyRes();
   slAutoRecent();
   await runPendingJump();   // a link that opened this tab jumps now, after sign-in and loading
 }
@@ -3329,7 +3389,7 @@ async function afterSignIn(){
 async function startApp(email){
   $("#signin").classList.add("hidden"); $("#app").classList.remove("hidden");
   $("#who").textContent = email || "";
-  try{ await loadAll(); }
+  try{ await loadAll(true); }
   catch(err){
     if (err.status===401){ showSignin("Please sign in again."); return; }
     setStatus(friendly(err),"bad"); $("#gridwrap").innerHTML = `<div class="empty">${esc(friendly(err))}</div>`;
@@ -5040,6 +5100,263 @@ async function jumpTo(book, colId){
   else msg = `Opened ${name}.`;
   setStatus(msg, kind);
 }
+
+/* ---------- Search: the editor opens on it; ⌘K / Ctrl+K brings it back (like Notion's search) ----------
+   Picks are chips in the box. Books, series and "Find …" picks choose the rows; views and columns choose the columns;
+   a value ("Spice: 3") ticks its column and keeps only the books with that value. Enter on an empty box opens the grid.
+   A view you leave that isn't a saved view is kept for RECENT_DAYS in this browser (localStorage) under Recent. */
+const RECENT_KEY = "ce_recent_views", RECENT_DAYS = 14, RECENT_MAX = 10;
+const SEARCH_ALIAS = {spice:"heat level steam", rating:"age", kindle_unlimited:"ku"};   // extra words a column can be found by
+const VAL_KINDS = new Set(["ed","st","one","fmt","ser","sb","calc"]);
+const VAL_SKIP = new Set(["ed:title","ed:file_name"]);   // found as books instead
+let srchChips = [], srchItems = [], srchActive = 0, srchFirst = true, gridShown = false, valIndex = null, srchQuiet = false;
+let readyRes = ()=>{}, readyP = Promise.resolve(), bgLoad = Promise.resolve();
+function resetReady(){ readyP = new Promise(r=>{ readyRes = r; }); }
+const srchIsOpen = () => $("#srchdlg").open;
+const chipKey = ch => ch.t + "|" + (ch.id ?? ch.fn ?? ch.s ?? ch.q ?? ch.at ?? "") + "|" + (ch.v ?? "");
+const fmtDateTime = iso => { const d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleString("en-US", {month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit"}); };
+
+async function showDefaultGrid(){
+  try{ await ensureLoaded($("#fcolblank").checked ? allCols() : ticked()); renderGrid(); gridShown = true; setStatus("Ready","ok"); }
+  catch(err){ setStatus(friendly(err),"bad"); }
+}
+function openSearch(first){
+  if (editing) return;
+  closeCtx();
+  srchFirst = !!first;
+  if (!first) saveRecentView();   // the view you are leaving, when it isn't a saved view
+  srchChips = []; valIndex = null;
+  $("#srchq").value = ""; $("#srchkeep").checked = true;
+  $("#srchkeeplbl").hidden = first || !gridShown;
+  if (!srchIsOpen()) $("#srchdlg").showModal();
+  renderSearch(); $("#srchq").focus();
+}
+// Closed without opening (Esc, or an action): the grid shows every book with the usual columns if it hasn't been shown yet
+function closeSearchQuiet(){ if (srchIsOpen()){ srchQuiet = true; $("#srchdlg").close(); } }   // closed by Open or an action: no default grid first
+$("#srchdlg").addEventListener("close", ()=>{ if (srchQuiet){ srchQuiet = false; return; } if (!gridShown && appReady) showDefaultGrid(); });
+
+/* ----- recent views (not saved as views) ----- */
+function readRecent(){
+  let list = []; try{ list = JSON.parse(store.get(RECENT_KEY) || "[]"); }catch(e){}
+  const cut = Date.now() - RECENT_DAYS*864e5;
+  return (Array.isArray(list) ? list : []).filter(r=>r && r.at && Date.parse(r.at) > cut && Array.isArray(r.columns)).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+}
+const normObj = o => Object.keys(o||{}).sort().map(k=>[k, Array.isArray(o[k]) ? [...o[k]].map(String).sort() : o[k]]);
+function viewSig(cols, v, pins){
+  v = v || {};
+  return JSON.stringify({c:[...new Set(cols||[])].sort(), l:v.lang||"", s:[...(v.seriesList||[])].sort(), f:(v.find||"").trim(), b:!!v.blanks,
+    ba:[...(v.blankAdd||[])].sort(), bo:[...(v.blankOff||[])].sort(), fl:normObj(v.filters), cd:normObj(v.conds), so:(v.sorts||[]).map(k=>k.id+":"+k.dir), p:[...(pins||[])]});
+}
+function saveRecentView(){
+  try{
+    if (!gridShown || linkView || !COLS.length) return;
+    const body = currentViewBody(""), pins = pinned.slice(), sig = viewSig(body.columns, body.editor_view, pins);
+    if (sig === viewSig(DEFAULT_COLS, {}, [])) return;   // the plain starting view: nothing worth keeping
+    if (PRESETS.some(p=>p.editor_view && viewSig(p.columns, p.editor_view, []) === sig)) return;   // it is a saved view
+    const list = readRecent().filter(r=>viewSig(r.columns, r.editor_view, r.pins) !== sig);
+    list.unshift({at:new Date().toISOString(), columns:body.columns, editor_view:body.editor_view, pins});
+    store.set(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX)));
+  }catch(e){}
+}
+window.addEventListener("pagehide", saveRecentView);
+document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "hidden") saveRecentView(); });
+function recentSummary(r){
+  const v = r.editor_view || {}, p = [];
+  const shown = r.columns.filter(id=>!KEY_COLS.has(id)).map(id=>(COLMAP[id]||{}).label).filter(Boolean);
+  p.push(r.columns.length + " columns" + (shown.length ? ": " + shown.slice(0,4).join(", ") + (shown.length>4 ? "…" : "") : ""));
+  if ((r.pins||[]).length) p.push(r.pins.length === 1 ? r.pins[0] : r.pins.length + " books");
+  if ((v.seriesList||[]).length) p.push(v.seriesList.join(", "));
+  if (v.find) p.push("“" + v.find + "”");
+  const nf = Object.keys(v.filters||{}).length + Object.keys(v.conds||{}).length; if (nf) p.push(nf + " filter" + (nf>1?"s":""));
+  return p.join(" · ");
+}
+
+/* ----- values a column can be filtered by (short values only, at most 60 different ones per column) ----- */
+function buildValIndex(){
+  const out = [];
+  for (const c of COLS){
+    if (!VAL_KINDS.has(c.kind) || VAL_SKIP.has(c.id) || c.aff) continue;   // long text drops out by itself: values over 60 characters, or over 60 different values
+    const t = needTable(c); if (t && !loaded.has(t)) continue;
+    const seen = new Map(); let ok = true;
+    for (const ed of data.editions){
+      for (const v of cellVals(ed,c)){ if (!v) continue; if (v.length > 60){ ok = false; break; } seen.set(v, (seen.get(v)||0) + 1); }
+      if (!ok || seen.size > 60){ ok = false; break; }
+    }
+    if (ok) for (const [v, n] of seen) out.push({c, v, n, cnt:seen.size});
+  }
+  return out;
+}
+const spiceNote = (c, v) => c.col === "spice" && SPICE_SCALE[v] ? SPICE_SCALE[v] : "";
+const colHay = c => (c.label + " " + (c.full||c.orig||"") + " " + c.group + " " + (c.col||"") + " " + (SEARCH_ALIAS[c.col]||"")).toLowerCase().replace(/_/g," ");
+
+/* ----- suggestions ----- */
+function srchSuggest(text){
+  const items = [], words = text.toLowerCase().split(/\s+/).filter(Boolean), have = new Set(srchChips.map(chipKey));
+  const add = (grp, it) => { if (it.chip && have.has(chipKey(it.chip))) return; items.push(Object.assign({grp}, it)); };
+  const views = PRESETS.filter(p=>p.editor_view);
+  const ready = COLS.length > 0;
+  if (!words.length){
+    for (const p of views) add("Views", {k:"View", t:p.preset_name, s:p.columns.length + " columns", chip:{t:"view", id:p.id, label:p.preset_name}, cols:p.columns});
+    for (const r of readRecent()) add("Recent (not saved as views)", {k:"Recent", t:fmtDateTime(r.at), s:ready ? recentSummary(r) : "", chip:{t:"recent", at:r.at, label:fmtDateTime(r.at)}});
+    return items;
+  }
+  const hit = hay => words.every(w=>hay.includes(w));
+  for (const p of views) if (hit(p.preset_name.toLowerCase())) add("Views", {k:"View", t:p.preset_name, s:p.columns.length + " columns", chip:{t:"view", id:p.id, label:p.preset_name}});
+  if (ready){
+    const starts = (s) => words.some(w=>s.toLowerCase().startsWith(w)) ? 0 : 1;
+    const books = data.editions.filter(ed=>hit(((ed.title||"") + " " + (ed.file_name||"")).toLowerCase()))
+      .sort((a,b)=>starts(a.title||"")-starts(b.title||"") || String(a.title||"").localeCompare(String(b.title||"")));
+    books.slice(0,8).forEach(ed=>add("Books", {k:ed.language||"Book", t:ed.title || ed.file_name, s:ed.file_name, chip:{t:"book", fn:ed.file_name, label:ed.file_name}}));
+    if (books.length > 8) add("Books", {k:"Books", t:`All ${books.length} books with “${text}” in the title or file name`, chip:{t:"find", q:text, label:"“"+text+"”"}});
+    const sers = {}; for (const ed of data.editions) if (ed.series) sers[ed.series] = (sers[ed.series]||0) + 1;
+    Object.keys(sers).filter(s=>hit(s.toLowerCase())).sort((a,b)=>starts(a)-starts(b) || a.localeCompare(b)).slice(0,6)
+      .forEach(s=>add("Series", {k:"Series", t:s, s:sers[s] + " rows", chip:{t:"series", s, label:s}}));
+    COLS.filter(c=>hit(colHay(c))).sort((a,b)=>starts(a.label)-starts(b.label) || a.label.localeCompare(b.label)).slice(0,8)
+      .forEach(c=>add("Columns", {k:"Column", t:c.label, s:c.group, chip:{t:"col", id:c.id, label:c.label}}));
+    if (!valIndex) valIndex = buildValIndex();
+    const vals = [];
+    for (const x of valIndex){
+      const vh = (x.v + " " + spiceNote(x.c, x.v)).toLowerCase(), ch = colHay(x.c);
+      if (!words.every(w=>vh.includes(w) || ch.includes(w))) continue;
+      x.inVal = words.some(w=>vh.includes(w));
+      if (!x.inVal && x.cnt > 12) continue;   // only the column's name typed: list its values when it has a few (Spice 0-5, Rating, Yes/No)
+      vals.push(x);
+    }
+    vals.sort((a,b)=>(b.inVal-a.inVal) || starts(a.v)-starts(b.v) || (a.inVal ? b.n-a.n : collator.compare(a.v, b.v)));
+    vals.slice(0,8).forEach(x=>{ const note = spiceNote(x.c, x.v);
+      add("Values", {k:"Value", t:`${x.c.label}: ${x.v}` + (note ? ` (${note})` : ""), s:x.n + (x.n===1 ? " row" : " rows"), chip:{t:"value", id:x.c.id, v:x.v, label:`${x.c.label}: ${x.v}`}}); });
+  } else add("Loading", {k:"", t:"Books and columns are still loading; keep typing…", noop:true});
+  add("Actions", {k:"Find", t:`Find “${text}” in titles and file names`, chip:{t:"find", q:text, label:"“"+text+"”"}});
+  add("Actions", {k:"New", t:`Create yes/no column “${text}”`, act:"newcol"});
+  if (hit("release workflow")) add("Actions", {k:"Open", t:"Release workflow", act:"workflow"});
+  if (hit("find store links")) add("Actions", {k:"Open", t:"Find store links for the books you picked", act:"storelinks"});
+  return items;
+}
+function renderSearch(){
+  const text = $("#srchq").value.trim();
+  $("#srchchips").innerHTML = srchChips.map((ch,i)=>{
+    const cls = ch.t==="value" ? "filter" : (ch.t==="view" || ch.t==="recent" || ch.t==="col") ? "cols" : "";
+    const kind = {book:"Book", series:"Series", find:"Find", view:"View", recent:"Recent", col:"Column", value:"Filter"}[ch.t];
+    return `<span class="schip ${cls}"><small>${kind}</small> ${esc(ch.label)}<button type="button" data-i="${i}" aria-label="Remove">✕</button></span>`;
+  }).join("");
+  srchItems = srchSuggest(text);
+  if (srchActive >= srchItems.length) srchActive = Math.max(0, srchItems.length - 1);
+  let html = "", grp = "";
+  srchItems.forEach((it, i)=>{
+    if (it.grp !== grp){ grp = it.grp; html += `<div class="sgrp">${esc(grp)}</div>`; }
+    html += `<div class="sitem${i===srchActive && !it.noop ? " on" : ""}" data-i="${i}" role="option"><span class="k">${esc(it.k||"")}</span><span class="t">${esc(it.t)}</span>${it.s ? `<span class="s">${esc(it.s)}</span>` : ""}</div>`;
+    if (it.cols && COLS.length){   // a view's columns, as suggestions
+      const cs = it.cols.filter(id=>!KEY_COLS.has(id) && COLMAP[id] && !srchChips.some(ch=>ch.t==="col" && ch.id===id));
+      if (cs.length) html += `<div class="svcols">` + cs.map(id=>`<button type="button" data-col="${esc(id)}" title="Add this column">+ ${esc(COLMAP[id].label)}</button>`).join("") + `</div>`;
+    }
+  });
+  if (!text && !srchItems.length) html = `<div class="sempty">Type a title, file name, series, view, column or a value such as “Spice 3”.</div>`;
+  else if (!text) html += `<div class="sempty">Or type a title, file name, series, column or a value such as “Spice 3”. Enter on an empty box opens the grid.</div>`;
+  $("#srchlist").innerHTML = html;
+  const on = $("#srchlist .sitem.on"); if (on) on.scrollIntoView({block:"nearest"});
+}
+function srchPick(i){
+  const it = srchItems[i]; if (!it || it.noop) return;
+  if (it.act){ srchAction(it.act, $("#srchq").value.trim()); return; }
+  srchChips.push(it.chip);
+  $("#srchq").value = ""; srchActive = 0; renderSearch(); $("#srchq").focus();
+}
+async function srchAction(act, text){
+  if (act === "storelinks"){ await openFromSearch(); $("#storelinks").click(); return; }
+  closeSearchQuiet();
+  if (!appReady){ setStatus("Still loading…"); await readyP; }
+  if (!gridShown) await showDefaultGrid();
+  if (act === "newcol"){ openNewCol("editions"); $("#ncname").value = text; }
+  else if (act === "workflow"){ const b = srchChips.find(ch=>ch.t==="book"); wfOpen("auto", b ? b.fn : undefined); }
+}
+// Enter on an empty box / Open: show the grid with the picks
+async function openFromSearch(){
+  const chips = srchChips.slice(), keep = !srchFirst && gridShown && $("#srchkeep").checked;
+  closeSearchQuiet();
+  if (!appReady){ setStatus("Still loading… the grid opens as soon as the books are in."); await readyP; }
+  await bgLoad;
+  leaveLinkView();
+  const views = chips.filter(ch=>ch.t==="view" || ch.t==="recent").map(ch=>{
+    if (ch.t==="view"){ const row = presetById(ch.id); return row ? {row, pins:[]} : null; }
+    const r = readRecent().find(x=>x.at===ch.at); return r ? {row:{columns:r.columns, editor_view:r.editor_view}, pins:r.pins||[]} : null;
+  }).filter(Boolean);
+  const startFresh = () => {
+    checked = new Set(DEFAULT_COLS); sortKeys = []; $("#flang").value = ""; setSeries([]); $("#frow").value = "";
+    $("#fcolblank").checked = false; blankAdd = new Set(); blankOff = new Set(); colFilters = {}; colConds = {}; pinned.length = 0; applyLayout(null);
+  };
+  if (views.length){
+    const p = presetToView(views[0].row);   // the first view sets the columns, sort, filters and layout; any others add their columns
+    if (!keep) startFresh();
+    checked = keep ? new Set([...checked, ...p.cols]) : new Set(p.cols);
+    sortKeys = (p.sorts||[]).map(k=>({id:k.id, dir:k.dir}));
+    $("#flang").value = p.lang || ""; setSeries(p.seriesList || (p.series ? [p.series] : [])); $("#frow").value = p.find || "";
+    $("#fcolblank").checked = !!p.blanks; blankAdd = new Set(p.blankAdd||[]); blankOff = new Set(p.blankOff||[]);
+    colFilters = {}; for (const [id, vals] of Object.entries(p.filters||{})) if (COLMAP[id] && Array.isArray(vals) && vals.length) colFilters[id] = new Set(vals);
+    colConds = {}; for (const [id, cd] of Object.entries(p.conds||{})) if (COLMAP[id] && cd && cd.op) colConds[id] = {op:cd.op, a:cd.a??"", b:cd.b??""};
+    applyLayout(p.layout);
+    pinned.length = 0; views[0].pins.forEach(fn=>pinned.push(fn));
+    for (const v of views.slice(1)){ presetToView(v.row).cols.forEach(id=>checked.add(id)); v.pins.forEach(fn=>{ if (!pinned.includes(fn)) pinned.push(fn); }); }
+  } else if (!keep) startFresh();
+  for (const ch of chips){
+    if (ch.t==="col" && COLMAP[ch.id]) checked.add(ch.id);
+    if (ch.t==="value" && COLMAP[ch.id]){ checked.add(ch.id); (colFilters[ch.id] = colFilters[ch.id] || new Set()).add(ch.v); }
+  }
+  // Rows: one series or one "Find" on its own filters the books; books, or several picks, are kept together as a list
+  const rowChips = chips.filter(ch=>ch.t==="book" || ch.t==="series" || ch.t==="find");
+  if (rowChips.length){
+    const filtered = seriesSel.size || $("#frow").value.trim();
+    if (rowChips.length === 1 && rowChips[0].t !== "book" && !pinned.length && !(keep && filtered)){
+      const ch = rowChips[0];
+      if (ch.t==="series") setSeries([ch.s]); else $("#frow").value = ch.q;
+    } else {
+      if (keep && !pinned.length && filtered) visibleRows().forEach(ed=>pinned.push(ed.file_name));   // keep the books shown now
+      const add = fn => { if (!pinned.includes(fn)) pinned.push(fn); };
+      for (const ch of rowChips){
+        if (ch.t==="book") add(ch.fn);
+        else if (ch.t==="series") data.editions.filter(ed=>ed.series===ch.s).forEach(ed=>add(ed.file_name));
+        else searchRows("", null, ch.q.toLowerCase()).forEach(ed=>add(ed.file_name));
+      }
+      setSeries([]); $("#frow").value = "";
+    }
+  }
+  renderColumnList();
+  await showDefaultGrid();
+}
+$("#srchq").addEventListener("input", ()=>{ srchActive = 0; renderSearch(); });
+$("#srchq").addEventListener("keydown", e=>{
+  if (e.key==="ArrowDown" || e.key==="ArrowUp"){
+    e.preventDefault(); if (!srchItems.length) return;
+    const d = e.key==="ArrowDown" ? 1 : -1; let i = srchActive;
+    for (let n = 0; n < srchItems.length; n++){ i = (i + d + srchItems.length) % srchItems.length; if (!srchItems[i].noop) break; }
+    srchActive = i; renderSearch();
+  } else if (e.key==="Enter"){
+    e.preventDefault();
+    if ($("#srchq").value.trim()) srchPick(srchActive); else openFromSearch();
+  } else if (e.key==="Backspace" && !$("#srchq").value && srchChips.length){
+    srchChips.pop(); renderSearch();
+  }
+});
+$("#srchlist").addEventListener("mousemove", e=>{ const d = e.target.closest(".sitem"); if (d && +d.dataset.i !== srchActive && !srchItems[+d.dataset.i].noop){ srchActive = +d.dataset.i; document.querySelectorAll("#srchlist .sitem").forEach(x=>x.classList.toggle("on", x===d)); } });
+$("#srchlist").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-col]");
+  if (b){ const c = COLMAP[b.dataset.col]; if (c){ srchChips.push({t:"col", id:c.id, label:c.label}); renderSearch(); } $("#srchq").focus(); return; }
+  const d = e.target.closest(".sitem"); if (d) srchPick(+d.dataset.i);
+});
+$("#srchchips").addEventListener("click", e=>{ const b = e.target.closest("button[data-i]"); if (!b) return; srchChips.splice(+b.dataset.i, 1); renderSearch(); $("#srchq").focus(); });
+$("#srchbox").addEventListener("click", e=>{ if (!e.target.closest("button")) $("#srchq").focus(); });
+$("#srchgo").onclick = ()=>openFromSearch();
+$("#srchbrowse").onclick = async ()=>{
+  const text = $("#srchq").value.trim();
+  if (srchChips.length) await openFromSearch(); else $("#srchdlg").close();
+  $("#colsec").open = true; $("#colsearch").value = text; renderColumnList(); $("#colsearch").focus();
+};
+$("#srchopen").onclick = ()=>openSearch(false);
+document.addEventListener("keydown", e=>{
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k" || e.shiftKey || e.altKey) return;
+  if ($("#app").classList.contains("hidden") || editing) return;
+  e.preventDefault();
+  if (srchIsOpen()) $("#srchq").focus(); else if (!document.querySelector("dialog[open]")) openSearch(false);
+}, true);
 
 (async function init(){
   if (!client()){ showSignin(); return; }
