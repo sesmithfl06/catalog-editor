@@ -254,17 +254,17 @@ dialog#rldlg::backdrop{background:#0006}
 .rlstep.done .what{color:var(--muted)}
 .rlstep .ev{color:var(--muted);font-size:12px}
 /* Story / story bible workflow lists */
-dialog#wfdlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:48px 56px}
+dialog#wfdlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:28px 40px 32px}
 dialog#wfdlg::backdrop{background:#000}
 #wfdlg [hidden]{display:none!important}
-#wfdlg .row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:22px 0}
+#wfdlg .row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:14px 0}
 #wfdlg .row .grow{flex:1}
 #wfdlg label.chk{display:flex;gap:6px;align-items:center;font-size:13px}
 #wfbook{min-width:280px;max-width:100%}
 #wfnav2{margin-left:auto}
 #wfdlg select:focus,#wfdlg button:focus{outline:none;box-shadow:none}
 #wfgear{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;margin-left:auto}
-.wfstep{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:22px 28px;margin:20px 0;font-size:14px}
+.wfstep{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:22px 28px;margin:12px 0;font-size:14px}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0}
 .wfstep .wfwhole{flex:none;width:18px;height:18px;margin:2px 0 0;cursor:pointer}
@@ -294,7 +294,7 @@ dialog#wfdlg::backdrop{background:#000}
 .wfstep.done .n{background:var(--ok)} .wfstep.late .n{background:var(--bad)}
 .wfstep.done .app,.wfstep.done .body>div:first-child{color:var(--muted)}
 .wfstep.next{border-color:var(--line);box-shadow:none}
-.wftodo{border:1px solid var(--line);border-radius:12px;padding:14px 22px;margin:20px 0;font-size:14px}.wftodo ol{margin:6px 0 2px 18px;padding:0}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}.wftodo .wftodobox{margin:0 4px 0 0;vertical-align:-2px;cursor:pointer}
+.wftodo{border:1px solid var(--line);border-radius:12px;padding:14px 22px;margin:14px 0 0;font-size:14px}.wftodo ol{margin:6px 0 2px 18px;padding:0}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}.wftodo .wftodobox{margin:0 4px 0 0;vertical-align:-2px;cursor:pointer}
 .wfstep .wfcopy{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;margin:0 2px;vertical-align:middle;cursor:pointer;border:1px solid var(--accent)}
 .wfstep .wfcopy svg{width:15px;height:15px}
 .wfstep .wfdo{margin-top:4px}
@@ -503,7 +503,7 @@ dialog#srchdlg::backdrop{background:#0005}
 
 <!-- ============ Story / story bible workflow ============ -->
 <dialog id="wfdlg">
-  <div class="row" style="position:sticky;top:-20px;z-index:2;background:var(--panel);margin:-20px -20px 6px;padding:14px 20px 6px">
+  <div class="row" style="position:sticky;top:-28px;z-index:2;background:var(--panel);margin:-28px -40px 8px;padding:20px 40px 8px">
     <select id="wfbook" class="grow" aria-label="Book"></select>
     <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button id="wfx" type="button">✕ Close</button>
