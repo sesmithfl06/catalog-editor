@@ -1159,8 +1159,8 @@ function placeCol(c){
 // Built-in nicknames: shown unless a saved name (right-click → Rename column…) replaces them. "Back to the original name" saves {plain:true}.
 const DEFAULT_NICKS = {
   "info:whole_book_number":"BN Bk#", "ed:paperback_pages":"Pb pgs", "ed:paperback_page_size":"Pb size",
-  "fmt:eBook:price_usd":"eB $", "fmt:eBook:library_price_usd":"eB Lib $", "fmt:Audiobook:library_price_usd":"Ab Lib $",
-  "fmt:Audiobook:runtime_minutes":"Ab Runtime", "fmt:Audiobook:narrator":"Narrator", "fmt:Audiobook:narrator_bio":"Narrator bio",
+  "fmt:eBook:price_usd":"eB $", "fmt:eBook:library_price_usd":"eB Lib $", "fmt:Audiobook:library_price_usd":"Aud Lib $",
+  "fmt:Audiobook:runtime_minutes":"Aud Runtime", "fmt:Audiobook:narrator":"Narrator", "fmt:Audiobook:narrator_bio":"Narrator bio",
   "sl:Books2Read|eBook|Custom Link":"U-link Custom", "sl:Books2Read|eBook|Universal Link":"U-link", "sl:Books2Read|eBook|Deactivated Link":"U-link Deactivated",
   "slc:Books2Read|eBook|Universal Link":"Store #",
   "sl:Amazon|eBook|ASIN":"ASIN", "sl:Apple|eBook|ID":"Apple ID", "sl:Amazon|Paperback|ASIN":"Pb ASIN", "sl:Amazon|Hardcover|ASIN":"Hc ASIN",
@@ -1171,14 +1171,14 @@ const DEFAULT_NICKS = {
   "ed:character_sheet_included":"Char sheet", "st:main_genre_differentiated":"Main genre", "ed:vellum_link_created":"Vellum link",
   "one:edition_release_notes:subscription_publication":"Subsc Pub", "one:edition_release_notes:collection_publication":"Collection Pub"
 };
-const FMT_SHORT = {"eBook":"eB", "Paperback":"Pb", "Hardcover":"Hc", "Audiobook":"Ab", "Story Bible":"SB"};
+const FMT_SHORT = {"eBook":"eB", "Paperback":"Pb", "Hardcover":"Hc", "Audiobook":"Aud", "Story Bible":"SB"};
 const STORE_SHORT = {"Barnes & Noble":"BN"};
 const FMT_NICK = {price_usd:"$", isbn:"ISBN", amazon_isbn:"Amz ISBN", bn_isbn:"BN ISBN", publication_date:"Pub"};   // "<Pb> <…>" for every format
 function defaultNick(c){
   if (DEFAULT_NICKS[c.id]) return DEFAULT_NICKS[c.id];
   const fs = f => FMT_SHORT[f] || f;
   if (c.kind==="fmt" && FMT_NICK[c.col]) return fs(c.f) + " " + FMT_NICK[c.col];
-  if (c.kind==="sl" && c.lt==="URL"){ const n = `${STORE_SHORT[c.s]||c.s} ${fs(c.f)} URL`; return n !== c.label ? n : ""; }   // e.g. BN eB URL, Kobo Ab URL
+  if (c.kind==="sl" && c.lt==="URL"){ const n = `${STORE_SHORT[c.s]||c.s} ${fs(c.f)} URL`; return n !== c.label ? n : ""; }   // e.g. BN eB URL, Kobo Aud URL
   if (c.kind==="aff") return `Amz ${fs(c.aff.f)} ${c.aff.region} Affil`;
   return "";
 }
@@ -4285,8 +4285,6 @@ function wfSteps(kind, lang, ed, v){
   const bowkerLink = [["Open Bowker", "https://www.myidentifiers.com/"]], payhipLink = [["Open Payhip", "https://payhip.com/"]];
 
   // ---- 1. the story and the catalog ----
-  const final = {id:"story_final", app:"Word", text:"Finish and approve the story.", tick:"story_final",
-    chk: v=>v && has(ed.word_count) ? {done:true, detail:"Word count in the catalog: " + ed.word_count} : null};
   const plan = v && v.sub ? {date:v.sub, month:"", late:false, set:true} : wfSubPlan();
   const metaChk = db ? v=>{ if (!v) return null; if (!sb) return {done:false, detail:"No story bible in the catalog yet"};
       const miss = [!has(sb.word_count) && "story bible word count", !has(sb.description) && "Story Bible Synopsis"].filter(Boolean);
@@ -4393,7 +4391,7 @@ function wfSteps(kind, lang, ed, v){
     {opt:ao, app:"Laurelle", text:"Send the audio list to the narrator. Update the book to the audiomatch version.", tick:"audio_list"},
     {opt:ao, app:"Narrator", text:"Send the final files.", tick:"audio_final"},
     {opt:ao, app:"Payhip and BookFunnel", text:"Add the audiobook (and add it to the bundle).", tick:"audiobook"},
-    {opt:ao, app:"Catalog Editor", text:"Paste the audiobook links, narrator, narrator bio, runtime, prices, and the audiobook's release date.", fields:[["Payhip audiobook link", "sl:Payhip|Audiobook|URL"], ["BookFunnel audiobook link", "sl:BookFunnel|Audiobook|URL"], ["Narrator", "fmt:Audiobook:narrator"], ["Narrator bio", "fmt:Audiobook:narrator_bio"], ["Runtime", "fmt:Audiobook:runtime_minutes"], ["Ab $", "fmt:Audiobook:price_usd"], ["Ab Lib $", "fmt:Audiobook:library_price_usd"], ["Audiobook Pub date", "fmt:Audiobook:publication_date"]]}];
+    {opt:ao, app:"Catalog Editor", text:"Paste the audiobook links, narrator, narrator bio, runtime, prices, and the audiobook's release date.", fields:[["Payhip audiobook link", "sl:Payhip|Audiobook|URL"], ["BookFunnel audiobook link", "sl:BookFunnel|Audiobook|URL"], ["Narrator", "fmt:Audiobook:narrator"], ["Narrator bio", "fmt:Audiobook:narrator_bio"], ["Runtime", "fmt:Audiobook:runtime_minutes"], ["Aud $", "fmt:Audiobook:price_usd"], ["Aud Lib $", "fmt:Audiobook:library_price_usd"], ["Audiobook Pub date", "fmt:Audiobook:publication_date"]]}];
 
   // ---- Vellum and print ----
   const vellum = xx ? {id:"vellum", app:"Vellum", text:`Duplicate the ${ed ? ed.language : "<language>"} template${ed ? ` as ${f}` : ""} into ${vpFolder}. Style: Subhead Center or Obsidian. Follow the skill's checklist from step 4. Export.`, rk:"vellum", fields:promoField}
@@ -4444,14 +4442,14 @@ function wfSteps(kind, lang, ed, v){
     ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
   ];
   if (!db) return [
-    ...S("Before release", [final, meta, bibleWrite, bowker, isbnPaste, ...coverSteps, upscale, vellum, pages, printSpecs, printArt, nyt, coverLink, pubDate]),
+    ...S("Before release", [meta, bibleWrite, bowker, isbnPaste, ...coverSteps, upscale, vellum, pages, printSpecs, printArt, nyt, coverLink, pubDate]),
     ...S("Audiobook (only if one is offered)", [narrator, ...audioSteps]),
     ...S("Story bible (only if this book gets one)", [bibleIsbn, bibleIsbnPaste, bundleCover, bibleVellum, biblePayhip, bibleLinks]),
     ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
   ];
   // ---- Dragon Box ----
   return [
-    ...S("1. Story, catalog, and ISBNs", [final, meta, bowker, isbnPaste]),
+    ...S("1. Catalog and ISBNs", [meta, bowker, isbnPaste]),
     ...S("2. Covers and story bible pictures", coverSteps),
     ...S("3. Narrator", [narrator]),
     ...S("4. Vellum, print covers, and cover lines", [upscale, vellum, bibleVellum, pages, printSpecs, printArt, nyt, coverLink, bundleCover]),
