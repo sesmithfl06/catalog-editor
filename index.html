@@ -1311,9 +1311,16 @@ function warnDuplicateLabels(){
 function needTable(c){ if (c.kind==="aff") return "ml"; if (c.kind==="ed" && ED_FMT[c.col]) return "fmt"; if (c.kind==="calc" && c.col==="bestseller_line") return "bl"; return {tsr:"tsr", promo:"promo", st:"stories", one:"one:"+c.t, est:"est", diff:"diff", diffall:"diff", ml:"ml", fmt:"fmt", sb:"sb", sl:"sl", slc:"sl", ser:"ser", info:"info", calc:"stories", list:"list:"+c.col}[c.kind]; }
 // The Payhip product code is the last part of the book's Payhip link (payhip.com/b/<code>).
 const payhipCode = l => { const m = /\/b\/([^\/?#]+)/.exec((l && (l.link_or_id || l.reader_link)) || ""); return m ? m[1] : null; };
+const inflight = {};   // table -> its load in progress, so the background preload and opening a view never fetch the same table twice
 async function ensureLoaded(cols){
   const need = [...new Set(cols.map(needTable).filter(Boolean))].filter(x=>!loaded.has(x));
   for (const n of need){
+    if (!inflight[n]) inflight[n] = loadTable(n).finally(()=>{ delete inflight[n]; });
+    await inflight[n];
+  }
+}
+async function loadTable(n){
+  {
     setStatus("Loading " + n.replace("one:","").replace(/_/g," ") + "…");
     if (n==="stories"){ for (const r of await getAll("stories")) data.stories[r.story_id]=r; }
     else if (n.startsWith("one:")){ const t=n.slice(4); data.one[t]={}; for (const r of await getAll(t)) data.one[t][r.file_name]=r; }
@@ -1449,7 +1456,11 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   queueCount();
   startLive();
   appReady = true;
-  bgLoad = ensureLoaded([{kind:"st"}]).then(()=>{ valIndex = null; if (/^Loading/.test($("#status").textContent)) setStatus("Ready","ok"); if (srchIsOpen()) renderSearch(); }).catch(()=>{});   // story values (Spice, Rating…) for the search, in the background
+  // In the background: first what the saved views' columns need (in the order of the views, so Latest Book is first), then the story values (Spice, Rating…) for the search
+  bgLoad = (async()=>{
+    for (const p of PRESETS.filter(p=>p.editor_view)){ try{ const v = presetToView(p); await ensureLoaded(v.cols.map(id=>COLMAP[id]).filter(Boolean)); }catch(e){} }
+    await ensureLoaded([{kind:"st"}]);
+  })().then(()=>{ valIndex = null; if (/^Loading/.test($("#status").textContent)) setStatus("Ready","ok"); if (srchIsOpen()) renderSearch(); }).catch(()=>{});
   readyRes();
   slAutoRecent();
   await runPendingJump();   // a link that opened this tab jumps now, after sign-in and loading
@@ -5299,7 +5310,6 @@ async function openFromSearch(){
   const chips = srchChips.slice(), keep = !srchFirst && gridShown && $("#srchkeep").checked;
   closeSearchQuiet();
   if (!appReady){ setStatus("Still loading… the grid opens as soon as the books are in."); await readyP; }
-  await bgLoad;
   leaveLinkView();
   const views = chips.filter(ch=>ch.t==="view" || ch.t==="recent").map(ch=>{
     if (ch.t==="view"){ const row = presetById(ch.id); return row ? {row, pins:[]} : null; }
