@@ -942,15 +942,27 @@ async function api(method, path, body, extra){
   }
   return j;
 }
-async function getAll(table, order){   // table may carry a filter: "marketing_copy?copy_type=eq.Teaser"
-  let out = [], from = 0;
+async function getAll(table, order){   // table may carry a filter or a select: "marketing_copy?copy_type=eq.Teaser", "editions?select=file_name,title"
   const step = 1000, [t, filter] = table.split("?");
-  for(;;){
-    const rows = await api("GET", `${t}?select=*${filter?"&"+filter:""}${order?"&order="+order:""}&limit=${step}&offset=${from}`);
-    out = out.concat(rows||[]);
-    if (!rows || rows.length < step) break;
-    from += step;
+  const base = `${t}?${filter && /(^|&)select=/.test(filter) ? "" : "select=*&"}${filter ? filter + "&" : ""}`;
+  // pages are read at the same time, so they need a fixed order: by id unless an order is given (a table without id: none)
+  let q = base + "order=" + (order || "id.asc") + "&", out;
+  const page = from => api("GET", `${q}limit=${step}&offset=${from}`);
+  try{ out = await page(0) || []; }
+  catch(e){ if (order || !/\bid\b/.test(e.message || "")) throw e; q = base; out = await page(0) || []; }
+  if (out.length < step) return out;
+  // more than one page: ask how many rows there are, then read the other pages at the same time
+  let total = 0;
+  try{ const r = await fetch(cfg.url + "/rest/v1/" + q + "limit=1", {method:"HEAD", headers: await headers({Prefer:"count=exact"})});
+       total = +((r.headers.get("content-range") || "").split("/")[1]) || 0; }catch(e){}
+  let from = step;
+  if (total > step){
+    const offs = []; for (let o = step; o < total; o += step) offs.push(o);
+    for (const rows of await Promise.all(offs.map(page))) out = out.concat(rows || []);
+    from = offs[offs.length - 1] + step;
+    if (out.length < from) return out;   // the last page was not full: that is everything
   }
+  for (;; from += step){ const rows = await page(from); out = out.concat(rows || []); if (!rows || rows.length < step) break; }   // one page at a time (no count, or rows were added while reading)
   return out;
 }
 
@@ -1249,7 +1261,7 @@ function addCol(c){ placeCol(c); c.defNick = defaultNick(c); const n = colNameEn
   COLS.push(c); COLMAP[c.id] = c; }
 function buildCatalog(sample){
   COLS = []; COLMAP = {};
-  const edCols = Object.keys(sample.editions[0]||{}).filter(c=>!SKIP_ED.has(c));
+  const edCols = ((sample.edKeys && sample.edKeys.length) ? sample.edKeys : Object.keys(sample.editions[0]||{})).filter(c=>!SKIP_ED.has(c));
   for (const c of edCols) addCol({id:"ed:"+c, kind:"ed", col:c, table:"editions", label:regLabel("editions",c), group:regGroup("editions",c,"Edition"), order:regOrder("editions",c), ro:c==="sheet_order"});
   for (const c of sample.storyCols) if (c!=="story_id" && !SKIP_ST.has(c)) addCol({id:"st:"+c, kind:"st", col:c, table:"stories", label:regLabel("stories",c), group:"Story (shared by all languages)", order:regOrder("stories",c), ro:false});
   const regOk = Object.keys(REG).length > 0;   // a project column deleted in the editor (Delete column) is gone from field_registry, so it is left out
@@ -1310,21 +1322,29 @@ function warnDuplicateLabels(){
 }
 
 /* ---------- loading ---------- */
-function needTable(c){ if (c.kind==="aff") return "ml"; if (c.kind==="ed" && ED_FMT[c.col]) return "fmt"; if (c.kind==="calc" && c.col==="bestseller_line") return "bl"; return {tsr:"tsr", promo:"promo", st:"stories", one:"one:"+c.t, est:"est", diff:"diff", diffall:"diff", ml:"ml", fmt:"fmt", sb:"sb", sl:"sl", slc:"sl", ser:"ser", info:"info", calc:"stories", list:"list:"+c.col}[c.kind]; }
+// The long texts on editions (about 3 MB of the 4 MB) are left out of the first load and read on their own,
+// in the background right after "Ready", or first when a view shows one of them.
+const ED_HEAVY = ["excerpts","archived_long_synopsis","essential_description","medium_synopsis","loglines","archived_short_synopsis","alt_long_synopsis"];
+const ED_HEAVY_SET = new Set(ED_HEAVY);
+function needTable(c){ if (c.kind==="aff") return "ml"; if (c.kind==="ed" && ED_HEAVY_SET.has(c.col)) return "edheavy"; if (c.kind==="ed" && ED_FMT[c.col]) return "fmt"; if (c.kind==="calc" && c.col==="bestseller_line") return "bl"; return {tsr:"tsr", promo:"promo", st:"stories", one:"one:"+c.t, est:"est", diff:"diff", diffall:"diff", ml:"ml", fmt:"fmt", sb:"sb", sl:"sl", slc:"sl", ser:"ser", info:"info", calc:"stories", list:"list:"+c.col}[c.kind]; }
 // The Payhip product code is the last part of the book's Payhip link (payhip.com/b/<code>).
 const payhipCode = l => { const m = /\/b\/([^\/?#]+)/.exec((l && (l.link_or_id || l.reader_link)) || ""); return m ? m[1] : null; };
 const inflight = {};   // table -> its load in progress, so the background preload and opening a view never fetch the same table twice
 async function ensureLoaded(cols){
-  const need = [...new Set(cols.map(needTable).filter(Boolean))].filter(x=>!loaded.has(x));
-  for (const n of need){
-    if (!inflight[n]) inflight[n] = loadTable(n).finally(()=>{ delete inflight[n]; });
-    await inflight[n];
-  }
+  const want = cols.map(needTable);
+  if (cols.some(c=>c && (c.kind==="tsr" || c.id==="info:long_synopsis"))) want.push("edheavy");   // Teasers & Excerpts and the Long Synopsis read editions' long texts too
+  const need = [...new Set(want.filter(Boolean))].filter(x=>!loaded.has(x));
+  // all the tables a view needs load at the same time, not one after another
+  await Promise.all(need.map(n=>{ if (!inflight[n]) inflight[n] = loadTable(n).finally(()=>{ delete inflight[n]; }); return inflight[n]; }));
 }
 async function loadTable(n){
   {
     setStatus("Loading " + n.replace("one:","").replace(/_/g," ") + "…");
-    if (n==="stories"){ for (const r of await getAll("stories")) data.stories[r.story_id]=r; }
+    if (n==="stories"){ for (const r of await getAll("stories","story_id.asc")) data.stories[r.story_id]=r; }
+    else if (n==="edheavy"){
+      const byFile = {}; for (const r of await getAll("editions?select=file_name," + ED_HEAVY.join(","), "file_name.asc")) byFile[r.file_name] = r;
+      for (const ed of data.editions){ const r = byFile[ed.file_name]; if (r) for (const k of ED_HEAVY) if (!(k in ed)) ed[k] = r[k]; }
+    }
     else if (n.startsWith("one:")){ const t=n.slice(4); data.one[t]={}; for (const r of await getAll(t)) data.one[t][r.file_name]=r; }
     else if (n==="est"){ for (const r of await getAll("english_source_text")) data.est[r.file_name+"|"+r.field]=r; }
     else if (n==="diff"){ for (const r of await getAll("edition_differences")) data.diff[r.file_name+"|"+r.field]=r; }
@@ -1360,7 +1380,7 @@ async function loadTable(n){
         for (const f in out) out[f] = [...new Set(out[f])].join("\n");
       } else if (k==="species" || k==="technology"){
         const link = k==="species" ? "book_species" : "book_technology", idk = k==="species" ? "species_id" : "tech_id";
-        const names = {}; for (const r of await getAll(k)) names[r[idk]] = r.name;
+        const names = {}; for (const r of await getAll(k, idk + ".asc")) names[r[idk]] = r.name;
         for (const r of await getAll(link)) push(r.file_name, names[r[idk]] || r[idk]);
         for (const f in out) out[f] = out[f].join(", ");
       } else if (k==="language"){
@@ -1417,10 +1437,14 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   if (first && !pendingJump && !last) openSearch(true);
   if (last){ srchFirst = true; $("#gridwrap").innerHTML = `<div class="empty">Opening your last view${last.name ? " (" + esc(last.name) + ")" : ""}…</div>`; }
   loaded.clear(); for (const k of ["stories","est","ml","fmt","sb","sl","ser","info","lists","promo","diff","bl","tsr","dbx"]) data[k]={}; data.one={};
+  let edKeys = [];
   const [reg, refs, eds, storyOne, estF, mlT, fmts, slK, lcols, affR, cnames, authR, dbxR] = await Promise.all([
     api("GET","field_registry?select=*").catch(()=>[]),
     api("GET","reference_lists?select=list_name,value,note,sort_order&order=list_name.asc,sort_order.asc&limit=5000").catch(()=>[]),
-    getAll("editions","sheet_order.asc.nullslast,file_name.asc"),
+    // every column name (one book), then every book without the long texts (ED_HEAVY loads right after)
+    api("GET","editions?select=*&limit=1").then(one=>{ edKeys = Object.keys((one||[])[0]||{});
+      const light = edKeys.filter(k=>!ED_HEAVY_SET.has(k));
+      return getAll("editions?select=" + (light.length ? light.join(",") : "*"), "sheet_order.asc.nullslast,file_name.asc"); }),
     api("GET","stories?select=*&limit=1"),
     api("GET","english_source_text?select=field&limit=5000").catch(()=>[]),
     api("GET","marketing_links?select=link_type&limit=5000").catch(()=>[]),
@@ -1445,7 +1469,7 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   for (const r of slK) data.sl[`${r.file_name}|${r.store}|${r.format}|${r.link_type}`]=r; loaded.add("sl");
   const uniq = (a,k)=>[...new Set(a.map(r=>r[k]))].filter(Boolean).sort();
   const fmtOrder = ["eBook","Paperback","Hardcover","Audiobook","Story Bible"];
-  buildCatalog({editions:eds, storyCols:Object.keys((storyOne||[])[0]||{}), estFields:uniq(estF,"field"), mlTypes:uniq(mlT,"link_type"),
+  buildCatalog({editions:eds, edKeys, storyCols:Object.keys((storyOne||[])[0]||{}), estFields:uniq(estF,"field"), mlTypes:uniq(mlT,"link_type"),
     formats:uniq(fmts,"format").sort((a,b)=>fmtOrder.indexOf(a)-fmtOrder.indexOf(b)),
     slKeys:[...new Set(slK.map(r=>`${r.store}|${r.format}|${r.link_type}`))].sort(),
     dbxLabels:[...new Set([...DBX_LABELS, ...dbxR.map(r=>r.label).sort()])]});
@@ -1463,6 +1487,7 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
   appReady = true;
   // In the background: first what the saved views' columns need (in the order of the views, so Latest Book is first), then the story values (Spice, Rating…) for the search
   bgLoad = (async()=>{
+    try{ await ensureLoaded([{kind:"ed", col:"excerpts"}]); }catch(e){}   // the long texts left out of the first load
     try{ await ensureLoaded(mostUsedCols(30)); }catch(e){}   // the columns you use most, first
     for (const p of PRESETS.filter(p=>p.editor_view)){ try{ const v = presetToView(p); await ensureLoaded(v.cols.map(id=>COLMAP[id]).filter(Boolean)); }catch(e){} }
     await ensureLoaded([{kind:"st"}]);
@@ -4732,6 +4757,7 @@ function wfMove(d){
 }
 let wfCurIndex = 0;
 function wfRender(){
+  if (!loaded.has("edheavy")){ ensureLoaded([{kind:"ed", col:"essential_description"}]).then(()=>{ if (loaded.has("edheavy")) wfRender(); }).catch(()=>{}); }   // the prompts quote the Essential synopsis
   wfLangFromBook();
   const ed = wfBook(), db = wfKind === "db";
   const fileNow = ed ? ed.file_name : "";
@@ -5556,7 +5582,7 @@ function makePromoPicker(lang, cur, onChange){
 let syEd = null, syOrder = [], syLayoutOrig = "", syVals = {}, syPick = null, syScope = "book";
 async function openSynDlg(ed){
   if (!ed) return;
-  try{ await ensureLoaded([SYN_PARTS.promo.c]); }catch(e){ setStatus("Couldn't load the promo lines: " + friendly(e), "bad"); return; }
+  try{ await ensureLoaded([SYN_PARTS.promo.c, {kind:"ed", col:"essential_description"}]); }catch(e){ setStatus("Couldn't load the promo lines: " + friendly(e), "bad"); return; }
   let lay = SYN_DEFAULT_LAYOUT;
   try{ const r = await api("GET","settings?select=value&key=eq.long_synopsis_layout"); if (r && r[0] && r[0].value) lay = r[0].value; }catch(e){}
   syEd = ed; syLayoutOrig = lay; syOrder = parseLayout(lay); syScope = "book";
@@ -5694,7 +5720,7 @@ async function applyPromo(ed, text, jobs, grp){
 let prEd = null, prPick = null;
 async function openPromoDlg(ed){
   if (!ed) return;
-  try{ await ensureLoaded([SYN_PARTS.promo.c]); }catch(e){ setStatus("Couldn't load the promo lines: " + friendly(e), "bad"); return; }
+  try{ await ensureLoaded([SYN_PARTS.promo.c, {kind:"ed", col:"essential_description"}]); }catch(e){ setStatus("Couldn't load the promo lines: " + friendly(e), "bad"); return; }
   prEd = ed;
   const cur = valueOf(ed, SYN_PARTS.promo.c);
   $("#prtitle").textContent = "Change promo line · " + (ed.title || ed.file_name) + " (" + ed.language + ")";
