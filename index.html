@@ -350,13 +350,16 @@ dialog#srchdlg::backdrop{background:#0005}
 .sitem .k{font-size:11px;color:var(--muted);min-width:64px}
 .sitem .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sitem .s{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
-.svcols{display:flex;flex-wrap:wrap;gap:4px;margin:0 10px 6px 84px}
+.sview{position:relative}
+.sitem .s.cnt{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.svcols{display:none;position:absolute;right:6px;top:calc(100% - 6px);z-index:3;max-width:min(560px,calc(100% - 12px));flex-wrap:wrap;gap:4px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px #0003}
+.sview:has(.s.cnt:hover) .svcols,.svcols:hover{display:flex}
 .svcols button{font-size:11px;padding:1px 7px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
 .svcols button:hover{color:var(--ink);border-color:var(--accent)}
 .sempty{color:var(--muted);padding:14px 10px}
 #srchfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
 #srchfoot .grow{flex:1} #srchfoot .hint{flex:1 1 100%;font-size:12px;color:var(--muted)} #srchfoot label.chk{display:flex;gap:6px;align-items:center;font-size:13px} #srchfoot label.chk[hidden]{display:none}
-@media (max-width:600px){ .sitem .k{display:none} .svcols{margin-left:10px} .sitem .s{display:none} }
+@media (max-width:600px){ .sitem .k{display:none} .sitem .s:not(.cnt){display:none} }
 #ncdlg label{display:block;margin:10px 0 0;font-size:13px}
 #ncdlg input[type=text],#ncdlg select,#ncdlg textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px}
 #ncdlg textarea{min-height:70px}
@@ -5244,11 +5247,10 @@ function renderSearch(){
   let html = "", grp = "";
   srchItems.forEach((it, i)=>{
     if (it.grp !== grp){ grp = it.grp; html += `<div class="sgrp">${esc(grp)}</div>`; }
-    html += `<div class="sitem${i===srchActive && !it.noop ? " on" : ""}" data-i="${i}" role="option"><span class="k">${esc(it.k||"")}</span><span class="t">${esc(it.t)}</span>${it.s ? `<span class="s">${esc(it.s)}</span>` : ""}</div>`;
-    if (it.cols && COLS.length){   // a view's columns, as suggestions
-      const cs = it.cols.filter(id=>!KEY_COLS.has(id) && COLMAP[id] && !srchChips.some(ch=>ch.t==="col" && ch.id===id));
-      if (cs.length) html += `<div class="svcols">` + cs.map(id=>`<button type="button" data-col="${esc(id)}" title="Add this column">+ ${esc(COLMAP[id].label)}</button>`).join("") + `</div>`;
-    }
+    // a view's columns, as suggestions: shown only while the mouse is on its number of columns (or on the list itself)
+    const cs = it.cols && COLS.length ? it.cols.filter(id=>!KEY_COLS.has(id) && COLMAP[id] && !srchChips.some(ch=>ch.t==="col" && ch.id===id)) : [];
+    const row = `<div class="sitem${i===srchActive && !it.noop ? " on" : ""}" data-i="${i}" role="option"><span class="k">${esc(it.k||"")}</span><span class="t">${esc(it.t)}</span>${it.s ? `<span class="s${cs.length ? " cnt" : ""}">${esc(it.s)}</span>` : ""}</div>`;
+    html += cs.length ? `<div class="sview">${row}<div class="svcols">` + cs.map(id=>`<button type="button" data-col="${esc(id)}" title="Add this column">+ ${esc(COLMAP[id].label)}</button>`).join("") + `</div></div>` : row;
   });
   if (!text && !srchItems.length) html = `<div class="sempty">Type a title, file name, series, view, column or a value such as “Spice 3”.</div>`;
   else if (!text) html += `<div class="sempty">Or type a title, file name, series, column or a value such as “Spice 3”. Enter on an empty box opens the grid.</div>`;
