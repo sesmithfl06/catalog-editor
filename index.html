@@ -269,6 +269,8 @@ dialog#wfdlg::backdrop{background:#000}
 .wfstep .body{flex:1;min-width:0}
 .wfstep .wfwhole{flex:none;width:18px;height:18px;margin:2px 0 0;cursor:pointer}
 .wfstep .app{font-weight:600}
+.wfstep .wfhead,.wfstep .wfhead *{color:var(--muted)}
+.wftodo summary{color:var(--muted)}
 .wfstep.na{opacity:.55}
 .wffields{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px}
 .wffields input{width:100%;min-width:0}
@@ -4881,7 +4883,7 @@ function wfRender(){
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
     return head + `<div class="${cls}" data-i="${i}">${st && (st.done || st.late) ? `<span class="n">${st.done ? "✓" : "!"}</span>` : ""}${wholeBox}<div class="body">
-      <div>${s.text ? (aiStep ? `<b>${wfRich(wfImper(ttl))}</b>` : `<span class="app">${esc(s.app)}:</span> <b>${wfRich(ttl)}</b>`) : ""}</div>
+      <div class="wfhead">${s.text ? (aiStep ? `<b>${wfRich(wfImper(ttl))}</b>` : `<span class="app">${esc(s.app)}:</span> <b>${wfRich(ttl)}</b>`) : ""}</div>
       ${more && !aiStep ? `<div>${wfRich(more)}</div>` : ""}
       ${dues[i] && !(st && st.done) ? `<div class="stnote">${lateAt(i) ? "<b>Late:</b> was due " : "Due "}${esc(rlDay(dues[i]))}</div>` : ""}
       ${st && st.note ? `<div class="stnote">${esc(st.note)}</div>` : ""}
