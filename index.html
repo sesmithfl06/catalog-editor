@@ -279,6 +279,9 @@ dialog#wfdlg::backdrop{background:radial-gradient(60% 50% at 18% 22%,#2a2d3677,t
 #wfnav2{margin-left:0}
 .wfloading{font-size:30px;letter-spacing:.08em;color:var(--muted);padding:70px 0;text-align:center}
 .wfstep .wfduenote{position:absolute;left:24px;bottom:18px;margin:0;font-size:14px;letter-spacing:.05em}
+.wfstep .wfmins{position:absolute;right:24px;bottom:18px;font-size:14px;color:var(--muted)}
+.wftodo .wfmins{font-size:12px;color:var(--muted);margin-left:4px}
+#wftime{color:var(--muted);margin:4px 0}
 .wfstep{position:relative;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;border:1px solid var(--line);border-radius:12px;padding:36px 40px;margin:12px 0;font-size:18px;border-radius:18px;background:rgba(255,255,255,.035)}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0;width:100%}
@@ -537,6 +540,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
     </div>
     <div class="row" id="wfassumerow"><label class="chk"><input type="checkbox" id="wfassume" title="When the book has live store links (or a live Payhip link), the steps before them show as done"> When there is a live link, assume that all steps before distribution are done.</label></div>
   </div>
+  <div id="wftime"></div>
   <div id="wflist"></div>
   <div class="row"><span id="wfnav2"></span><span class="hint" id="wfmsg"></span></div>
   <div id="wfnav"></div>
@@ -4895,6 +4899,19 @@ function wfKey(s){
   if (s.id) return s.id + (wfKind === "xx" && WF_XX_IDS.has(s.id) ? "_xx" : "");
   return (s.app + " " + s.text).toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 40);
 }
+// About how many minutes each step takes (release_step_minutes, the same for every book; see release-step-minutes.sql). null until read.
+let wfMins = null;
+function wfLoadMins(){ return api("GET", "release_step_minutes?select=step_key,minutes,note").then(r=>{ wfMins = new Map((r || []).map(x=>[x.step_key, x])); if ($("#wfdlg").open) wfRender(); }).catch(()=>{}); }
+const wfMinOf = s => { const r = wfMins && wfMins.get(wfKey(s)); return r && r.minutes > 0 ? r : null; };
+const wfFmtMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
+// "35", "35 min", "1 h 30", "1:30", "1.5 h", "90m" → minutes; "" → 0 (clear); anything else → null.
+function wfParseMin(t){
+  t = String(t || "").trim().toLowerCase(); if (!t) return 0;
+  let m = /^(\d+):(\d{1,2})$/.exec(t); if (m) return +m[1] * 60 + +m[2];
+  m = /^(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\s*(?:(\d+)\s*(?:m|min|mins|minutes?)?)?$/.exec(t); if (m) return Math.round(+m[1] * 60 + +(m[2] || 0));
+  m = /^(\d+)\s*(?:m|min|mins|minutes?)?$/.exec(t); if (m) return +m[1];
+  return null;
+}
 const wfAssumeOn = () => { try{ return localStorage.getItem("wfassume") !== "0"; }catch(e){ return true; } };
 // Live links mean the steps before them were done: store links live → everything up to Distribution; a live Payhip eBook link → up to Payhip live.
 function wfAssumed(s, v){
@@ -5052,11 +5069,17 @@ function wfRender(){
   const doneN = sts.filter(st=>st && st.done).length;
   const counted = sts.filter(Boolean).length;
   const other = v && ed.language === "English" && (db ? !v.sub : !!v.sub) ? (db ? " · This book has no Subsc Pub date, so it isn't a Dragon Box book" : " · This book has a Subsc Pub date: it is a Dragon Box book") : "";
-  if (ed && !v){ $("#wfnav").innerHTML = ""; $("#wfnav2").innerHTML = ""; $("#wflist").innerHTML = `<div class="wfloading">Loading this book…</div>`; $("#wfmsg").textContent = ""; return; }
+  if (ed && !v){ $("#wftime").textContent = ""; $("#wfnav").innerHTML = ""; $("#wfnav2").innerHTML = ""; $("#wflist").innerHTML = `<div class="wfloading">Loading this book…</div>`; $("#wfmsg").textContent = ""; return; }
   const note = v ? (v.rel && !v.rel.size ? "Not in progress, so Release has no checklist for it." : "") + other.replace(/^ · /, " ") : "";
   const shown = wfCur.map((s,i)=>!(s.opt && v && !sts[i]) ? i : -1).filter(i=>i >= 0);
   wfCurIndex = wfAll ? -1 : wfPos != null && shown.includes(wfPos) ? wfPos : next >= 0 ? next : shown[shown.length - 1] ?? 0;
   const todo = shown.filter(i=>!(sts[i] && sts[i].done));
+  // Time left: the unfinished steps that have a time; the rest are counted as having no time yet.
+  const timed = todo.filter(i=>wfMinOf(wfCur[i])), noTime = todo.length - timed.length, pl = n => n === 1 ? "" : "s";
+  const total = timed.reduce((a, i)=>a + wfMinOf(wfCur[i]).minutes, 0);
+  $("#wftime").textContent = !wfMins || !todo.length ? "" : (timed.length ? `About ${wfFmtMin(total)} left (${timed.length} step${pl(timed.length)})` : "") +
+    (noTime ? (timed.length ? " · " : "") + `${noTime} step${noTime === 1 ? " has" : "s have"} no time yet` : "");
+  const minSpan = (i, cls) => { const r = !(sts[i] && sts[i].done) && wfMinOf(wfCur[i]); return r ? `<span class="${cls}"${r.note ? ` title="${esc(r.note)}"` : ""}>${esc(wfFmtMin(r.minutes))}</span>` : ""; };
   const atLast = shown.indexOf(wfCurIndex) === shown.length - 1;
   // Numbers count only the steps shown; due dates and late come from wfDues.
   const num = new Map(shown.map((i, k)=>[i, k + 1]));
@@ -5069,7 +5092,7 @@ function wfRender(){
       const g = s.group && s.group !== lgrp ? `<li style="list-style:none;margin-left:-1.2em;margin-top:4px;opacity:.75"><i>${esc(s.group)}</i></li>` : "";
       lgrp = s.group || "";
       const box = !d && ed && v ? (b=>`<input type="checkbox" class="wftodobox" ${b.attr}="${esc(b.key)}" ${b.disabled ? "disabled" : ""} aria-label="Done" title="Tick when done"> `)(wfBox(s, st, v)) : d ? "✓ " : "";
-      return g + `<li value="${num.get(i)}"${d ? ' style="opacity:.6"' : ""}>${box}<a data-go="${i}">${i === wfCurIndex ? "<b>" : ""}${esc(wfShort(s))}${i === wfCurIndex ? "</b>" : ""}</a>${lateAt(i) ? " <b>(late)</b>" : ""}</li>`; }).join("")}</ol></details>`;
+      return g + `<li value="${num.get(i)}"${d ? ' style="opacity:.6"' : ""}>${box}<a data-go="${i}">${i === wfCurIndex ? "<b>" : ""}${esc(wfShort(s))}${i === wfCurIndex ? "</b>" : ""}</a>${lateAt(i) ? " <b>(late)</b>" : ""}${minSpan(i, "wfmins")}</li>`; }).join("")}</ol></details>`;
   const curDone = !!(sts[wfCurIndex] && sts[wfCurIndex].done);
   $("#wfnav2").innerHTML = `<button type="button" data-nav="1" ${atLast ? "disabled" : ""} title="${curDone ? "Go to the next step" : "Leave this step unchecked and go to the next one"}">${curDone ? "Next" : "Skip"} →</button>`;
   $("#wfmsg").textContent = note;
@@ -5100,6 +5123,7 @@ function wfRender(){
     return head + `<div class="${cls}" data-i="${i}">${st && (st.done || st.late) ? `<span class="n">${st.done ? "✓" : "!"}</span>` : ""}${wholeBox}<div class="body">
       ${aiStep ? pblocks + (s.text ? `<div class="wfdesc">${wfRich("to " + wfImper(ttl).replace(/^[A-Z]/, c=>c.toLowerCase()))}</div>` : "") : `<div class="wfhead">${s.text ? `<b>${wfRich((/^[a-z]/.test(ttl) ? wfImper(ttl) : ttl).replace(/[.:]\s*$/, "") + (s.app ? " in " + s.app : "") + ".")}</b>` : ""}</div>`}
       ${more && !aiStep ? `<div class="wfmore">${wfRich(more)}</div>` : ""}
+      ${minSpan(i, "wfmins")}
       ${dues[i] && !(st && st.done) ? `<div class="stnote wfduenote">${lateAt(i) ? "<b>Late:</b> was due " : "Due "}${esc(rlDay(dues[i]))}</div>` : ""}
       ${st && st.note ? `<div class="stnote">${esc(st.note)}</div>` : ""}
       ${st && st.blanks ? `<div class="stnote">${esc(st.blanks.head)}<ul class="wfblanks">${st.blanks.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${st.blanks.tip ? esc(st.blanks.tip) : ""}</div>` : ""}
@@ -5160,6 +5184,7 @@ function wfOpen(kind, file){
   wfStepsIsOpen = false;
   api("GET", "editions?select=subscription_publication&subscription_publication=not.is.null&order=subscription_publication.desc&limit=1")
     .then(r=>{ wfLastSub = String(((r || [])[0] || {}).subscription_publication || ""); if ($("#wfdlg").open) wfRender(); }).catch(()=>{});
+  wfLoadMins();
   wfBookChanged(true);
   if (!$("#wfdlg").open) $("#wfdlg").showModal();
 }
@@ -5221,6 +5246,35 @@ $("#wfsearch").oninput = ()=>{
 $("#wfsearch").onkeydown = ev=>{ if (ev.key === "Enter"){ ev.preventDefault(); const e = wfSearchHits()[0]; if (e) wfPick(e); } };
 $("#wfsearchlist").onclick = ev=>{ const b = ev.target.closest(".wfhit"); if (!b) return; const e = data.editions.find(x=>x.file_name === b.dataset.f); if (e) wfPick(e); };
 $("#wfx").onclick = ()=>$("#wfdlg").close();
+// Right-click a step (the step itself or its line in Still to do) → Set time for this step… (saved for that step in every book).
+$("#wfdlg").addEventListener("contextmenu", e=>{
+  if (e.target.closest("input, textarea, select, a[href]")) return;   // keep the normal menu for pasting and links
+  const el = e.target.closest("#wflist .wfstep[data-i], #wfnav li"); if (!el) return;
+  const go = el.dataset.i != null ? el.dataset.i : (el.querySelector("a[data-go]") || {dataset:{}}).dataset.go;
+  const s = go == null ? null : wfCur[+go]; if (!s) return;
+  e.preventDefault(); closeCtx();
+  const m = document.createElement("div"); m.className = "ctx";
+  m.innerHTML = `<button type="button" data-a="time">Set time for this step…</button>`;
+  m.style.left = Math.min(e.clientX, innerWidth-220)+"px"; m.style.top = Math.min(e.clientY, innerHeight-50)+"px";
+  m.addEventListener("click", ev=>{ if (!ev.target.closest("button[data-a]")) return; ev.stopPropagation(); closeCtx(); wfSetMins(s); });
+  $("#wfdlg").appendChild(m); ctxMenu = m;
+});
+async function wfSetMins(s){
+  const key = wfKey(s), cur = wfMins && wfMins.get(key), msg = t=>{ $("#wfmsg").textContent = t; };
+  const t = prompt(`Minutes for “${wfShort(s)}” (every book):`, cur ? String(cur.minutes) : ""); if (t == null) return;
+  const n = wfParseMin(t);
+  if (n == null){ msg("Not saved: type the minutes, like 35 or 1 h 30."); return; }
+  if (!n && !cur) return;
+  try{
+    if (n){ const rows = await api("POST", "release_step_minutes?on_conflict=step_key", {step_key:key, minutes:n}, {Prefer:"resolution=merge-duplicates,return=representation"});
+      if (!rows || !rows.length) throw new Error("Only owners and editors can set step times.");
+      (wfMins = wfMins || new Map()).set(key, rows[0]); }
+    else { const gone = await api("DELETE", `release_step_minutes?step_key=eq.${encodeURIComponent(key)}`, null, PATCH);
+      if (!gone || !gone.length) throw new Error("Only owners and editors can clear step times.");
+      wfMins.delete(key); }
+    wfRender(); msg(n ? `Time saved: ${wfFmtMin(n)} for this step in every book.` : "Time cleared for this step in every book.");
+  }catch(err){ msg("Not saved: " + friendly(err)); }
+}
 $("#wfbook").onchange = async ()=>{
   const v = $("#wfbook").value, msg = t=>{ $("#wfmsg").textContent = t; };
   $("#wfsearchrow").hidden = v !== "@search"; if (v !== "@search") $("#wfsearchlist").hidden = true;
