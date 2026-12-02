@@ -3203,6 +3203,20 @@ async function clearSelected(){
   if (failed){ setStatus(`Stopped after ${done} cell${done===1?"":"s"}: the next one couldn't be cleared (${$("#status").textContent.replace(/^Not saved: /,"")}). ${failed} not cleared. Undo puts back the ${done} that were cleared.`, "bad"); return; }
   setStatus(`Cleared ${done} cell${done===1?"":"s"}. Undo (⌘Z) puts them back.`, "ok");
 }
+async function setYesNo(tds, v){
+  const word = v ? "Yes" : "No";
+  undoGrp = Date.now(); let done = 0;
+  try{
+    for (const td of tds){
+      const ed = viewRows[+td.dataset.r], c = viewCols[+td.dataset.c], old = valueOf(ed, c);
+      if (old === v){ done++; continue; }
+      if (!(await saveCell(ed, c, v, old, td, true))) break;
+      const sel = td.querySelector("select.yn"); if (sel){ sel.value = String(v); sel.classList.remove("blank"); }
+      done++;
+    }
+  } finally { undoGrp = null; }
+  if (done === tds.length) setStatus(tds.length===1 ? `Set to ${word}.` : `Set ${done} cells to ${word}. Undo (⌘Z) puts them back.`, "ok");
+}
 document.addEventListener("keydown", e=>{
   if (editing || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || !msel.size) return;
   if (document.querySelector("dialog[open]") || ctxMenu) return;
@@ -3211,6 +3225,10 @@ document.addEventListener("keydown", e=>{
   if (a && (/INPUT|TEXTAREA|SELECT|BUTTON/.test(a.tagName) || a.isContentEditable)) return;   // e.g. a Yes/No dropdown in a cell keeps its own keys
   if (e.key==="Delete" || e.key==="Backspace"){ e.preventDefault(); clearSelected(); return; }
   if (e.key.length !== 1 || headingOnlySel()) return;   // only a typed character (letters, digits, punctuation, space), and not on whole columns picked by their headings
+  if (/^[yn]$/i.test(e.key)){   // Y or N on selected Yes/No cells sets them straight away (one Undo puts them all back)
+    const yn = [...msel].map(cellByKey).filter(td=>td && td.classList.contains("edit") && typeOf(viewCols[+td.dataset.c])==="bool");
+    if (yn.length){ e.preventDefault(); setYesNo(yn, e.key.toLowerCase()==="y"); return; }
+  }
   const f = a && a.closest && a.closest("td[data-r]");
   const td = f && msel.has(keyOf(f)) ? f : cellByKey(manchor); if (!td) return;
   e.preventDefault();
