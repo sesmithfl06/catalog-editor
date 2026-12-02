@@ -672,7 +672,7 @@ dialog#srchdlg::backdrop{background:#0005}
     <ul>
       <li><b>Select one cell:</b> click it. It gets a double outline and becomes the <i>starting cell</i>: its value is the one that gets copied to the others.</li>
       <li><b>Select a block:</b> click the starting cell, then <kbd>Shift</kbd>+click the opposite corner. Everything between is selected.</li>
-      <li><b>Select a whole column:</b> <kbd>⌘</kbd>+click (Mac) / <kbd>Ctrl</kbd>+click its heading (a plain click never selects a column; while Sort or Filter is on, a plain click still sorts or filters).<b>Several columns:</b> <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+click more headings to add or remove them, or <kbd>Shift</kbd>+click a heading to select every column between. <b>Move them:</b> drag any selected heading and all selected columns move together, keeping their order. The top cell of the first column you clicked is the starting cell (the value that gets copied). The selection only covers books and columns currently shown, so use a filter first to limit the books.</li>
+      <li><b>Select a whole column:</b> <kbd>⌘</kbd>+click (Mac) / <kbd>Ctrl</kbd>+click its heading (a plain click never selects a column; while Sort or Filter is on, a plain click still sorts or filters).<b>Several columns:</b> <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+click more headings to add or remove them, or <kbd>Shift</kbd>+click a heading to select every column between. <b>Move them:</b> drag any selected heading and all selected columns move together, keeping their order. <b>Copy the headings:</b> with columns selected, press <b>⧉ Copy headings</b> in the bar that appears (headings are pasted side by side, left to right). The top cell of the first column you clicked is the starting cell (the value that gets copied). The selection only covers books and columns currently shown, so use a filter first to limit the books.</li>
       <li><b>Select scattered cells:</b> <kbd>⌘</kbd>+click (Mac) or <kbd>Ctrl</kbd>+click adds a cell or removes it if it is already selected. <kbd>⌘</kbd>+clicking the starting cell clears the selection.</li>
       <li><b>Clear the selection:</b> <kbd>Esc</kbd>, the Clear button in the bar at the bottom, or a plain click on any cell.</li>
       <li><b>Right-click a cell that isn't selected</b> and it is selected first, then the menu opens.</li>
@@ -2942,7 +2942,7 @@ cpyBtn.addEventListener("click", e=>{
    clicking it puts that value into every other selected, editable cell. Undo reverses the whole fill at once. */
 const msel = new Set(); let manchor = null, undoGrp = null;
 const fillBar = document.createElement("div"); fillBar.id = "fillbar"; fillBar.className = "hidden";
-fillBar.innerHTML = `<button type="button" class="primary" data-a="copy" aria-label="Copy the selected cells">⧉ Copy</button><span class="fl"></span><button type="button" data-a="clear">Clear</button>`;
+fillBar.innerHTML = `<button type="button" class="primary" data-a="copy" aria-label="Copy the selected cells">⧉ Copy</button><button type="button" data-a="copyhead" class="hidden" aria-label="Copy the headings of the selected columns">⧉ Copy headings</button><span class="fl"></span><button type="button" data-a="clear">Clear</button>`;
 document.body.appendChild(fillBar);
 const keyOf = td => td.dataset.r + "," + td.dataset.c;
 const cellByKey = k => { const [r,c] = k.split(",").map(Number); return cellAt(r,c); };
@@ -2957,7 +2957,14 @@ function paintSel(){
   const a = manchor && cellByKey(manchor); if (a) a.classList.add("msel","anchor");
   if (msel.size < 2 || !a){ fillBar.classList.add("hidden"); return; }
   fillBar.querySelector(".fl").textContent = `${msel.size} cells selected. ⌘/Ctrl+C copies, ⌘/Ctrl+V pastes.`;
+  fillBar.querySelector('[data-a="copyhead"]').classList.toggle("hidden", !selectedHeadCols().length);
   fillBar.classList.remove("hidden");
+}
+/* Columns whose every shown cell is selected (picked with ⌘/Ctrl+click or Shift+click on their headings), left to right. */
+function selectedHeadCols(){
+  const nR = viewRows.length, out = []; if (!nR || !msel.size) return out;
+  for (let c=0; c<viewCols.length; c++){ let all = true; for (let r=0; r<nR; r++) if (!msel.has(r+","+c)){ all = false; break; } if (all) out.push(c); }
+  return out;
 }
 function selectBlock(a, b){
   const r1 = Math.min(+a.dataset.r, +b.dataset.r), r2 = Math.max(+a.dataset.r, +b.dataset.r);
@@ -3013,6 +3020,11 @@ fillBar.addEventListener("mousedown", e=>e.preventDefault());
 fillBar.addEventListener("click", async e=>{
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.a === "clear"){ clearSel(); return; }
+  if (b.dataset.a === "copyhead"){
+    const cs = selectedHeadCols(); if (!cs.length) return;
+    copyText(cs.map(c=>viewCols[c].label).join("\t")).then(()=>setStatus(`Copied ${cs.length} heading${cs.length>1?"s":""}.`,"ok"), ()=>setStatus("Not copied: the browser blocked it","bad"));
+    return;
+  }
   if (b.dataset.a === "copy"){
     const n = msel.size;
     copyText(selectionText()).then(()=>setStatus(`Copied ${n} cell${n>1?"s":""}.`,"ok"), ()=>setStatus("Not copied: the browser blocked it","bad"));
