@@ -48,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-12-02b",
+    cacheVersion: "b2026-12-02c",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -4627,7 +4627,18 @@ function () {
       window.seRunPageEnhancements?.();
       filter.refresh();
     }
-    if (complete && brought.length) window.se.cacheSet(cacheName, brought);
+    /* One folded collection is kept at a time (a big one is ~1 MB), so the
+       browser's store keeps room for the snapshot and the format panels. */
+    if (complete && brought.length) {
+      try {
+        Object.keys(window.localStorage)
+          .filter((key) => key.includes("-se-collection-merged:") && key !== window.se.cacheKey(cacheName))
+          .forEach((key) => window.localStorage.removeItem(key));
+      } catch {
+        /* Nothing held, nothing to clear. */
+      }
+      window.se.cacheSet(cacheName, brought);
+    }
   };
 
   /* The home page's Recent Releases preview: three or four new titles under a
