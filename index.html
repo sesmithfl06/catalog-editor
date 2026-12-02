@@ -714,7 +714,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
       <li>Right-click a cell in a Formats column with no format yet → “Add … for this book”; right-click a story bible cell with none → “Add a story bible for this book”.</li>
       <li>Right-click a column heading (or its name in the column list) → <b>Rename column…</b>. Choose <b>Nickname</b> to show a shorter name (right-click → <b>Show full name</b> shows the original), or <b>Change the name permanently</b>. <b>Back to the original name</b> undoes either. Everyone sees the new name, on any device. Many columns start with a built-in short nickname (BN Bk#, Pb $, U-link, Store #…); rename them the same way.</li>
       <li>Right-click a cell that holds a web address (store links, Website book post, affiliate links…) → <b>Open link in new tab</b>.</li>
-      <li>Right-click a Reviews, Marketing copy or story-list cell (such as Main characters) → <b>Open this book's Notion page at …</b>: Reviews, Social Media Posts &amp; Tweets, or Story details in the 📚 box. A page not synced since 2 Dec 2026 opens at the top until its next sync (every page syncs again each night).</li>
+      <li>Right-click a Reviews, Marketing copy or story-list cell (such as Main characters) → <b>Open this book's Notion page at …</b>: Reviews, Social Media Posts &amp; Tweets, or Story details in the 📚 box. A page not synced since 2 Dec 2026 opens at the top until its next sync.</li>
     </ul>
   </details>
 
@@ -795,7 +795,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
   <details><summary>…send books to Notion, and what exactly happens?</summary>
     <h3>Sending</h3>
     <ul>
-      <li><b>Reminder: you don't need to send books to Notion.</b> A new book (every language) is queued by itself as soon as it is added to Supabase with a title, and its Notion page is made. After that, any edit to what its Notion box shows queues it automatically, and every night all synced pages are queued again. You only need “Send shown to Notion” to refresh a page right now.</li>
+      <li><b>Reminder: you don't need to send books to Notion.</b> A new book (every language) is queued by itself as soon as it is added to Supabase with a title, and its Notion page is made. After that, any edit to what its Notion page shows queues it automatically, and every night the pages someone edited in Notion are queued. You only need “Send shown to Notion” to refresh a page right now.</li>
       <li><b>Send shown to Notion</b> sends the books shown in the grid after your filters (one click), with <i>all</i> the Notion columns for each, not only the columns you can see.</li>
       <li>Each book is added to the queue unless it is already Waiting or Working. Then the sync starts. If it can't start right away, the every-minute schedule starts it.</li>
       <li>The top bar shows “N waiting for Notion · N failed”. Click the red “failed” to see the reason for each book and press “Try these again”, or “Dismiss” to clear a line without sending the book. You can close the page; the sync carries on.</li>
@@ -822,8 +822,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
     <ul>
       <li>Changing anything the Notion box shows queues that book, and every other book it also appears on (other editions of the story, books that recommend a retitled book, other books with the same character, and so on). Only books whose Notion page has been synced at least once are queued this way; a book already Waiting isn't queued twice.</li>
       <li>A new book with no Notion page is queued as soon as it is added with a title (or its title or file name changes), so its page is made without pressing anything.</li>
-      <li>Reviews and marketing copy are not watched; the nightly refresh carries them over.</li>
-      <li>Every night at 06:23 UTC (2:23 am New York in summer, 1:23 am in winter) every page the catalog created, and every page synced at least once, is queued again. This catches recommendation changes caused by other books. Every book that still has no Notion page (for example, its first send failed) is queued too.</li>
+      <li>Every night at 06:23 UTC (2:23 am New York in summer, 1:23 am in winter): books whose Notion page was edited since its last sync (so edits made in Notion come back here), books whose reviews or marketing copy changed here, and every book that still has no Notion page. Pages nobody changed are not sent again.</li>
     </ul>
   </details>
 
@@ -841,7 +840,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
       <button id="redo" title="⌘+Shift+Z, or Ctrl+Y" disabled>Redo</button>
       <button id="export" title="Download a CSV file (opens in Excel): what you see now, or everything">Export</button>
       <button id="notionShown">Send shown to Notion</button>
-      <span class="helptip" tabindex="0" role="button" aria-expanded="false" aria-label="Help: Send shown to Notion" data-tip="Sends all prearranged columns to Notion for each visible row. Reminder: new books go to Notion by themselves, and a synced book keeps syncing whenever you edit it (and every night), so you only need this to refresh a page right now.">?</span>
+      <span class="helptip" tabindex="0" role="button" aria-expanded="false" aria-label="Help: Send shown to Notion" data-tip="Sends all prearranged columns to Notion for each visible row. Reminder: new books go to Notion by themselves, and a synced book keeps syncing whenever you edit it (and each night after someone edits its Notion page), so you only need this to refresh a page right now.">?</span>
     </span>
     <span class="grow"></span>
     <span class="who" id="nqueue"></span>
@@ -1816,7 +1815,7 @@ async function setNotion(id, on){
     if (on && c.kind !== "info")   // worked-out columns (long synopsis, series + book number) have no table column to watch
       await api("POST", "notion_watch?on_conflict=table_name,column_name", {table_name:t, column_name:col, note:"Added from the Catalog Editor"}, {Prefer:"resolution=ignore-duplicates,return=minimal"}).catch(()=>{});
     showNotion(ntCol);
-    $("#ntmsg").textContent = (id===ntCol ? "" : c.label + ": ") + (on ? "Now sent to Notion. Each book's “📚 From Supabase” box shows it after the book's next sync (the nightly refresh does every synced page)." : "No longer sent to Notion. Each book's “📚 From Supabase” box drops it at the book's next sync (the nightly refresh does every synced page).");
+    $("#ntmsg").textContent = (id===ntCol ? "" : c.label + ": ") + (on ? "Now sent to Notion. Each book's “📚 From Supabase” box shows it at the book's next sync. To update every page now, show all books and press Send shown to Notion." : "No longer sent to Notion. Each book's “📚 From Supabase” box drops it at the book's next sync. To update every page now, show all books and press Send shown to Notion.");
     setStatus(`${c.label}: ${on ? "now sent to Notion" : "no longer sent to Notion"}`, "ok");
   }catch(e){
     $("#nttoggle").disabled = false;
@@ -2004,7 +2003,7 @@ async function openNotionPage(ed, sec){
     if (!url) throw new Error("This book has no Notion page yet. It is made automatically within a few minutes of the book being added; if it still isn't there, use Send shown to Notion.");
     const head = (rows[0].heading_ids || {})[sec];
     if (head) url = url.replace(/#.*$/, "") + "#" + String(head).replace(/-/g, "");
-    else setStatus(`Notion page opened at the top: scroll to ${NOTION_HEADS[sec]}. It opens there after the book's next sync (every page syncs each night).`, "ok");
+    else setStatus(`Notion page opened at the top: scroll to ${NOTION_HEADS[sec]}. It opens there after the book's next sync.`, "ok");
     if (w){ w.opener = null; w.location.href = url; } else window.open(url, "_blank");
   }catch(err){ if (w) w.close(); setStatus("Notion page: " + friendly(err), "bad"); }
 }
