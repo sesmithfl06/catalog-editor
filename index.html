@@ -714,7 +714,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
       <li>Right-click a cell in a Formats column with no format yet → “Add … for this book”; right-click a story bible cell with none → “Add a story bible for this book”.</li>
       <li>Right-click a column heading (or its name in the column list) → <b>Rename column…</b>. Choose <b>Nickname</b> to show a shorter name (right-click → <b>Show full name</b> shows the original), or <b>Change the name permanently</b>. <b>Back to the original name</b> undoes either. Everyone sees the new name, on any device. Many columns start with a built-in short nickname (BN Bk#, Pb $, U-link, Store #…); rename them the same way.</li>
       <li>Right-click a cell that holds a web address (store links, Website book post, affiliate links…) → <b>Open link in new tab</b>.</li>
-      <li>Right-click a cell in a column you edit in Notion (Reviews, Marketing copy, and the story lists such as Main characters) → <b>Open this book's Notion page</b>. It opens at the heading of that column's section (“🔄 Shared with Supabase” or Story details). A page not synced since this was added opens at the top until its next sync.</li>
+      <li>Right-click a Reviews, Marketing copy or story-list cell (such as Main characters) → <b>Open this book's Notion page at …</b>: Reviews, Social Media Posts &amp; Tweets, or Story details in the 📚 box. A page not synced since 2 Dec 2026 opens at the top until its next sync (every page syncs again each night).</li>
     </ul>
   </details>
 
@@ -805,15 +805,16 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
       <li>One book at a time, about 10 seconds each (it pauses 0.34 seconds between Notion requests because Notion allows about 3 a second). A run works up to about 100 seconds, then the next run carries on; only one run works at a time.</li>
       <li>Every minute a schedule starts a run if anything is Waiting. A request Notion turns down as too busy (or a temporary error) is retried up to 5 times.</li>
       <li>Only owners and editors can start it from the editor; the schedule uses a secret kept in Supabase Vault. The Notion token is in Vault too (name <code>notion_token</code>).</li>
-      <li>A queue line goes Waiting → Working → Done (or Failed, with the reason). Done lines are deleted after 30 days.</li>
+      <li>A queue line goes Waiting → Working → Done (or Failed, with the reason and how to fix it). A long page that runs out of time goes back to Waiting and carries on by itself. Done lines are deleted after 30 days.</li>
     </ul>
     <h3>What a book's Notion page looks like</h3>
     <ul>
-      <li><b>📚 From Supabase</b> (a box at the top): every field marked as going to Notion (right-click any column → “Does this go to Notion?” lists them, and its <b>Send to Notion</b> / <b>Stop sending to Notion</b> button changes it). Blank fields (empty, n/a, n/d) are left out, and Translator and Proofreader show only for translations. A translation shows its English beside a field when the two differ. The box is rebuilt at every sync: edit these in the Catalog Editor. If someone changes a “Label: value” line inside the box in Notion, that field moves to the Shared section (“Other shared details”), its new value is saved here, and from then on it syncs both ways for that book. Any other line changed inside the box is kept in the Shared section under “Changed in Notion”.</li>
-      <li><b>🔄 Shared with Supabase</b>: Loglines, Teasers and Excerpts (one Teasers section: the teasers first, then the excerpts), Awards, Links (series page, SES Store = Payhip links, BookFunnel, store links, cover image and alt text, website book post and the other marketing links), Store IDs (Amazon ASINs and Apple ID), Reviews and every kind of marketing copy. It syncs <b>both ways</b>: a change made in Notion is saved here, a change made here shows there; additions from both sides are kept; when both sides changed the same link, Notion's wins. A new “Label: link” line adds a new marketing link; a new heading adds a new kind of marketing copy. Saves from Notion are logged in the change log as “Notion sync”, so they can be undone.</li>
-      <li><b>📝 Notion only</b>: never copied here. A duplicate always ends up once, in the Shared section: a field from the box typed or pasted into Notion only moves to the Shared section (“Other shared details”, two-way from then on), and anything that repeats the Shared section is removed from Notion only. Old-system sections (Loglines, Teasers, Awards, buy links, Website, BookFunnel, Book Cover, Reviews, “Archived Notion …”) are merged into the Shared section.</li>
-      <li><b>Clearing out the old system</b> happens only once per page, at its first sync with this layout: lines with nothing after the “:”, empty list items, leftover dividers and the old template lines (“Title:”, “Release Date:”, “Keywords:”, “Digital Price:” …) are removed. After that, an empty line or a “Label:” someone types in Notion only is left alone.</li>
-      <li><b>Long Synopsis</b> goes to Notion. It is put together in Supabase from Award line + Series intro + Essential synopsis + Promo line, and the sync sends the finished text (under its own heading in the box). Notion doesn't put it back together: change its parts here. If its text is changed in the box or pasted into Notion only, Long Synopsis moves to the Shared section (still showing the text Supabase builds) and the Notion edit is kept under “Changed in Notion”. Other worked-out columns (Series & book number, Book # with no decimals, Author, Publisher) work the same way.</li>
+      <li><b>The template</b> (top of the page, in Narelle's order): details (Title … Library Price), Awards, Website and buy links, BookFunnel, Book Cover, Book Trailer, Loglines, Blurb, Short Blurb, Social Media Posts &amp; Tweets, Teasers (teasers, then excerpts), Reviews, Subscription Box Email. People can move, add or remove headings and lines; the sync puts back only what is missing.</li>
+      <li><b>Both ways:</b> Awards, Loglines, Teasers, Excerpts, links and Reviews. When both sides changed the same item, Notion's wins. Saves from Notion are in the change log as “Notion sync”, so they can be undone.</li>
+      <li><b>Only from here to Notion:</b> everything else, including Blurb (the Long Synopsis, built from its parts), posts, tweets, ad copy and the 📚 box. Text typed over these in Notion is not saved; a ⚠️ box at the top of the page lists it as “Not saved”. Change it here, then tick it.</li>
+      <li><b>📚 From Supabase</b>, a box under the template: the other columns that go to Notion (Other editions, Tags, Formats, Story details, Book recommendations…). Then ad copy and More links (links the template has no line for).</li>
+      <li><b>📝 Notion only</b> (bottom): never copied here. If something there repeats the template or belongs in it, the ⚠️ box suggests moving or removing it; nothing changes unless it is ticked.</li>
+      <li><b>First sync of a page</b> only goes from here to Notion. Text the page had that Supabase doesn't is kept under <b>Archived</b> at the bottom of the page.</li>
       <li><b>Can't go to Notion</b> (right-click the column → Does this go to Notion? says why): Min Age (send <span class="colref" data-col="st:rating" title="Right-click: Send to Notion">Rating</span>), Promo line (it is inside <span class="colref" data-col="info:long_synopsis" title="Right-click: Send to Notion">Long Synopsis</span>), affiliate links (worked out from the store links, which go), the English text kept on translations (shown beside each translated field automatically), Edition differences, Books2Read store count, award badge, Bestselling author line, Translation Cache, and the story lists Pet names &amp; invented words, Pronunciations, Scene image prompts and Author's Note.</li>
       <li>An edition with no Notion page gets a new one: English books in SES Books, other languages in SES Books → the language page (French, German…), named “English Title - Language”, placed under the book's series heading after the books with lower numbers (a new series gets its own heading, in alphabetical order). A page with that name that is already there is used instead. A page Notion says it can't find usually needs sharing with the integration: in Notion ••• → Connections.</li>
     </ul>
@@ -821,7 +822,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
     <ul>
       <li>Changing anything the Notion box shows queues that book, and every other book it also appears on (other editions of the story, books that recommend a retitled book, other books with the same character, and so on). Only books whose Notion page has been synced at least once are queued this way; a book already Waiting isn't queued twice.</li>
       <li>A new book with no Notion page is queued as soon as it is added with a title (or its title or file name changes), so its page is made without pressing anything.</li>
-      <li>Reviews and marketing copy are not watched (they are edited in Notion); the nightly refresh carries them over.</li>
+      <li>Reviews and marketing copy are not watched; the nightly refresh carries them over.</li>
       <li>Every night at 06:23 UTC (2:23 am New York in summer, 1:23 am in winter) every page the catalog created, and every page synced at least once, is queued again. This catches recommendation changes caused by other books. Every book that still has no Notion page (for example, its first send failed) is queued too.</li>
     </ul>
   </details>
@@ -1150,7 +1151,7 @@ const HELP = {
   "info.series_and_book_number":"Worked out: the series, the word for 'Book' in the book's language (Book, Tome, Buch, Volume, Libro) and the book number. For a different label on one book, add it in edition_differences (field series_and_book_number).",
   "info.whole_book_number":"Worked out: the book number as a whole number with no decimal, because Barnes & Noble does not accept decimals.",
   "list.reviews":"Reviews of the book. Edit them in Notion.",
-  "list.copy":"Marketing copy for the book (teasers have their own column, Teasers). Edit it in Notion.",
+  "list.copy":"Marketing copy for the book (teasers have their own column, Teasers). Notion shows it but doesn't send changes back.",
 };
 const ML_HELP = {
   "Giphy (Facebook & Twitter)":"Giphy link used for sharing the animated cover on Facebook and Twitter."
@@ -1354,7 +1355,7 @@ function buildCatalog(sample){
   const LISTS = [
     ["main_characters","Main characters"],["all_characters","All characters (with role)"],["char_facts","Character facts"],["char_settings","Character settings"],["char_rels","Character relationships"],["species","Species & creatures"],
     ["technology","Technology"],["language","Pet names & invented words"],["rare","Rare details"],["bookclub","Book club questions"],
-    ["reviews","Reviews (edit in Notion)"],["copy","Marketing copy (edit in Notion)"],["pron","Pronunciations"],["scenes","Scene image prompts"],["authors_note","Author's Note"]];
+    ["reviews","Reviews (edit in Notion)"],["copy","Marketing copy"],["pron","Pronunciations"],["scenes","Scene image prompts"],["authors_note","Author's Note"]];
   LISTS.forEach(([k,l],i)=>addCol({id:"list:"+k, kind:"list", col:k, table:"story details", label:l, group:"Story", order:9800+i, ro:true}));
   // Teasers & Excerpts: marketing_copy rows of type Teaser, then editions.excerpts (editable here, a "Teaser N" / "Excerpt N" line before each)
   addCol({id:"tsr:Teaser", kind:"tsr", col:"teasers", table:"marketing_copy + editions.excerpts", label:"Teasers & Excerpts", group:"Marketing", order:regOrder("editions","excerpts"), ro:false});
@@ -1706,9 +1707,9 @@ async function setSection(grp, on){
 }
 /* right-click a column (sidebar or grid header): Does this go to Notion? Answers for that column, lists everything that does,
    and has a button to start or stop sending it. The answer comes from field_registry.in_notion, the same list the Notion sync uses.
-   Each book's Notion page has three parts: the "📚 From Supabase" box (fields with a setting), the "🔄 Shared with Supabase"
-   section (two-way: loglines, excerpts, teasers, awards, links, reviews, marketing copy; always sent, no setting) and
-   "📝 Notion only". notionKey gives the field_registry row the sync checks for an editor column; "shared" and "story" have no
+   Each book's Notion page has: the template (always sent, no setting; loglines, excerpts, teasers, awards, links and reviews
+   sync both ways, marketing copy and the rest only go to Notion), the "📚 From Supabase" box under it (fields with a setting)
+   and "📝 Notion only". notionKey gives the field_registry row the sync checks for an editor column; "shared" and "story" have no
    setting; "" means the sync has no place for it (worked-out columns that combine other columns). */
 const NOTION_SHARED_ED = new Set(["loglines","excerpts","award"]);
 const NOTION_STORY_LISTS = new Set(["main_characters","all_characters","char_settings","char_rels","species","technology","rare","bookclub"]);
@@ -1729,16 +1730,16 @@ function notionKey(c){
 // the registry row for a key: an edition column counts under editions.* or edition_info.* (the sync reads both)
 // Why a column can't go to Notion, or how a worked-out column reaches it (shown in the Does this go to Notion? dialog)
 function notionWhy(c){
-  if (c.kind==="info" && c.col==="long_synopsis") return " Long Synopsis is put together in Supabase from its parts (Award line + Series intro + Essential synopsis + Promo line). The sync sends the finished text, so the Notion page shows it in full under its own heading in the box. Notion doesn't put it back together: change one of its parts here. If someone edits it in Notion (or pastes it into Notion only), it moves to the Shared section, and the edit is kept under “Changed in Notion”, because it can't be split back into its parts.";
-  if (c.kind==="info") return " It is worked out in Supabase, so the sync sends the finished value. Change it through the columns it comes from; an edit made to it in Notion is kept under “Changed in Notion” in the Shared section.";
+  if (c.kind==="info" && c.col==="long_synopsis") return " Long Synopsis is put together in Supabase from its parts (Award line + Series intro + Essential synopsis + Promo line); the Notion page shows the finished text as Blurb. Change its parts here: an edit made in Notion is not saved (the ⚠️ box at the top of the page lists it).";
+  if (c.kind==="info") return " It is worked out in Supabase, so the sync sends the finished value. Change it through the columns it comes from: an edit made in Notion is not saved (the ⚠️ box at the top of the page lists it).";
   if (c.kind==="promo") return " The promo line is part of " + colRef("info:long_synopsis", "Long Synopsis") + ", which goes to Notion.";
   if (c.kind==="calc" && c.col==="min_age") return " Min Age is worked out from Rating; send " + colRef("st:rating", "Rating") + " instead.";
   if (c.kind==="calc") return " It is read from another Supabase table (bestseller_lines), and the Notion page has no field for this because it is a worked-out/calculated column, edition difference, or image.";
-  if (c.kind==="aff"){ const sl = COLS.find(x=>x.kind==="sl" && x.id.startsWith("sl:"+c.id.slice(4).split("|")[0]+"|")); return " Affiliate links are worked out from the store IDs; the " + (sl ? colRef(sl.id, "store links") : "store links") + " themselves go, in the Shared section."; }
+  if (c.kind==="aff"){ const sl = COLS.find(x=>x.kind==="sl" && x.id.startsWith("sl:"+c.id.slice(4).split("|")[0]+"|")); return " Affiliate links are worked out from the store IDs; the " + (sl ? colRef(sl.id, "store links") : "store links") + " themselves go, in the buy links."; }
   if (estField(c)) return " English text on a translation is shown automatically beside the translated field in the box.";
   if (c.kind==="diff" || c.kind==="diffall") return " The Notion page has no field for this because it is a worked-out/calculated column, edition difference, or image.";
-  if (c.kind==="slc") return " The Books2Read store count is only used here; the " + colRef("sl:Books2Read|eBook|Universal Link", "Books2Read link") + " goes, in the Shared section.";
-  if (c.kind==="ed" && c.col==="award_badge") return " The award badge (an image) has no place on the Notion page; the " + colRef("ed:award", "award text") + " goes, in the Shared section.";
+  if (c.kind==="slc") return " The Books2Read store count is only used here; the " + colRef("sl:Books2Read|eBook|Universal Link", "Books2Read link") + " goes, in eBook Buy Links.";
+  if (c.kind==="ed" && c.col==="award_badge") return " The award badge (an image) has no place on the Notion page; the " + colRef("ed:award", "award text") + " goes, under Awards.";
   if (c.col==="translation_cache") return " It is only used inside the Catalog Editor.";
   return " The Notion page has no field for this because it is a worked-out/calculated column, edition difference, or image.";
 }
@@ -1761,10 +1762,11 @@ function showNotion(id){
   const c = COLMAP[id]; if (!c) return;
   ntCol = id;
   const k = notionKey(c), yes = notionYes(c);
-  $("#ntthis").innerHTML = `<b>${esc(c.label)}</b>: ` + (k==="shared" ? `Yes, always. It is in the “🔄 Shared with Supabase” section of the book's Notion page, which syncs both ways: a change made there is saved here, and a change made here shows there. There is no setting to stop it.`
+  $("#ntthis").innerHTML = `<b>${esc(c.label)}</b>: ` + (k==="shared" && c.kind==="list" && c.col==="copy" ? `Yes, always, under Social Media Posts &amp; Tweets (ad copy under the 📚 box). It only goes from here to Notion: a change made in Notion is not saved.`
+    : k==="shared" ? `Yes, always. It is in the template part of the book's Notion page and syncs both ways: a change made there is saved here, and a change made here shows there.`
     : k==="story" ? `Yes, always. It is under Story details in the “📚 From Supabase” box of the book's Notion page.`
     : !k ? `No.` + refHtml(notionWhy(c))
-    : yes ? `Yes. It goes to Notion, in the “📚 From Supabase” box at the top of the book's page.` + esc(notionShared(c)) + (c.kind==="info" ? refHtml(notionWhy(c)) : "")
+    : yes ? `Yes. It goes to Notion, in the template or the “📚 From Supabase” box under it.` + esc(notionShared(c)) + (c.kind==="info" ? refHtml(notionWhy(c)) : "")
     : `No. It is not in the “📚 From Supabase” box in Notion. Press Send to Notion to add it.` + esc(notionShared(c)) + (c.kind==="info" ? refHtml(notionWhy(c)) : ""));
   const tg = $("#nttoggle");
   tg.hidden = !k || k==="shared" || k==="story";
@@ -1831,7 +1833,7 @@ function ntListMenu(e){
   m.innerHTML = no
     ? (k ? `<button type="button" data-a="on">Send to Notion</button>` : `<button type="button" disabled title="${esc(notionWhy(c).replace(/[\u0001\u0003]/g,"").replace(/\u0002/g,"").trim())}">The Notion page has no field for this because it is a worked-out/calculated column, edition difference, or image.</button>`)
     : (k==="shared" || k==="story")
-    ? `<button type="button" disabled title="${k==="shared" ? "Shared items sync both ways and always go" : "Story details always go"}">Always goes to Notion (${k==="shared" ? "Shared section" : "Story details"})</button>`
+    ? `<button type="button" disabled title="${k==="shared" ? "Part of the Notion template: always goes" : "Story details always go"}">Always goes to Notion (${k==="shared" ? "template" : "Story details"})</button>`
     : `<button type="button" data-a="off">Don't go to Notion</button>`;
   m.style.position = "fixed";
   m.style.left = Math.min(e.clientX, innerWidth-260)+"px"; m.style.top = Math.min(e.clientY, innerHeight-60)+"px";
@@ -1849,7 +1851,7 @@ document.addEventListener("contextmenu", e=>{
   const k = notionKey(c), yes = notionYes(c);
   const m = document.createElement("div"); m.className = "ctx";
   m.innerHTML = (k==="shared" || k==="story"
-      ? `<button type="button" disabled>${esc(c.label)}: always goes to Notion (${k==="shared" ? "Shared section" : "Story details"})</button>`
+      ? `<button type="button" disabled>${esc(c.label)}: always goes to Notion (${k==="shared" ? "template" : "Story details"})</button>`
       : `<button type="button" data-a="${yes?"off":"on"}">${yes ? "Stop sending" : "Send"} ${esc(c.label)} to Notion</button>`)
     + `<button type="button" data-a="ask">Does ${esc(c.label)} go to Notion?</button>`;
   m.style.position = "fixed";
@@ -1989,19 +1991,20 @@ function proseAuthorRule(ed, c){
   const shortOnes = t.split(/\n+/).map(x=>x.trim()).filter(x=>x && /[.!?…]["”’]?$/.test(x) && x.split(/\s+/).length <= 12).length;
   return shortOnes >= 3 ? "Written by Ai" : "Written by a human";
 }
-// right-click a cell of a column that is edited in Notion → opens that book's Notion page (the page link is in notion_pages)
-// at the heading of its section: the notion-sync Edge Function saves the block ids of the "🔄 Shared with Supabase" and
-// Story details headings (shared_heading_id, story_heading_id) at every sync, and the link ends with #<block id>.
-// A page not synced since then has no id yet: it opens at the top and the status line says which section to scroll to.
+// right-click a Reviews, Marketing copy or story-list cell → opens that book's Notion page (the page link is in notion_pages)
+// at that column's heading: the notion-sync Edge Function saves the block ids of the Reviews, Social Media Posts & Tweets and
+// Story details (in the 📚 box) headings in notion_pages.heading_ids at every sync, and the link ends with #<block id>.
+// A page not synced since then has no id yet: it opens at the top and the status line says which heading to scroll to.
+const NOTION_HEADS = {reviews:"Reviews", copy:"Social Media Posts & Tweets", story:"Story details"};
 async function openNotionPage(ed, sec){
   const w = window.open("about:blank", "_blank");   // opened now so the browser doesn't block it after the lookup
   try{
     const rows = await api("GET", `notion_pages?select=*&file_name=eq.${encodeURIComponent(ed.file_name)}&order=is_main.desc.nullslast&limit=1`) || [];
     let url = rows[0] && rows[0].notion_page_url;
     if (!url) throw new Error("This book has no Notion page yet. It is made automatically within a few minutes of the book being added; if it still isn't there, use Send shown to Notion.");
-    const head = rows[0][sec==="story" ? "story_heading_id" : "shared_heading_id"];
+    const head = (rows[0].heading_ids || {})[sec];
     if (head) url = url.replace(/#.*$/, "") + "#" + String(head).replace(/-/g, "");
-    else setStatus(`Notion page opened at the top: scroll to ${sec==="story" ? "Story details" : "“🔄 Shared with Supabase”"}. It will open at that heading after the book's next sync.`, "ok");
+    else setStatus(`Notion page opened at the top: scroll to ${NOTION_HEADS[sec]}. It opens there after the book's next sync (every page syncs each night).`, "ok");
     if (w){ w.opener = null; w.location.href = url; } else window.open(url, "_blank");
   }catch(err){ if (w) w.close(); setStatus("Notion page: " + friendly(err), "bad"); }
 }
@@ -2016,13 +2019,13 @@ $("#gridwrap").addEventListener("contextmenu", e=>{
     const addSB = !!(cc && cc.kind==="sb" && !data.sb[ed.file_name]);
     const offF = cc && !addF && colFormat(cc) && FMT_NAMES.has(colFormat(cc)) && (colFormat(cc)==="eBook" || data.fmt[ed.file_name+"|"+colFormat(cc)]) ? colFormat(cc) : null;
     const offNow = offF ? formatOffered(ed, offF) : false;
-    const nk = cc && cc.kind==="list" ? notionKey(cc) : "", notionSec = nk==="shared" ? "at “🔄 Shared with Supabase”" : nk==="story" ? "at Story details" : "";   // columns edited in Notion, not in the grid
+    const nk = cc && cc.kind==="list" ? notionKey(cc) : "", nsec = nk==="story" ? "story" : nk==="shared" && NOTION_HEADS[cc.col] ? cc.col : "", notionSec = nsec ? "at " + esc(NOTION_HEADS[nsec]) : "";   // list columns shown in Notion, not edited in the grid
     let cellUrl = ""; try{ const mu = String(cc ? valueOf(ed, cc) ?? "" : "").match(/https?:\/\/[^\s;,"'<>]+/); if (mu) cellUrl = mu[0]; }catch(_){}
     const m = document.createElement("div"); m.className = "ctx";
     const who = proseAuthor(ed, cc), whoOwn = who ? PROSE_AUTHORS[authorKey(ed, cc)] : "";
     m.innerHTML = (who ? `<div class="hint" style="margin:0;padding:4px 10px">${who}</div><button type="button" data-a="who">Change to ${who==="Written by Ai" ? "Written by a human" : "Written by Ai"}</button>` + (whoOwn ? `<button type="button" data-a="whorule">Go back to the rule of thumb</button>` : "") : "") + (cellUrl ? `<button type="button" data-a="openurl">Open link in new tab</button>` : "") + (notionSec ? `<button type="button" data-a="notionpage">Open this book's Notion page ${notionSec}</button>` : "") + (addF ? `<button type="button" data-a="addfmt">Add ${esc(addF)} for this book</button>` : "") + (addSB ? `<button type="button" data-a="addsb">Add a story bible for this book</button>` : "") + (offF ? `<button type="button" data-a="offer">Mark ${esc(offF)} as ${offNow ? "not offered" : "offered"} for this book</button>` : "") + `<button type="button" data-a="edit">Edit${canEd?"":" (not editable: click to see why and how)"}</button>${cc && cc.id==="info:long_synopsis" ? '<button type="button" data-a="promo">Change promo line…</button>' : ""}<button type="button" data-a="hide">Hide row</button>${pinned.includes(ed.file_name) ? `<button type="button" data-a="unpin">Remove from list</button>` : ""}<button type="button" data-a="end">Hide from here to end</button>` + (hiddenRows.size ? `<button type="button" data-a="show">Show hidden rows (${hiddenRows.size})</button>` : "");
     m.style.left = Math.min(e.clientX, innerWidth-170)+"px"; m.style.top = Math.min(e.clientY, innerHeight-120)+"px";
-    m.addEventListener("click", ev=>{ const b = ev.target.closest("button"); if(!b || b.disabled) return; closeCtx(); if (b.dataset.a==="who"){ setProseAuthor(ed, cc, who==="Written by Ai" ? "human" : "ai"); return; } if (b.dataset.a==="whorule"){ setProseAuthor(ed, cc, null); return; } if (b.dataset.a==="openurl"){ window.open(cellUrl, "_blank", "noopener"); return; } if (b.dataset.a==="notionpage"){ openNotionPage(ed, nk); return; } if (b.dataset.a==="addfmt"){ addFormat(ed, addF); return; } if (b.dataset.a==="addsb"){ addStoryBible(ed); return; } if (b.dataset.a==="offer"){ setOffered(ed, offF, !offNow); return; } if (b.dataset.a==="edit"){ if (!canEd){ showWhyNoEdit(ed, cc); return; } openEditor(td); return; } if (b.dataset.a==="promo"){ openPromoDlg(ed); return; } if (b.dataset.a==="unpin"){ unpin(ed.file_name); return; } b.dataset.a==="hide" ? hideRow(ed.file_name) : b.dataset.a==="end" ? hideRowsFrom(+td.dataset.r) : showAllRows(); });
+    m.addEventListener("click", ev=>{ const b = ev.target.closest("button"); if(!b || b.disabled) return; closeCtx(); if (b.dataset.a==="who"){ setProseAuthor(ed, cc, who==="Written by Ai" ? "human" : "ai"); return; } if (b.dataset.a==="whorule"){ setProseAuthor(ed, cc, null); return; } if (b.dataset.a==="openurl"){ window.open(cellUrl, "_blank", "noopener"); return; } if (b.dataset.a==="notionpage"){ openNotionPage(ed, nsec); return; } if (b.dataset.a==="addfmt"){ addFormat(ed, addF); return; } if (b.dataset.a==="addsb"){ addStoryBible(ed); return; } if (b.dataset.a==="offer"){ setOffered(ed, offF, !offNow); return; } if (b.dataset.a==="edit"){ if (!canEd){ showWhyNoEdit(ed, cc); return; } openEditor(td); return; } if (b.dataset.a==="promo"){ openPromoDlg(ed); return; } if (b.dataset.a==="unpin"){ unpin(ed.file_name); return; } b.dataset.a==="hide" ? hideRow(ed.file_name) : b.dataset.a==="end" ? hideRowsFrom(+td.dataset.r) : showAllRows(); });
     document.body.appendChild(m); ctxMenu = m;
     return;
   }
@@ -2306,8 +2309,8 @@ function whyNoEdit(ed, c){
   if (c.kind==="fmt") return `This book has no ${c.f} yet. Add it (right-click → Add ${c.f} for this book), then fill this in.`;
   if (c.kind==="sb") return "This book has no story bible yet. Add one (right-click → Add a story bible for this book), then fill this in.";
   if (c.kind==="aff" || c.aff) return "Affiliate links are worked out from the store IDs. Change the store link or ID columns they come from and this updates by itself.";
-  if (c.kind==="list"){ const nk = notionKey(c);
-    return nk ? `This is edited in Notion, on the book's Notion page under ${nk==="story" ? "Story details" : "“🔄 Shared with Supabase”"}. The change comes back here at the next sync.` : "This list can't be edited in the grid. Ask Claude to change it."; }
+  if (c.kind==="list" && c.col==="reviews") return "Reviews are edited in Notion: right-click → Open this book's Notion page at Reviews. Changes come back here at the next sync.";
+  if (c.kind==="list") return (notionKey(c) ? "Notion only shows this list: a change made there is not saved. " : "") + "This list can't be edited in the grid. Ask Claude to change it.";
   if (c.kind==="calc" && c.col==="min_age") return "Min Age is worked out from Rating. Change Rating (right-click the Rating column to send it to Notion) and this updates by itself.";
   if (c.kind==="dbx") return "Dropbox links come from the daily Dropbox listing. Move or rename the folder in Dropbox and this follows by itself the next day; right-click → Open link to open the folder." + (dbxStale ? ` The daily listing last ran ${dbxStale}, so this may be out of date.` : "");
   if (c.kind==="info") return "This is worked out from other columns. Change the columns it comes from and it updates by itself.";
