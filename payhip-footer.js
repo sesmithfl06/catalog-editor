@@ -48,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-12-02c",
+    cacheVersion: "b2026-12-02d",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -4563,6 +4563,23 @@ function () {
     );
     if (!section || !section.contains(filter.grid) || filter.grid.dataset.seMergeWaiting === "true") return;
     filter.grid.dataset.seMergeWaiting = "true";
+    /* The home page can't fold the rest in: the store's custom domain answers a
+       script's request for any /collection/ page with a redirect it can't
+       follow. So the grid keeps its first cards and a link leads to the full
+       shelf, where the fold-in works. */
+    if (window.location.pathname === "/") {
+      if (!section.querySelector(".se-view-all")) {
+        const wrap = document.createElement("div");
+        wrap.className = "se-view-all-wrap";
+        const link = document.createElement("a");
+        link.className = "se-view-all";
+        link.href = "/collection/all";
+        link.textContent = "View all";
+        wrap.appendChild(link);
+        filter.grid.insertAdjacentElement("afterend", wrap);
+      }
+      return;
+    }
     window.se.whenNear(filter.grid, () => walkCollection(filter, section), "1600px");
   };
   const walkCollection = async (filter, section) => {
