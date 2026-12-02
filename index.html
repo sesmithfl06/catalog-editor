@@ -672,7 +672,7 @@ dialog#srchdlg::backdrop{background:#0005}
     <ul>
       <li><b>Select one cell:</b> click it. It gets a double outline and becomes the <i>starting cell</i>: its value is the one that gets copied to the others.</li>
       <li><b>Select a block:</b> click the starting cell, then <kbd>Shift</kbd>+click the opposite corner. Everything between is selected.</li>
-      <li><b>Select a whole column:</b> <kbd>⌘</kbd>+click (Mac) / <kbd>Ctrl</kbd>+click its heading (a plain click never selects a column; while Sort or Filter is on, a plain click still sorts or filters).<b>Several columns:</b> <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+click more headings to add or remove them, or <kbd>Shift</kbd>+click a heading to select every column between. <b>Move them:</b> drag any selected heading and all selected columns move together, keeping their order. <b>Copy the headings:</b> with columns selected, press <b>⧉ Copy headings</b> in the bar that appears (headings are pasted side by side, left to right). The top cell of the first column you clicked is the starting cell (the value that gets copied). The selection only covers books and columns currently shown, so use a filter first to limit the books.</li>
+      <li><b>Select a whole column:</b> <kbd>⌘</kbd>+click (Mac) / <kbd>Ctrl</kbd>+click its heading (a plain click never selects a column; while Sort or Filter is on, a plain click still sorts or filters).<b>Several columns:</b> <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+click more headings to add or remove them, or <kbd>Shift</kbd>+click a heading to select every column between. <b>Move them:</b> drag any selected heading and all selected columns move together, keeping their order. <b>Copy the headings only:</b> with just column headings selected, <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>C</kbd> (or the <b>⧉ Copy headings</b> button) copies the names, side by side left to right, with none of the data; <b>⧉ Copy the data too</b> copies the cells. The top cell of the first column you clicked is the starting cell (the value that gets copied). The selection only covers books and columns currently shown, so use a filter first to limit the books.</li>
       <li><b>Select scattered cells:</b> <kbd>⌘</kbd>+click (Mac) or <kbd>Ctrl</kbd>+click adds a cell or removes it if it is already selected. <kbd>⌘</kbd>+clicking the starting cell clears the selection.</li>
       <li><b>Clear the selection:</b> <kbd>Esc</kbd>, the Clear button in the bar at the bottom, or a plain click on any cell.</li>
       <li><b>Right-click a cell that isn't selected</b> and it is selected first, then the menu opens.</li>
@@ -2947,7 +2947,7 @@ document.body.appendChild(fillBar);
 const keyOf = td => td.dataset.r + "," + td.dataset.c;
 const cellByKey = k => { const [r,c] = k.split(",").map(Number); return cellAt(r,c); };
 function clearSel(){
-  msel.clear(); manchor = null;
+  msel.clear(); manchor = null; if (typeof colAnchor !== "undefined") colAnchor = null;
   document.querySelectorAll("td.msel").forEach(t=>t.classList.remove("msel","anchor"));
   fillBar.classList.add("hidden");
 }
@@ -2956,8 +2956,10 @@ function paintSel(){
   for (const k of msel){ const td = cellByKey(k); if (td) td.classList.add("msel"); }
   const a = manchor && cellByKey(manchor); if (a) a.classList.add("msel","anchor");
   if (msel.size < 2 || !a){ fillBar.classList.add("hidden"); return; }
-  fillBar.querySelector(".fl").textContent = `${msel.size} cells selected. ⌘/Ctrl+C copies, ⌘/Ctrl+V pastes.`;
-  fillBar.querySelector('[data-a="copyhead"]').classList.toggle("hidden", !selectedHeadCols().length);
+  const ho = headingOnlySel(), hb = fillBar.querySelector('[data-a="copyhead"]'), cb = fillBar.querySelector('[data-a="copy"]');
+  fillBar.querySelector(".fl").textContent = ho ? `${selectedHeadCols().length} column heading${selectedHeadCols().length>1?"s":""} selected. ⌘/Ctrl+C copies the headings.` : `${msel.size} cells selected. ⌘/Ctrl+C copies, ⌘/Ctrl+V pastes.`;
+  hb.classList.toggle("hidden", !selectedHeadCols().length); hb.classList.toggle("primary", ho);
+  cb.classList.toggle("primary", !ho); cb.textContent = ho ? "⧉ Copy the data too" : "⧉ Copy";
   fillBar.classList.remove("hidden");
 }
 /* Columns whose every shown cell is selected (picked with ⌘/Ctrl+click or Shift+click on their headings), left to right. */
@@ -2965,6 +2967,11 @@ function selectedHeadCols(){
   const nR = viewRows.length, out = []; if (!nR || !msel.size) return out;
   for (let c=0; c<viewCols.length; c++){ let all = true; for (let r=0; r<nR; r++) if (!msel.has(r+","+c)){ all = false; break; } if (all) out.push(c); }
   return out;
+}
+/* True when the selection is just whole columns picked by their headings: then Copy / ⌘C copies the headings only. */
+function headingOnlySel(){
+  if (typeof colAnchor === "undefined" || colAnchor === null) return false;
+  const cs = selectedHeadCols(); return !!cs.length && cs.length * viewRows.length === msel.size;
 }
 function selectBlock(a, b){
   const r1 = Math.min(+a.dataset.r, +b.dataset.r), r2 = Math.max(+a.dataset.r, +b.dataset.r);
@@ -3054,7 +3061,9 @@ document.addEventListener("copy", e=>{
   if (editing || !msel.size || document.querySelector("dialog[open]")) return;
   const t = e.target; if (t && t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
   if (String(window.getSelection()||"")) return;
-  e.preventDefault(); e.clipboardData.setData("text/plain", selectionText());
+  e.preventDefault();
+  if (headingOnlySel()){ const cs = selectedHeadCols(); e.clipboardData.setData("text/plain", cs.map(c=>viewCols[c].label).join("\t")); setStatus(`Copied ${cs.length} heading${cs.length>1?"s":""}.`,"ok"); return; }
+  e.clipboardData.setData("text/plain", selectionText());
   const n = msel.size; setStatus(`Copied ${n} cell${n>1?"s":""}.`,"ok");
 });
 /* Paste (⌘/Ctrl+V) with cells selected: one copied value goes into every selected editable cell; a copied block (rows/columns, e.g. from Excel
