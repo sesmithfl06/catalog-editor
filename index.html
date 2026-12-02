@@ -41,7 +41,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .helptip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:-4px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--muted);font-size:12px;font-weight:600;cursor:help;user-select:none}
 .helptip:hover,.helptip:focus{border-color:var(--accent);color:var(--ink);outline:none}
 .helptip::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);right:-8px;width:240px;padding:8px 10px;background:var(--ink);color:var(--bg);border-radius:6px;font-size:12px;font-weight:400;line-height:1.4;text-align:left;white-space:normal;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .12s;z-index:50}
-.helptip:hover::after,.helptip:focus::after{opacity:1}
+.helptip.open::after{opacity:1}
+/* a ? that opens a popup's help line on click (help waits until asked) */
+.helpq{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;margin-left:8px;vertical-align:middle;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--muted);font-size:12px;font-weight:600;line-height:1}
+.helpq[aria-expanded="true"]{border-color:var(--accent);color:var(--ink)}
 
 
 /* sign-in */
@@ -65,6 +68,8 @@ header .who{color:var(--muted);font-size:12px}
 #status{font-size:12px;color:var(--muted);flex:100 1 260px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:default}   /* takes all free space in the top bar; click a cut-off message to read all of it */
 #status.cut{cursor:pointer} #status.open{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #status.bad{color:var(--bad)} #status.ok{color:var(--ok)} #status.warn{color:var(--warn)}
+#errmore{padding:1px 8px;font-size:12px}
+#dbxstale{font-size:12px;color:var(--warn);white-space:nowrap}
 
 aside{border-right:1px solid var(--line);background:var(--panel);min-height:0;overflow:auto}
 /* the two main sidebar sections: Books (rows) first, then Columns */
@@ -233,8 +238,8 @@ code{font-size:12px;word-break:break-all}
 /* Find store links */
 dialog#sldlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:1100px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:20px}
 dialog#sldlg::backdrop{background:#0006}
-dialog#nfdlg,dialog#ntdlg,dialog#dfdlg,dialog#prdlg,dialog#rndlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:820px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:20px}
-dialog#rndlg::backdrop,dialog#nfdlg::backdrop,dialog#ntdlg::backdrop,dialog#dfdlg::backdrop,dialog#prdlg::backdrop,dialog#sydlg::backdrop{background:#0006}
+dialog#nfdlg,dialog#ntdlg,dialog#dfdlg,dialog#prdlg,dialog#rndlg,dialog#whydlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:820px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:20px}
+dialog#whydlg::backdrop,dialog#rndlg::backdrop,dialog#nfdlg::backdrop,dialog#ntdlg::backdrop,dialog#dfdlg::backdrop,dialog#prdlg::backdrop,dialog#sydlg::backdrop{background:#0006}
 /* Release checklist */
 dialog#rldlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:1200px;width:calc(100% - 32px);max-height:calc(100vh - 40px);padding:20px}
 dialog#rldlg::backdrop{background:#0006}
@@ -383,14 +388,14 @@ dialog#srchdlg::backdrop{background:#0005}
 .svcols button:hover{color:var(--ink);border-color:var(--accent)}
 .sempty{color:var(--muted);padding:14px 10px}
 #srchfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
-#srchfoot .grow{flex:1} #srchfoot .hint{flex:1 1 100%;font-size:12px;color:var(--muted)} #srchfoot label.chk{display:flex;gap:6px;align-items:center;font-size:13px} #srchfoot label.chk[hidden]{display:none}
+#srchfoot .grow{flex:1} #srchfoot .hint{flex:1 1 100%;font-size:12px;color:var(--muted)} #srchfoot .hint[hidden]{display:none} #srchfoot label.chk{display:flex;gap:6px;align-items:center;font-size:13px} #srchfoot label.chk[hidden]{display:none}
 @media (max-width:600px){ .sitem .k{display:none} .sitem .s:not(.cnt){display:none} }
 #ncdlg label{display:block;margin:10px 0 0;font-size:13px}
 #ncdlg input[type=text],#ncdlg select,#ncdlg textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px}
 #ncdlg textarea{min-height:70px}
 #ncdlg .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
 #ncdlg .row .grow{flex:1}
-#nfdlg .row,#ntdlg .row,#dfdlg .row,#sydlg .row,#prdlg .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,#sydlg .row,#prdlg .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
 #nfdlg .row .grow,#ntdlg .row .grow,#dfdlg .row .grow,#sydlg .row .grow,#prdlg .row .grow{flex:1}
 #nflist ul{margin:8px 0;padding-left:20px;font-size:13px}
 #sldlg label{display:block;margin:10px 0 0;font-size:13px}
@@ -472,8 +477,8 @@ dialog#srchdlg::backdrop{background:#0005}
 
 <!-- ============ Sign-in options ============ -->
 <dialog id="secdlg">
-  <h2>Sign-in options</h2>
-  <p class="hint">Touch ID on your computer first, your phone's fingerprint as the backup, and LastPass Authenticator after that. If all three are lost, the owner resets that person's sign-in in the Supabase dashboard.</p>
+  <h2>Sign-in options <button type="button" class="helpq" data-help="sechelp" aria-expanded="false" aria-label="Help">?</button></h2>
+  <p class="hint" id="sechelp" hidden>Touch ID on your computer first, your phone's fingerprint as the backup, and LastPass Authenticator after that. If all three are lost, the owner resets that person's sign-in in the Supabase dashboard.</p>
   <h3>Touch ID / fingerprint devices</h3>
   <ul id="pklist"><li class="hint">Loading…</li></ul>
   <button id="addpk" type="button">Add this device</button>
@@ -488,8 +493,8 @@ dialog#srchdlg::backdrop{background:#0005}
 
 <!-- ============ Find store links ============ -->
 <dialog id="sldlg">
-  <h2>Find store links for shown books</h2>
-  <p class="hint">Apple and Google Play are looked up for you: a match on the eBook ISBN is saved on its own, a match on the title only is filled in for you to check. For the rest, press Search, open the right book, copy its address and paste it in the box (for Apple and Amazon the ID is taken out of the link for you). The list covers every format: eBook, paperback, hardcover (only once it is on sale; Payhip has no hardcover), audiobook (when offered) and story bible. Type n/a for a store the book isn't on.</p>
+  <h2>Find store links for shown books <button type="button" class="helpq" data-help="slhelp" aria-expanded="false" aria-label="Help">?</button></h2>
+  <p class="hint" id="slhelp" hidden>Apple and Google Play are looked up for you: a match on the eBook ISBN is saved on its own, a match on the title only is filled in for you to check. For the rest, press Search, open the right book, copy its address and paste it in the box (for Apple and Amazon the ID is taken out of the link for you). The list covers every format: eBook, paperback, hardcover (only once it is on sale; Payhip has no hardcover), audiobook (when offered) and story bible. Type n/a for a store the book isn't on.</p>
   <div class="row"><span class="hint" id="slmsg"></span><span class="grow"></span><button id="slcheck" type="button" hidden></button></div>
   <div id="sllist"><div class="empty">Looking up…</div></div>
   <div class="row"><span class="grow"></span><button id="slsaveall" class="primary" type="button" disabled>Save all</button><button id="slclose" type="button">Done</button></div>
@@ -497,8 +502,8 @@ dialog#srchdlg::backdrop{background:#0005}
 
 <!-- ============ Release checklist ============ -->
 <dialog id="rldlg">
-  <h2>Release checklist</h2>
-  <p class="hint">Choose which book to look at first (loading every book at once times out). Each book not released yet or released in the last 60 days shows each step of its release. Most steps tick themselves from the catalog (blank details, ISBNs, page count, Payhip status, story bible, store links) and the Distribution app ticks “Uploaded” when it finishes a distributor and “Payhip product Live” when it finishes the Payhip section. Tick the others yourself; untick to undo. A step with nothing in the catalog to show it (Vellum, cover, subscription post) counts as done once its date has passed. Click a title to open that book in the grid.</p>
+  <h2>Release checklist <button type="button" class="helpq" data-help="rlhelp" aria-expanded="false" aria-label="Help">?</button></h2>
+  <p class="hint" id="rlhelp" hidden>Choose which book to look at first (loading every book at once times out). Each book not released yet or released in the last 60 days shows each step of its release. Most steps tick themselves from the catalog (blank details, ISBNs, page count, Payhip status, story bible, store links) and the Distribution app ticks “Uploaded” when it finishes a distributor and “Payhip product Live” when it finishes the Payhip section. Tick the others yourself; untick to undo. A step with nothing in the catalog to show it (Vellum, cover, subscription post) counts as done once its date has passed. Click a title to open that book in the grid.</p>
   <div class="row" id="rlscope">
     <b>Which books?</b>
     <label class="chk"><input type="radio" name="rlscope" value="closest"> Closest release to today</label>
@@ -541,8 +546,8 @@ dialog#srchdlg::backdrop{background:#0005}
 
 <!-- ============ New column ============ -->
 <dialog id="ncdlg">
-  <h2>New column</h2>
-  <p class="hint">Adds the column to Supabase and to the editor. It starts blank for every book.</p>
+  <h2>New column <button type="button" class="helpq" data-help="nchelp" aria-expanded="false" aria-label="Help">?</button></h2>
+  <p class="hint" id="nchelp" hidden>Adds the column to Supabase and to the editor. It starts blank for every book.</p>
   <label>Name <input id="ncname" type="text" placeholder="e.g. Box Set ISBN" autocomplete="off"></label>
   <label>Kind of value
     <select id="nctype">
@@ -585,16 +590,16 @@ dialog#srchdlg::backdrop{background:#0005}
 
 <!-- ============ Edition differences ============ -->
 <dialog id="dfdlg">
-  <h2 id="dftitle">Edition differences</h2>
-  <p class="hint">Everything that is different for this one book. “This book's own” replaces the usual value (story, series or author) for this book only. Note is optional: use it only for a reason worth remembering.</p>
+  <h2><span id="dftitle">Edition differences</span> <button type="button" class="helpq" data-help="dfhelp" aria-expanded="false" aria-label="Help">?</button></h2>
+  <p class="hint" id="dfhelp" hidden>Everything that is different for this one book. “This book's own” replaces the usual value (story, series or author) for this book only. Note is optional: use it only for a reason worth remembering.</p>
   <div id="dflist"></div>
   <div class="row"><button id="dfadd" type="button">Add a difference</button><span class="hint" id="dfmsg"></span><span class="grow"></span><button id="dfclose" type="button">Cancel</button><button id="dfsave" class="primary" type="button">Save</button></div>
 </dialog>
 
 <!-- ============ Long Synopsis (right-click the Long Synopsis cell → Edit) ============ -->
 <dialog id="sydlg">
-  <h2 id="sytitle">Long Synopsis</h2>
-  <p class="hint">The boxes are in the order the Long Synopsis uses. The arrows, “Show in every Long Synopsis” and “Next part starts” set the order and spacing for <b>every</b> book; the text boxes change only this book, and the promo line goes to the books chosen under “Apply this promo line to”.</p>
+  <h2><span id="sytitle">Long Synopsis</span> <button type="button" class="helpq" data-help="syhelp" aria-expanded="false" aria-label="Help">?</button></h2>
+  <p class="hint" id="syhelp" hidden>The boxes are in the order the Long Synopsis uses. The arrows, “Show in every Long Synopsis” and “Next part starts” set the order and spacing for <b>every</b> book; the text boxes change only this book, and the promo line goes to the books chosen under “Apply this promo line to”.</p>
   <div id="syparts"></div>
   <h3>Long Synopsis preview</h3>
   <div id="sypreview"></div>
@@ -623,6 +628,13 @@ dialog#srchdlg::backdrop{background:#0005}
   <div class="row"><span class="hint" id="ntmsg"></span><span class="grow"></span><button id="nttoggle" type="button" class="primary" hidden></button><button id="ntclose" type="button">Done</button></div>
 </dialog>
 
+<!-- ============ Can't be edited (why, and a button for the fix) ============ -->
+<dialog id="whydlg">
+  <h2 id="whytitle"></h2>
+  <p id="whytext"></p>
+  <div class="row"><span class="grow"></span><button id="whyfix" class="primary" type="button" hidden></button><button id="whyclose" type="button">Close</button></div>
+</dialog>
+
 <!-- ============ Rename column ============ -->
 <dialog id="rndlg">
   <h2>Rename column</h2>
@@ -630,7 +642,7 @@ dialog#srchdlg::backdrop{background:#0005}
   <label>New name <input id="rnname" type="text" style="width:100%"></label>
   <p><label><input type="radio" name="rnhow" value="nick" checked> Nickname: show this name instead; the full name stays one right-click away (Show full name)</label><br>
      <label><input type="radio" name="rnhow" value="name"> Change the name permanently</label></p>
-  <p class="hint">Saved in Supabase (settings → editor_column_names), so everyone sees it on any device. Only the Catalog Editor uses it; Notion and Supabase keep their names.</p>
+  <p class="hint">Everyone sees the new name, on any device. Only the Catalog Editor uses it; Notion keeps its own names.</p>
   <div class="row"><span class="hint" id="rnmsg"></span><span class="grow"></span><button id="rnreset" type="button">Back to the original name</button><button id="rnsave" type="button" class="primary">Save</button><button id="rnclose" type="button">Cancel</button></div>
 </dialog>
 
@@ -642,11 +654,12 @@ dialog#srchdlg::backdrop{background:#0005}
   </div>
   <div id="srchlist" role="listbox"></div>
   <div id="srchfoot">
-    <span class="hint">↑ ↓ to move · Enter picks · Enter on an empty box opens · Backspace removes the last pick · Esc closes</span>
+    <button type="button" class="helpq" data-help="srchkeys" aria-expanded="false" aria-label="Keys in the search" style="margin-left:0">?</button>
     <span class="grow"></span>
     <label id="srchkeeplbl" class="chk" hidden title="On: your picks are added to the books and columns shown now. Off: the grid starts again from only your picks."><input type="checkbox" id="srchkeep" checked> Add to what's shown</label>
     <button id="srchbrowse" type="button" title="Close the search and open the full column list, to browse for a column">Browse all columns</button>
     <button id="srchgo" type="button" class="primary">Open</button>
+    <span class="hint" id="srchkeys" hidden>↑ ↓ to move · Enter picks · Enter on an empty box opens · Backspace removes the last pick · Esc closes</span>
   </div>
 </dialog>
 
@@ -683,7 +696,7 @@ dialog#srchdlg::backdrop{background:#0005}
     <ul>
       <li>To copy: click a cell, then <kbd>Shift</kbd>+click or <kbd>⌘</kbd>+click more cells. Press <kbd>⌘</kbd>+<kbd>C</kbd> (<kbd>Ctrl</kbd>+<kbd>C</kbd>) or the “⧉ Copy” button in the bar at the bottom. The selected cells go to your clipboard (columns separated by tabs, rows on separate lines), ready to paste into Excel or elsewhere.</li>
       <li>To paste: select the cells to paste into, then press <kbd>⌘</kbd>+<kbd>V</kbd> (<kbd>Ctrl</kbd>+<kbd>V</kbd>). One copied value goes into every selected editable cell; several copied cells (from Excel or from Copy here) go in starting at the top-left selected cell.</li>
-      <li>You are asked to confirm. The paste saves straight to Supabase, one cell at a time. <b>Undo</b> (<kbd>⌘</kbd>+<kbd>Z</kbd>) reverses the whole paste in one step.</li>
+      <li>Into empty cells it pastes straight away and says how many cells it filled. If any of the cells already has a value, you are asked first (it says how many would be replaced). <b>Undo</b> (<kbd>⌘</kbd>+<kbd>Z</kbd>) reverses the whole paste in one step.</li>
       <li>Only editable cells are pasted into. A cell is skipped if the value doesn't fit its column (text into a Yes/No column, a decimal into a whole-number column, a date it can't read, a value that isn't on a pick-one list). Yes/No accepts yes, no, true, false or blank; numbers ignore $, commas and spaces.</li>
       <li>If Supabase refuses one cell, the paste stops there. The message says how many were pasted; Undo reverses those.</li>
       <li>To copy a cell's text to the clipboard instead, hover the cell and press the small ⧉ at its top right.</li>
@@ -692,10 +705,12 @@ dialog#srchdlg::backdrop{background:#0005}
 
   <details><summary>…edit a cell from the keyboard?</summary>
     <ul>
-      <li>A plain click only <i>selects</i>. To edit: <kbd>Enter</kbd> or <kbd>F2</kbd> on the selected cell, or right-click → Edit (on a read-only column it says “not editable”; click it, or press Enter / F2 on the cell, to see why and how to change it instead).</li>
+      <li>A plain click only <i>selects</i>. To edit: <kbd>Enter</kbd> or <kbd>F2</kbd> on the selected cell, or right-click → Edit (on a read-only column it says “not editable”; click it, or press Enter / F2 on the cell, to see why and what to do instead, with a button for the fix when there is one, such as adding the book's Paperback).</li>
       <li><kbd>↑ ↓ ← →</kbd> move to the next <i>editable</i> cell (read-only cells are skipped).</li>
       <li>In the editor: <kbd>Enter</kbd> saves and moves down to the next editable cell; <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a new line in long text; <kbd>Tab</kbd> saves and moves right; <kbd>Shift</kbd>+<kbd>Tab</kbd> saves and moves left; <kbd>Esc</kbd> cancels; clicking outside the editor saves.</li>
-      <li><b>Undo</b> <kbd>⌘</kbd>+<kbd>Z</kbd>; <b>Redo</b> <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> (or <kbd>Ctrl</kbd>+<kbd>Y</kbd>). They don't work while you are typing in a box; use the Undo / Redo buttons at the top then.</li>
+      <li>Or just start typing on the selected cell: the editor opens with what you typed in place of the value, like Excel (<kbd>Esc</kbd> cancels).</li>
+      <li><kbd>Delete</kbd> or <kbd>Backspace</kbd> clears the selected cells. You are asked first (it says how many cells, in which rows and columns); Undo puts them all back in one step.</li>
+      <li><b>Undo</b> <kbd>⌘</kbd>+<kbd>Z</kbd>; <b>Redo</b> <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> (or <kbd>Ctrl</kbd>+<kbd>Y</kbd>). They don't work while you are typing in a box; use the Undo / Redo buttons at the top then. Undo covers only your own edits: store links the editor finds by itself (from the eBook ISBN) aren't on it. The status line says what it filled in; clear the cell to remove one.</li>
       <li>Right-click a cell in a Formats column with no format yet → “Add … for this book”; right-click a story bible cell with none → “Add a story bible for this book”.</li>
       <li>Right-click a column heading (or its name in the column list) → <b>Rename column…</b>. Choose <b>Nickname</b> to show a shorter name (right-click → <b>Show full name</b> shows the original), or <b>Change the name permanently</b>. <b>Back to the original name</b> undoes either. Everyone sees the new name, on any device. Many columns start with a built-in short nickname (BN Bk#, Pb $, U-link, Store #…); rename them the same way.</li>
       <li>Right-click a cell that holds a web address (store links, Website book post, affiliate links…) → <b>Open link in new tab</b>.</li>
@@ -713,7 +728,7 @@ dialog#srchdlg::backdrop{background:#0005}
 
   <details><summary>…change a Long Synopsis, its order, or a promo line?</summary>
     <ul>
-      <li>Right-click a prose cell (archived Reasons to Love, loglines, a synopsis or series synopsis) and the top line of the menu says <b>Written by Ai</b> or <b>Written by a human</b>. It is a rule of thumb: Reasons to Love is Ai; loglines are by a human when the book came out more than two years ago, Ai when newer; series synopses are by a human; other synopses are by a human unless three or more paragraphs are a single short sentence each. If it is wrong, choose <b>Change to …</b> under it; that is saved in Supabase (settings → editor_prose_authors) and wins over the rule, and <b>Go back to the rule of thumb</b> undoes it. A series synopsis change applies to the whole series.</li>
+      <li>Right-click a prose cell (archived Reasons to Love, loglines, a synopsis or series synopsis) and the top line of the menu says <b>Written by Ai</b> or <b>Written by a human</b>. It is a rule of thumb: Reasons to Love is Ai; loglines are by a human when the book came out more than two years ago, Ai when newer; series synopses are by a human; other synopses are by a human unless three or more paragraphs are a single short sentence each. If it is wrong, choose <b>Change to …</b> under it; that is saved for everyone and wins over the rule, and <b>Go back to the rule of thumb</b> undoes it. A series synopsis change applies to the whole series.</li>
       <li>Right-click a <b>Long Synopsis (built)</b> cell → <b>Edit</b>. A popup shows its parts side by side, in the order the Long Synopsis uses: award line, series intro, essential synopsis, promo line. Type in the boxes and pick the promo line; the preview at the bottom shows the result. Save changes this book (and the promo line on the books you chose), and Undo reverses it in one step. The Essential Description is also a column of its own.</li>
       <li>The <b>◀ ▶</b> arrows, <b>Show in every Long Synopsis</b> and <b>Next part starts</b> (in the same paragraph or in a new paragraph) set the order and spacing for <b>every</b> book. You are asked before it is saved, and Undo does not reverse it: change it back in the popup.</li>
       <li>“In the same paragraph” still starts a new paragraph when the next text is a story title (a line with no end punctuation). The essential synopsis is always shown.</li>
@@ -772,8 +787,8 @@ dialog#srchdlg::backdrop{background:#0005}
   <details><summary>…see where each new book is in its release?</summary>
     <ul>
       <li>Press <b>Release workflow</b> and pick the book in the dropdown (or <b>Closest release</b> / <b>Most recent activity</b> / <b>Search for a book…</b>). Each step shows ✓ when done and its due date; red when late. ISBNs are due by Subsc Pub (English) or the release date (translations); store links 2 days after that format's date.</li>
-      <li>Ticks are kept in Supabase (table release_steps) and logged in the change log; untick to undo.</li>
-      <li>The cover steps list each cover; tick each one when it is made. They are kept in Supabase (table covers), so every device and person sees them. In Supabase, the view cover_status lists every cover each book in progress needs and whether it is done.</li>
+      <li>Ticks are saved for everyone, on any device, and logged in the change log; untick to undo.</li>
+      <li>The cover steps list each cover; tick each one when it is made. They are saved for everyone, so every device and person sees them.</li>
     </ul>
   </details>
 
@@ -824,8 +839,8 @@ dialog#srchdlg::backdrop{background:#0005}
       <button id="undo" title="Ctrl/⌘+Z" disabled>Undo</button>
       <button id="redo" title="⌘+Shift+Z, or Ctrl+Y" disabled>Redo</button>
       <button id="export" title="Download a CSV file (opens in Excel): what you see now, or everything">Export</button>
-      <button id="notionShown" title="Sync the books shown in the grid (after your filters) to Notion right now. New books go to Notion by themselves, and synced books keep syncing after any edit, so this is only needed to refresh a page right now.">Send shown to Notion</button>
-      <span class="helptip" tabindex="0" role="note" aria-label="Help: Send shown to Notion" data-tip="Sends all prearranged columns to Notion for each visible row. Reminder: new books go to Notion by themselves, and a synced book keeps syncing whenever you edit it (and every night), so you only need this to refresh a page right now.">?</span>
+      <button id="notionShown">Send shown to Notion</button>
+      <span class="helptip" tabindex="0" role="button" aria-expanded="false" aria-label="Help: Send shown to Notion" data-tip="Sends all prearranged columns to Notion for each visible row. Reminder: new books go to Notion by themselves, and a synced book keeps syncing whenever you edit it (and every night), so you only need this to refresh a page right now.">?</span>
     </span>
     <span class="grow"></span>
     <span class="who" id="nqueue"></span>
@@ -835,6 +850,8 @@ dialog#srchdlg::backdrop{background:#0005}
     <button id="signout">Sign out</button>
     <span class="brk"></span>
     <span id="status">Loading…</span>
+    <button id="errmore" type="button" class="hidden" title="What the database said about the last error, for Claude">Details</button>
+    <span id="dbxstale" class="hidden"></span>
     <span id="ulnote" class="hidden"><button id="ulgo" type="button" class="primary"></button> <button id="uldone" type="button" title="Hide this">Done</button></span>
     <button id="linkexit" type="button" class="hidden" title="This view shows only the book and cell the link opened. Click to go back to your usual books and columns.">Show all books &amp; columns</button>
     <span class="grow"></span>
@@ -963,7 +980,7 @@ async function api(method, path, body, extra){
   let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){}
   if (!r.ok){
     const m = (j && (j.message || j.hint || j.details)) || txt || ("Error " + r.status);
-    const e = new Error(m); e.status = r.status; e.hint = (j && j.hint) || ""; throw e;
+    const e = new Error(m); e.status = r.status; e.hint = (j && j.hint) || ""; e.code = (j && j.code) || ""; e.details = (j && j.details) || ""; throw e;
   }
   return j;
 }
@@ -1344,7 +1361,7 @@ function buildCatalog(sample){
   // Min Age: worked out from Rating (read-only), sits next to Age Max
   addCol({id:"calc:min_age", kind:"calc", col:"min_age", table:"stories", label:"Min Age", group:"Book Basics", order:regOrder("stories","age_max")-0.5, ro:true, note:"Worked out from Rating: G = 10, T = 13, M = 17, E = 18. Change the Rating to change it."});
   // Bestselling author line in the edition's language: read from the Supabase table bestseller_lines (one line per language)
-  addCol({id:"calc:bestseller_line", kind:"calc", col:"bestseller_line", table:"edition_info", label:"Bestselling author line (in this language)", group:"Translations", order:9911, ro:false, note:"One line per language, kept in the Supabase table bestseller_lines and shared by every book in that language: changing it here changes it for all of them. Blank when that language has no line yet; typing one adds it."});
+  addCol({id:"calc:bestseller_line", kind:"calc", col:"bestseller_line", table:"edition_info", label:"Bestselling author line (in this language)", group:"Translations", order:9911, ro:false, note:"One line per language, shared by every book in that language: changing it here changes it for all of them. Blank when that language has no line yet; typing one adds it."});
   // worked out in edition_info (read-only); long synopsis and series + book number keep their usual place in the grid
   for (const c of ["whole_book_number","author","publisher","author_bio","translation_cache","long_synopsis","series_and_book_number"]){
     const inInfo = !!REG["edition_info."+c];
@@ -1545,6 +1562,7 @@ async function loadAll(first){   // first: the load right after sign-in (opens o
     else openSearch(true);   // that saved view was deleted
   }
   slAutoRecent();
+  checkDropboxListing();
   await runPendingJump();   // a link that opened this tab jumps now, after sign-in and loading
 }
 
@@ -1847,6 +1865,20 @@ document.addEventListener("contextmenu", e=>{
 $("#ntclose").onclick = ()=>$("#ntdlg").close();
 $("#howdoi").onclick = ()=>$("#hdlg").showModal();
 $("#hclose").onclick = ()=>$("#hdlg").close();
+$("#whyclose").onclick = ()=>$("#whydlg").close();
+/* ? buttons: help opens on click and closes on a second click (the header ? also closes on a click elsewhere or Esc) */
+document.addEventListener("click", e=>{
+  const q = e.target.closest(".helpq");
+  if (q){ const h = document.getElementById(q.dataset.help); if (h){ h.hidden = !h.hidden; q.setAttribute("aria-expanded", String(!h.hidden)); } return; }
+  const t = e.target.closest(".helptip");
+  document.querySelectorAll(".helptip.open").forEach(x=>{ if (x !== t){ x.classList.remove("open"); x.setAttribute("aria-expanded","false"); } });
+  if (t){ t.classList.toggle("open"); t.setAttribute("aria-expanded", String(t.classList.contains("open"))); }
+});
+document.addEventListener("keydown", e=>{
+  const t = e.target.closest && e.target.closest(".helptip");
+  if (t && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); t.click(); return; }
+  if (e.key==="Escape") document.querySelectorAll(".helptip.open").forEach(x=>{ x.classList.remove("open"); x.setAttribute("aria-expanded","false"); });
+});
 $("#collist").addEventListener("contextmenu", e=>{
   const lab = e.target.closest("label.col"), q = e.target.closest(".qm"), cid = lab && lab.querySelector("input[data-id]") && lab.querySelector("input[data-id]").dataset.id;
   if (lab && cid){   // right-click a column name: What's this? (when it has an explanation) and Does this go to Notion?
@@ -2263,27 +2295,40 @@ function canEdit(ed, c){
   if (c.kind==="sb") return !!data.sb[ed.file_name];      // only books that have a story bible; add one with right-click
   return true;
 }
-// Why a cell can't be edited, and what to do instead (shown in the right-click menu, on Enter / F2, in the cell's tooltip and in the "Opened ..." message)
+// Why a cell can't be edited, and what to do instead, in her words (shown in the cell's tooltip, the "Opened ..." message,
+// when she types on it, and in the popup from right-click → Edit or Enter / F2, which also has a button for the fix where there is one: whyFix)
 function whyNoEdit(ed, c){
   const name = ed.title || ed.file_name;
-  if (c.kind==="st" && !ed.story_id) return `${name} isn't linked to a story, and this column is kept on the story. Link it in Supabase → Table Editor → editions (fill story_id for this book), then reload.`;
+  if (c.kind==="st" && !ed.story_id) return `${ed.file_name} isn't linked to its story yet, and this column belongs to the story (shared by all its languages). Ask Claude to link ${ed.file_name} to its story, then reload the page.`;
   if (estField(c) && ed.language==="English") return "English text kept on a translation only exists on translated books. For an English book, edit the real column (the one this sits beside).";
   if (c.kind==="ser" && !ed.series) return `${name} isn't in a series. Set its series in the Series column first, then this opens up.`;
-  if (c.kind==="ser") return `This series has no ${ed.language} row yet. Add one in Supabase → Table Editor → series (series “${ed.series}”, language ${ed.language}), then reload.`;
-  if (c.kind==="fmt") return `This book has no ${c.f}. Right-click → Add ${c.f} for this book, then edit it.`;
-  if (c.kind==="sb") return "This book has no story bible. Right-click → Add a story bible for this book, then edit it.";
-  if (c.kind==="aff") return "Affiliate links are worked out from the store IDs. Change the store link or ID columns they come from and this updates by itself.";
-  if (c.kind==="list") return "Story details are kept as lists in Supabase and can't be edited in the grid. Change them in Supabase → Table Editor → the story details tables (or in Notion if they sync from there).";
+  if (c.kind==="ser") return `The ${ed.series} series has no ${ed.language} information yet (series synopsis, series page, note). Add it, then fill this in.`;
+  if (c.kind==="fmt") return `This book has no ${c.f} yet. Add it (right-click → Add ${c.f} for this book), then fill this in.`;
+  if (c.kind==="sb") return "This book has no story bible yet. Add one (right-click → Add a story bible for this book), then fill this in.";
+  if (c.kind==="aff" || c.aff) return "Affiliate links are worked out from the store IDs. Change the store link or ID columns they come from and this updates by itself.";
+  if (c.kind==="list"){ const nk = notionKey(c);
+    return nk ? `This is edited in Notion, on the book's Notion page under ${nk==="story" ? "Story details" : "“🔄 Shared with Supabase”"}. The change comes back here at the next sync.` : "This list can't be edited in the grid. Ask Claude to change it."; }
   if (c.kind==="calc" && c.col==="min_age") return "Min Age is worked out from Rating. Change Rating (right-click the Rating column to send it to Notion) and this updates by itself.";
-  if (c.kind==="dbx") return "Dropbox links come from the daily Dropbox listing. Move or rename the folder in Dropbox and this follows by itself the next day; right-click → Open link to open the folder.";
-  if (c.kind==="info") return "This is worked out in Supabase (view edition_info) from other columns. Change the columns it comes from and it updates by itself.";
-  return "This column is read-only in the Catalog Editor. To change it, edit it in Supabase → Table Editor → " + (c.table || "its table") + ".";
+  if (c.kind==="dbx") return "Dropbox links come from the daily Dropbox listing. Move or rename the folder in Dropbox and this follows by itself the next day; right-click → Open link to open the folder." + (dbxStale ? ` The daily listing last ran ${dbxStale}, so this may be out of date.` : "");
+  if (c.kind==="info") return "This is worked out from other columns. Change the columns it comes from and it updates by itself.";
+  return "This column can't be changed in the Catalog Editor. Ask Claude if it needs changing.";
+}
+// The fix for a cell that can't be edited, as a button in the "can't be edited" popup: {label, run} or null.
+function whyFix(ed, c){
+  if (c.kind==="ser" && ed.series && !data.ser[rowKey(ed,c)]) return {label:`Add ${ed.language} series information for ${ed.series}`, run:()=>addSeriesLang(ed)};
+  if (c.kind==="fmt" && !data.fmt[rowKey(ed,c)] && c.f!=="eBook") return {label:`Add ${c.f} for this book`, run:()=>addFormat(ed, c.f, true)};
+  if (c.kind==="sb" && !data.sb[ed.file_name]) return {label:"Add a story bible for this book", run:()=>addStoryBible(ed, true)};
+  if (c.kind==="list" && notionKey(c)) return {label:"Open this book's Notion page", run:()=>openNotionPage(ed, notionKey(c))};
+  return null;
 }
 function showWhyNoEdit(ed, c){
   if (!ed || !c) return;
-  const why = whyNoEdit(ed, c);
+  const why = whyNoEdit(ed, c), fix = whyFix(ed, c);
   setStatus(`${c.label} can't be edited here. ${why}`, "warn");
-  alert(`${c.label} can't be edited here.\n\n${why}`);
+  $("#whytitle").textContent = `${c.label} can't be edited here`;
+  $("#whytext").textContent = why;
+  const b = $("#whyfix"); b.hidden = !fix; b.textContent = fix ? fix.label : ""; b.onclick = fix ? ()=>{ $("#whydlg").close(); fix.run(); } : null;
+  $("#whydlg").showModal(); (fix ? b : $("#whyclose")).focus();
 }
 // A cell gets a line when its format isn't offered for the book (no formats row, or marked Not offered; for the eBook see ebookOffered).
 // When the format is offered, an empty cell is a blank to fill, whether or not its store link / formats row exists yet.
@@ -2664,8 +2709,8 @@ function sortSummary(){
 
 let viewCols = [], viewRows = [];
 /* Yes/No cells: a dropdown in the cell (Yes first, then No, then blank). Picking one saves straight away. */
-/* A blank Yes/No cell looks empty (its "(blank)" text is only hidden by colour while the dropdown is not focused, so nothing changes when it opens). */
-const ynSelect = v => `<select class="yn${v==null?" blank":""}" aria-label="Yes or No"><option value="true"${v===true?" selected":""}>Yes</option><option value="false"${v===false?" selected":""}>No</option><option value=""${v==null?" selected":""}>(blank)</option></select>`;
+/* A blank Yes/No cell looks empty: its blank choice has no words. */
+const ynSelect = v => `<select class="yn${v==null?" blank":""}" aria-label="Yes or No"><option value="true"${v===true?" selected":""}>Yes</option><option value="false"${v===false?" selected":""}>No</option><option value=""${v==null?" selected":""}></option></select>`;
 /* "Click for Yes" cells: one click on a blank (or No) cell makes it Yes; a click on Yes makes it blank again. Saves straight away; Undo works. */
 const ycBtn = v => `<button type="button" class="yc${v==null?" blank":""}" title="${v===true ? "Click to make it blank" : "Click for Yes"}">${v===true ? "Yes" : v===false ? "No" : ""}</button>`;
 function ycShow(btn, v){ btn.className = "yc" + (v==null ? " blank" : ""); btn.textContent = v===true ? "Yes" : v===false ? "No" : ""; btn.title = v===true ? "Click to make it blank" : "Click for Yes"; }
@@ -3067,7 +3112,8 @@ document.addEventListener("copy", e=>{
   const n = msel.size; setStatus(`Copied ${n} cell${n>1?"s":""}.`,"ok");
 });
 /* Paste (⌘/Ctrl+V) with cells selected: one copied value goes into every selected editable cell; a copied block (rows/columns, e.g. from Excel
-   or from Copy here) goes in starting at the top-left selected cell. Saves to Supabase after a confirm; Undo reverses the whole paste at once. */
+   or from Copy here) goes in starting at the top-left selected cell. Into empty cells it pastes straight away and says so; it asks first
+   only when it would replace values (and says how many). Undo reverses the whole paste at once. */
 function parseTSV(t){
   const rows = [[""]]; let q = false;
   t = t.replace(/\r\n?/g,"\n");
@@ -3098,7 +3144,8 @@ document.addEventListener("paste", async e=>{
   const jobs = targets.filter(j=>{ const p = parseFor(j.c, j.text); return !p.ok || show(p.v) !== show(valueOf(j.ed, j.c)); });
   if (!jobs.length){ setStatus("Nothing to paste: those cells already have that, or none can be edited","ok"); return; }
   const what = one ? (grid[0][0] ? "“" + (grid[0][0].length>50 ? grid[0][0].slice(0,50)+"…" : grid[0][0]) + "”" : "a blank") : `${grid.length} row${grid.length>1?"s":""} × ${Math.max(...grid.map(l=>l.length))} column${Math.max(...grid.map(l=>l.length))>1?"s":""} of copied cells`;
-  if (!confirm(`Paste ${what} into ${jobs.length} cell${jobs.length>1?"s":""}?\n\nThis saves straight to Supabase. Undo reverses the whole paste.`)) return;
+  const filled = jobs.filter(j=>parseFor(j.c, j.text).ok && show(valueOf(j.ed, j.c)) !== "").length;   // cells that already have a value: only then ask first
+  if (filled && !confirm(`Paste ${what} into ${jobs.length} cell${jobs.length>1?"s":""}?\n\n${filled === jobs.length ? (filled===1 ? "That cell already has a value" : `All ${filled} already have a value`) : `${filled} of them already ${filled===1?"has a value":"have values"}`} that the paste replaces. Undo (⌘Z) reverses the whole paste.`)) return;
   undoGrp = Date.now(); let done = 0, skipped = 0, failed = 0;
   try{
     for (const j of jobs){
@@ -3125,6 +3172,49 @@ function parseFor(c, text){
   return {ok:true, v: text==="" ? null : text};
 }
 
+/* Delete / Backspace with cells selected clears them, after a confirm that says how many cells in which rows and columns.
+   Undo reverses them all in one step. Typing a character on a selected cell starts editing it with that character, like Excel.
+   Neither works while a text box, a popup, a menu or the search has focus. */
+const shortList = a => a.length <= 3 ? a.join(", ") : a.slice(0,3).join(", ") + ` and ${a.length-3} more`;
+async function clearSelected(){
+  const jobs = []; let locked = 0;
+  for (const k of msel){
+    const [r,ci] = k.split(",").map(Number), ed = viewRows[r], c = viewCols[ci]; if (!ed || !c) continue;
+    if (show(valueOf(ed, c)) === "") continue;   // already empty
+    if (c.kind==="diffall" || c.id==="info:long_synopsis" || !canEdit(ed, c)){ locked++; continue; }
+    jobs.push({td:cellAt(r,ci), ed, c, r, ci});
+  }
+  if (!jobs.length){ setStatus(locked ? `Nothing cleared: the selected cells with a value can't be edited here (click one and press Enter to see why).` : "Nothing to clear: the selected cells are already empty.", "ok"); return; }
+  jobs.sort((a,b)=>a.r-b.r || a.ci-b.ci);
+  const rows = [...new Set(jobs.map(j=>j.ed.file_name))], cols = [...new Set(jobs.map(j=>j.c.label))];
+  if (!confirm(`Clear ${jobs.length} cell${jobs.length>1?"s":""}?\n\n${rows.length>1?"Rows":"Row"}: ${shortList(rows)}\n${cols.length>1?"Columns":"Column"}: ${shortList(cols)}` +
+    (locked ? `\n\n${locked} other selected cell${locked>1?"s":""} can't be edited here and stay${locked>1?"":"s"} as ${locked>1?"they are":"it is"}.` : "") + `\n\nUndo (⌘Z) puts them all back in one step.`)) return;
+  undoGrp = Date.now(); let done = 0, failed = 0;
+  try{
+    for (const j of jobs){
+      const p = parseFor(j.c, ""), v = p.ok ? p.v : null;
+      setStatus(`Clearing ${done+1} of ${jobs.length}…`);
+      if (await saveCell(j.ed, j.c, v, valueOf(j.ed, j.c), j.td, true)) done++; else { failed = jobs.length - done; break; }
+    }
+  } finally { undoGrp = null; }
+  if (failed){ setStatus(`Stopped after ${done} cell${done===1?"":"s"}: the next one couldn't be cleared (${$("#status").textContent.replace(/^Not saved: /,"")}). ${failed} not cleared. Undo puts back the ${done} that were cleared.`, "bad"); return; }
+  setStatus(`Cleared ${done} cell${done===1?"":"s"}. Undo (⌘Z) puts them back.`, "ok");
+}
+document.addEventListener("keydown", e=>{
+  if (editing || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || !msel.size) return;
+  if (document.querySelector("dialog[open]") || ctxMenu) return;
+  const a = document.activeElement;
+  if (a && a !== document.body && !a.closest("#gridwrap")) return;   // a box, button or list outside the grid has focus
+  if (a && (/INPUT|TEXTAREA|SELECT|BUTTON/.test(a.tagName) || a.isContentEditable)) return;   // e.g. a Yes/No dropdown in a cell keeps its own keys
+  if (e.key==="Delete" || e.key==="Backspace"){ e.preventDefault(); clearSelected(); return; }
+  if (e.key.length !== 1 || headingOnlySel()) return;   // only a typed character (letters, digits, punctuation, space), and not on whole columns picked by their headings
+  const f = a && a.closest && a.closest("td[data-r]");
+  const td = f && msel.has(keyOf(f)) ? f : cellByKey(manchor); if (!td) return;
+  e.preventDefault();
+  if (!td.classList.contains("edit")){ const ed = viewRows[+td.dataset.r], c = viewCols[+td.dataset.c]; if (ed && c) setStatus(`${c.label} can't be edited here. ${whyNoEdit(ed, c)}`, "warn"); return; }
+  openEditor(td, e.key);
+});
+
 let editing = null; // {td, ed, c, old}
 /* left click only selects a cell; editing is right-click → Edit (or Enter / F2 on the selected cell) */
 $("#gridwrap").addEventListener("keydown", e=>{
@@ -3141,7 +3231,7 @@ function move(td, [dr,dc]){
   for (let i=0;i<500;i++){ r+=dr; c+=dc; if (c>=viewCols.length){c=0;r++;} if (c<0){c=viewCols.length-1;r--;}
     const n = cellAt(r,c); if (!n) return; if (n.classList.contains("edit")){ n.focus(); n.scrollIntoView({block:"nearest",inline:"nearest"}); return n; } }
 }
-function openEditor(td){
+function openEditor(td, typed){   // typed: the character she typed on the selected cell; it replaces the value, like Excel
   closeEditor(false);
   if ((viewCols[+td.dataset.c]||{}).kind==="diffall"){ openDiffDlg(viewRows[+td.dataset.r]); return; }
   if ((viewCols[+td.dataset.c]||{}).id==="info:long_synopsis"){ openSynDlg(viewRows[+td.dataset.r]); return; }
@@ -3152,7 +3242,7 @@ function openEditor(td){
   if (t==="pick"){
     const list = LISTCOL[c.table+"."+c.col];
     input = document.createElement("select");
-    const fill = sel => { input.innerHTML = `<option value="">(blank)</option>` + (REF[list]||[]).map(x=>`<option value="${esc(x.value)}">${esc(x.value)}${x.note ? " – " + esc(x.note) : ""}</option>`).join("") + `<option value="__add__">Add new value…</option>`; input.value = sel==null ? "" : sel; };
+    const fill = sel => { input.innerHTML = `<option value=""></option>` + (REF[list]||[]).map(x=>`<option value="${esc(x.value)}">${esc(x.value)}${x.note ? " – " + esc(x.note) : ""}</option>`).join("") + `<option value="__add__">Add new value…</option>`; input.value = sel==null ? "" : sel; };
     fill(old); input.style.margin="8px";
     input.addEventListener("change", async ()=>{
       if (input.value!=="__add__") return;
@@ -3171,7 +3261,7 @@ function openEditor(td){
     input.style.minHeight = Math.min(360, Math.max(120, 22*((old||[]).length+2))) + "px";
   } else if (t==="bool"){
     input = document.createElement("select");
-    input.innerHTML = `<option value="">(blank)</option><option value="true">Yes</option><option value="false">No</option>`;
+    input.innerHTML = `<option value=""></option><option value="true">Yes</option><option value="false">No</option>`;
     input.value = old==null ? "" : String(old); input.style.margin="8px";
   } else {
     input = document.createElement("textarea"); input.value = show(old);
@@ -3191,6 +3281,10 @@ function openEditor(td){
   editing = {td, ed, c, old, input, box, t};
   box.style.top = Math.max(8, Math.min(parseFloat(box.style.top), innerHeight - box.offsetHeight - 8)) + "px";
   input.focus(); if (input.tagName==="TEXTAREA"){ input.setSelectionRange(0,0); input.scrollTop = 0; }
+  if (typed){
+    if (input.tagName==="SELECT"){ const o = [...input.options].find(o=>o.value && o.value!=="__add__" && o.text.toLowerCase().startsWith(typed.toLowerCase())); if (o) input.value = o.value; }
+    else if (input.type!=="date"){ input.value = typed; input.setSelectionRange(typed.length, typed.length); }
+  }
   function onKey(ev){
     if (ev.key==="Escape"){ ev.preventDefault(); closeEditor(false); td.focus(); }
     else if (ev.key==="Enter" && !ev.shiftKey){ ev.preventDefault(); closeEditor(true); move(td,[1,0]) || td.focus(); }
@@ -3271,7 +3365,7 @@ async function offerAdd(err){
   try{
     if (h.startsWith("new_tags:")){
       const tags = h.slice(9).split(", ").filter(Boolean), many = tags.length > 1;
-      if (!confirm(`${tags.join(", ")} ${many?"are":"is"} not in Tag Vocab yet.\n\nAdd ${many?"them":"it"} as new tag${many?"s":""}? Its group and translations can be filled in later in tag_vocab.`)) return false;
+      if (!confirm(`${tags.join(", ")} ${many?"are":"is"} not in Tag Vocab yet.\n\nAdd ${many?"them":"it"} as new tag${many?"s":""}? Its group and translations can be filled in later in Tag Vocab.`)) return false;
       for (const tg of tags) await insertOne("tag_vocab", {english:tg, tag_group:"New (sort me)"});
       return true;
     }
@@ -3284,13 +3378,49 @@ async function offerAdd(err){
   }catch(e){ setStatus("Not added: " + friendly(e), "bad"); }
   return false;
 }
+/* Every error in her words: what went wrong and how to fix it. The database's own text is never shown alone:
+   it waits behind the Details button next to the status line (showErrDetail), for when Claude needs to look. */
 function friendly(err){
-  const m = err.message||String(err);
-  if (err.status===401 || /JWT|token/i.test(m)) return "your sign-in expired — reload the page and sign in again.";
-  if (/promo_lines_language_promo_line_key/i.test(m)) return "that wording is already another promo line. Pick it in Promo Line instead.";
-  if (/row-level security|permission|0 rows/i.test(m)) return lastHadSignIn ? "you don't have permission to change this." : "this tab isn't signed in any more — reload the page and sign in again.";
-  return m;
+  const raw = (err && (err.message || err.msg)) || String(err || ""), code = (err && err.code) || "", st = err && err.status;
+  const say = msg => { showErrDetail(raw + (err && err.details && err.details !== raw ? "\n" + err.details : "") + (code ? `\n(code ${code})` : "") + (st ? ` (answer ${st})` : "")); return msg; };
+  if (st===401 || /JWT|token/i.test(raw)) return say("your sign-in expired. Reload the page and sign in again.");
+  if (/promo_lines_language_promo_line_key/i.test(raw)) return say("that wording is already another promo line. Pick it in Promo Line instead.");
+  if (/row-level security|permission|0 rows/i.test(raw) || code==="42501") return say(lastHadSignIn
+    ? "you don't have permission to change this (or it was just deleted elsewhere). Reload the page and sign in again with Touch ID or your authenticator code; if it still fails, ask the owner for editor access."
+    : "this tab isn't signed in any more. Reload the page and sign in again.");
+  if (/Failed to fetch|NetworkError|Load failed|network/i.test(raw) && !st) return say("the catalog couldn't be reached. Check your internet connection, then try again.");
+  if (code==="57014" || /statement timeout|canceling statement/i.test(raw)) return say("the catalog took too long to answer. Try again in a moment; if it keeps happening, show fewer books or columns.");
+  if (code==="23505" || /duplicate key/i.test(raw)){ const m = /\)=\((.*)\) already exists/.exec((err && err.details) || raw);
+    return say(`${m ? "“" + m[1] + "”" : "that value"} is already used by another book, and it has to be unique. Check it, or change the other book first.`); }
+  if (code==="23502" || /null value in column/i.test(raw)) return say("this can't be left empty. Type a value, or press Undo to put the old one back.");
+  if (code==="23503" || /foreign key/i.test(raw)) return say("that value has to match something already in the catalog (a file name, a series or a list value), and it doesn't. Check the spelling.");
+  if (code==="23514" || /check constraint/i.test(raw)) return say("that value isn't allowed in this column. Check how other books have it and type it the same way.");
+  if (/^22/.test(code) && code!=="22001" || /invalid input syntax|out of range/i.test(raw)) return say("that value isn't the right kind for this column (a number, a date or Yes/No). Retype it.");
+  if (code==="22001" || /value too long/i.test(raw)) return say("that text is too long for this column. Shorten it.");
+  if (code==="P0001"){   // messages the catalog's own checks write: already in plain words; only their table names are changed
+    const t = raw.replace(/Add it to tag_vocab first\.?/, "Save again and choose to add it to Tag Vocab.")
+                 .replace(/^Deleting from \S+ is switched off to prevent accidents\..*$/s, "Deleting is switched off to prevent accidents. Ask Claude to delete it on purpose.")
+                 .replace(/ row\(s\) of \S+\./, " book(s).");
+    if (t !== raw) say(t);
+    return t;
+  }
+  if (code==="42P01" || code==="42703" || /^PGRST2/.test(code) || st===404) return say("the catalog doesn't have what the editor asked for (a column may have been renamed or removed). Reload the page; if it still happens, tell Claude.");
+  if (st >= 500) return say("Supabase had a problem answering. Try again in a moment; if it keeps happening, reload the page.");
+  if (st) return say("the catalog didn't accept this. Check the value and try again; if it keeps happening, tell Claude what you were doing.");
+  if (err instanceof TypeError || err instanceof ReferenceError || err instanceof SyntaxError) return say("something went wrong in the editor. Reload the page and try again; if it keeps happening, tell Claude what you were doing.");
+  return raw;   // the editor's own messages are already in plain words
 }
+// "Details" next to the status line: the database's own text of the last error (for Claude), shown only when asked.
+let lastErrRaw = "";
+function showErrDetail(raw){ lastErrRaw = String(raw || "").trim(); $("#errmore").classList.toggle("hidden", !lastErrRaw); }
+$("#errmore").onclick = e=>{
+  e.stopPropagation(); document.querySelectorAll(".qmpop.errpop").forEach(x=>x.remove());
+  const p = document.createElement("div"); p.className = "qmpop errpop"; p.style.userSelect = "text";
+  p.textContent = "What the database said (for Claude):\n" + lastErrRaw;
+  const r = e.target.getBoundingClientRect(); p.style.left = Math.max(8, Math.min(r.left, innerWidth - 340)) + "px"; p.style.top = (r.bottom + 6) + "px";
+  document.body.appendChild(p);
+  setTimeout(()=>document.addEventListener("click", function off(ev){ if (!p.contains(ev.target)){ p.remove(); document.removeEventListener("click", off); } }), 0);
+};
 const PATCH = {"Prefer":"return=representation"};
 async function patchOne(table, filter, body){
   const rows = await api("PATCH", `${table}?${filter}`, body, PATCH);
@@ -3303,10 +3433,18 @@ async function insertOne(table, body){
   return rows[0];
 }
 async function delWhere(table, filter){ await api("DELETE", `${table}?${filter}`, null, PATCH); }
-async function addFormat(ed, f){
-  if (!confirm(`Add ${f} for "${ed.title||ed.file_name}"?\n\nThis creates an empty ${f} row in Supabase so you can fill in its price, ISBN and so on. Undo does not remove it.`)) return;
+async function addFormat(ed, f, asked){   // asked: she already pressed a button that says what it does
+  if (!asked && !confirm(`Add ${f} for "${ed.title||ed.file_name}"?\n\nThis adds an empty ${f} for this book so you can fill in its price, ISBN and so on. Undo does not remove it.`)) return;
   try{ data.fmt[ed.file_name+"|"+f] = await insertOne("formats", {file_name:ed.file_name, format:f}); renderGrid(); setStatus(`Added ${f} for ${ed.title||ed.file_name}`,"ok"); }
   catch(err){ setStatus("Not added: " + friendly(err), "bad"); }
+}
+// "Add Italian series information": the series' row for this book's language, so its series columns can be filled in.
+async function addSeriesLang(ed){
+  try{
+    const r = await insertOne("series", {series:ed.series, language:ed.language});
+    data.ser[ed.series+"|"+ed.language] = r; renderGrid();
+    setStatus(`Added ${ed.language} series information for ${ed.series}. Its series columns can be filled in now.`, "ok");
+  }catch(err){ setStatus("Not added: " + friendly(err), "bad"); }
 }
 // Right-click → Mark <format> as offered / not offered: sets formats.not_offered (makes the eBook row if the book has none yet).
 async function setOffered(ed, f, yes){
@@ -3318,8 +3456,8 @@ async function setOffered(ed, f, yes){
     renderGrid(); setStatus(`${f} marked as ${yes ? "offered" : "not offered"} for ${name}`, "ok");
   } catch(err){ setStatus("Not changed: " + friendly(err), "bad"); }
 }
-async function addStoryBible(ed){
-  if (!confirm(`Add a story bible for "${ed.title||ed.file_name}"?\n\nThis creates an empty story bible row in Supabase so you can fill in its ISBN, publication date and so on. Undo does not remove it.`)) return;
+async function addStoryBible(ed, asked){
+  if (!asked && !confirm(`Add a story bible for "${ed.title||ed.file_name}"?\n\nThis adds an empty story bible for this book so you can fill in its ISBN, publication date and so on. Undo does not remove it.`)) return;
   try{ data.sb[ed.file_name] = await insertOne("story_bibles?select="+SB_SELECT, {file_name:ed.file_name}); renderGrid(); setStatus(`Added a story bible for ${ed.title||ed.file_name}`,"ok"); }
   catch(err){ setStatus("Not added: " + friendly(err), "bad"); }
 }
@@ -3486,7 +3624,20 @@ document.addEventListener("keydown", e=>{
 });
 
 /* ---------- status ---------- */
-function setStatus(t, kind){ const s = $("#status"); s.textContent = t; s.title = t; s.className = kind||""; checkStatusCut(); }
+/* The daily Dropbox listing (run on the Mac) saves when it last ran in settings (dropbox_listing_at). More than 2 days ago:
+   one short line in the status area says so; nothing when it is current. Checked at start and every 3 hours. */
+let dbxStale = "", dbxTimer = null;
+async function checkDropboxListing(){
+  try{
+    const r = (await api("GET","settings?select=value,updated_at&key=eq.dropbox_listing_at")) || [];
+    const iso = v => String(v||"").trim().replace(" ","T").replace(/(\.\d{3})\d+/,"$1").replace(/([+-]\d\d)$/,"$1:00");
+    const t = r[0] ? (Date.parse(iso(r[0].value)) || Date.parse(iso(r[0].updated_at))) : NaN;
+    dbxStale = t && Date.now() - t > 2*864e5 ? new Date(t).toLocaleDateString("en-US", {month:"short", day:"numeric"}) : "";
+  }catch(e){ dbxStale = ""; }   // can't tell: say nothing
+  const n = $("#dbxstale"); n.textContent = dbxStale ? `Dropbox listing last updated ${dbxStale} — the daily run on the Mac has stopped.` : ""; n.classList.toggle("hidden", !dbxStale);
+  if (!dbxTimer) dbxTimer = setInterval(checkDropboxListing, 3*3600e3);
+}
+function setStatus(t, kind){ const s = $("#status"); s.textContent = t; s.title = t; s.className = kind||""; if (kind==="ok") showErrDetail(""); checkStatusCut(); }
 function checkStatusCut(){ const s = $("#status"); requestAnimationFrame(()=>{ if (s.classList.contains("open")) return; s.classList.toggle("cut", s.scrollWidth > s.clientWidth + 1); }); }
 $("#status").addEventListener("click", ()=>{ const s = $("#status"); if (s.classList.contains("open")) { s.classList.remove("open"); checkStatusCut(); } else if (s.classList.contains("cut")) s.classList.add("open"); });
 window.addEventListener("resize", checkStatusCut);
@@ -3926,11 +4077,11 @@ function slCol(b){
   const id = `sl:${b.store}|${b.format}|${b.link_type}`;
   return COLMAP[id] || {id, kind:"sl", s:b.store, f:b.format, lt:b.link_type, table:"store_links", label:`${b.store} ${b.format} ${b.link_type}`};
 }
-async function slSave(b, v){
-  const ed = data.editions.find(e=>e.file_name===b.file_name); if (!ed) throw new Error("book not found");
+async function slSave(b, v, auto){   // auto: found by the editor, not typed by her, so it stays off the Undo stack
+  const ed = data.editions.find(e=>e.file_name===b.file_name); if (!ed) throw new Error("That book isn't in the catalog any more. Reload the page.");
   const c = slCol(b), k = `${b.file_name}|${b.store}|${b.format}|${b.link_type}`;
   const old = data.sl[k] ? data.sl[k].link_or_id : null;
-  if (!(await saveCell(ed, c, v, old, null, true))) throw new Error($("#status").textContent.replace(/^Not saved: /,""));
+  if (!(await saveCell(ed, c, v, old, null, !auto))) throw new Error($("#status").textContent.replace(/^Not saved: /,""));
   slChanged++;
 }
 /* Apple and Google Play lookups, from this browser */
@@ -3992,8 +4143,9 @@ async function slLook(b){
 }
 
 /* Automatic lookups in the background: books added recently (when the editor opens) and a book whose
-   store links or eBook ISBN were just saved. Only ISBN matches are saved (and can be undone with Undo);
-   each link is saved at most once per visit, so a link you clear or undo isn't put back. */
+   store links or eBook ISBN were just saved. Only ISBN matches are saved. They are not put on the Undo stack
+   (⌘Z undoes only her own edits); the status line says what was filled and why, and clearing the cell removes one.
+   Each link is saved at most once per visit, so a link she clears isn't put back. */
 const SL_RECENT_DAYS = 60;
 const slAutoDone = new Set(), slAutoAsked = new Map(), slAutoWait = new Map();
 let slAutoQueue = [], slAutoRunning = false;
@@ -4033,7 +4185,7 @@ async function slAutoFind(files){
   slAutoQueue.push(...files);
   if (slAutoRunning) return;
   slAutoRunning = true;
-  const saved = [];
+  const saved = new Map();   // file name -> the columns filled for it
   try{
     while (slAutoQueue.length){
       const batch = [...new Set(slAutoQueue.splice(0))];
@@ -4048,15 +4200,15 @@ async function slAutoFind(files){
         const ed = data.editions.find(e=>e.file_name===b.file_name); if (!ed) continue;
         const k = slKey(b), old = data.sl[k] ? data.sl[k].link_or_id : null;
         const was = ulComplete(b.file_name);
-        if (await saveCell(ed, slCol(b), f.value, old, null, true)){
-          saved.push(`${b.store} for ${b.title}`);
+        if (await saveCell(ed, slCol(b), f.value, old, null, false)){
+          (saved.get(b.file_name) || saved.set(b.file_name, []).get(b.file_name)).push(slCol(b).label);
           if (!was && ulComplete(b.file_name) && !ulQueue.includes(b.file_name)){ ulQueue.push(b.file_name); ulShow(); }
         }
       }
     }
   }finally{
     slAutoRunning = false;
-    if (saved.length) setStatus(`Found by eBook ISBN and saved: ${saved.join(", ")}.`, "ok");
+    if (saved.size) setStatus([...saved].map(([f, cols])=>`Found ${cols.length} store link${cols.length>1?"s":""} for ${f} (from its eBook ISBN): ${cols.join(", ")}`).join("; ") + ". To remove one, clear its cell.", "ok");
   }
 }
 function slRender(){
@@ -4103,7 +4255,7 @@ async function slRun(files){
       const f = await slLook(b);
       if (f && f.sure && !slAutoDone.has(slKey(b))){
         slAutoDone.add(slKey(b));
-        try{ await slSave(b, f.value); auto++; b.saved = true; continue; }catch(err){ b.why = "Not saved: " + friendly(err); }
+        try{ await slSave(b, f.value, true); auto++; b.saved = true; continue; }catch(err){ b.why = "Not saved: " + friendly(err); }
       }
       if (f){ b.value = f.value; b.why = b.why || f.why; } else b.why = b.why || slLookWhy;
     }
@@ -4111,7 +4263,7 @@ async function slRun(files){
       if (b.saved) continue;
       const w = b.value ? null : slWorkedOut(b, products);
       if (w && w.sure){
-        try{ slMsg(`Saving ${b.store} ${b.format} for ${b.title}…`); await slSave(b, w.value); auto++; continue; }catch(err){ b.why = "Not saved: " + friendly(err); }
+        try{ slMsg(`Saving ${b.store} ${b.format} for ${b.title}…`); await slSave(b, w.value, true); auto++; continue; }catch(err){ b.why = "Not saved: " + friendly(err); }
       }
       if (w){ b.value = w.value; b.why = b.why || w.why; }
       slRows.push(b);
