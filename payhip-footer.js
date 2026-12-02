@@ -7,7 +7,14 @@
    browser and used at once; a copy more than an hour old is renewed in the background.  The footer
    asks again straight away, and waits up to 1.5 seconds for the answer, when the page is a Payhip product the held copy
    does not know (a book published since), or when the address ends in ?fresh.  If Supabase does not
-   answer in time the footer starts with what it holds, or with what is written into it. */
+   answer in time the footer starts with what it holds, or with BUILT_IN: the same snapshot as it
+   stood when the footer was built (footer-snapshot.json, put in by build-footer.py), so the
+   footer carries no hand-kept copy of the catalogue that could drift from it.
+
+   Only the blocks marked @after-snapshot in Payhip-footer-pasted wait for it (the format picker,
+   the header's badges and tags, You Might Also Like, the search bar's collections); the rest start
+   at once, so a first visit is not held up by Supabase. build-footer.py refuses a block that reads
+   the snapshot, or what a waiting block makes, without the mark. */
 (function () {
   "use strict";
   var API = "https://qurcnkeqxfqqfnygkpmd.supabase.co/rest/v1/site_snapshot?id=eq.1&select=data";
@@ -17,6 +24,9 @@
   var RENEW_AFTER = 3600000;
   var ASK_GAP = 60000;
   var LONGEST_WAIT = 1500;
+
+  /* The snapshot as it stood at build time (footer-snapshot.json). */
+  var BUILT_IN = {"v":1,"books":[{"b":["USA Today Bestseller","Rated E"],"d":"2017-09-18","l":"English","n":1,"p":[["Audiobook","pGlE9","The Dragon's Treasure: Seven Kingdoms Book 1 (Au...",9.99,"Live"],["eBook","RjEZp","The Dragon's Treasure: Seven Kingdoms Book 1 (eB...",4.99,"Live"],["Paperback","1mzNq","The Dragon's Treasure: Seven Kingdoms Book 1 (Pa...",16.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"The Dragon's Treasure","au":["6 hours 3 minutes","David Brenin"],"pg":"182 (6x9) pages","tg":["Medium Burn","Transformation","King","Underdog","Mythical Creatures","Witch"],"rec":["The Portal"]},{"b":["Rated E"],"d":"2017-12-19","l":"English","n":2,"p":[["eBook","JVI9W","The Sea King's Lady: Seven Kingdoms Book 2 (eBoo...",6.99,"Live"],["Paperback","GOa3R","The Sea King's Lady: Seven Kingdoms Book 2 (Pape...",16.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"The Sea King's Lady","au":["6 hours 41 minutes","David Brenin"],"pg":"208 (6x9) pages","tg":["Slow Burn","Transformation","Mythical Creatures","Witch","King","Other World"],"rec":["The Portal","Wynter and the Stone Dragon"]},{"b":["Rated E"],"d":"2018-01-30","l":"English","n":3,"p":[["eBook","R2fj0","A Witch's Touch: Seven Kingdoms Book 3 (eBook)",6.99,"Live"],["Paperback","haE40","A Witch's Touch: Seven Kingdoms Book 3 (Paperbac...",16.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"A Witch's Touch","au":["6 hours 54 minutes","David Brenin"],"pg":"222 (6x9) pages","tg":["Slow Burn","Female Warrior","Animal Lover","Bow and Arrow","Mythical Creatures","Witch"],"rec":["The Portal","Wynter and the Stone Dragon","Touch of Frost"]},{"b":["Rated E"],"d":"2018-05-08","l":"English","n":4,"p":[["eBook","H2z3C","The Sea Witch's Redemption: Seven Kingdoms Book ...",6.99,"Live"],["Paperback","chQ9D","The Sea Witch's Redemption: Seven Kingdoms Book ...",16.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"The Sea Witch's Redemption","au":["7 hours 22 minutes","David Brenin"],"pg":"230 (6x9) pages","tg":["Fast Burn","Polyamory","Mythical Creatures","Witch","Nerdy Outdoor Hero"],"rec":["Wynter and the Stone Dragon","Gracie's Touch","A Warrior's Heart","Touch of Frost"]},{"b":["Rated E"],"d":"2019-09-11","l":"English","n":5,"p":[["eBook","JqgYj","Ruth and The King of the Giants: Seven Kingdoms ...",6.99,"Live"],["Paperback","wkj3l","Ruth and The King of the Giants: Seven Kingdoms ...",16.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"Ruth and the King of the Giants","au":["6 hours 45 minutes","David Brenin"],"pg":"222 (6x9) pages","tg":["Slow Burn","Transformation","Mythical Creatures","King","Other World","Fairy Tale"],"rec":["The Portal","Wynter and the Stone Dragon","Gracie's Touch","A Warrior's Heart"]},{"b":["Rated E"],"d":"2019-12-16","l":"English","n":6,"p":[["eBook","Krugy","The Magic Shell: Seven Kingdoms Book 6 (eBook)",6.99,"Live"],["Paperback","OzjUs","The Magic Shell: Seven Kingdoms Book 6 (Paperbac...",16.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"The Magic Shell","au":["8 hours 10 minutes","David Brenin"],"pg":"262 (6x9) pages","tg":["Medium Burn","Enemies to Lovers","Second Chance At Love","Royal Female","Bad Boy","Mythical Creatures"],"rec":["Wynter and the Stone Dragon","The Portal","Touch of Frost","Gracie's Touch"]},{"b":["Rated E"],"d":"2020-03-10","l":"English","n":7,"p":[["eBook","Mw9QG","A Pirate's Wish: Seven Kingdoms Book 7 (eBook)",6.99,"Live"],["Paperback","Kugcb","A Pirate's Wish: Seven Kingdoms Book 7 (Paperbac...",16.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"A Pirate's Wish","au":["8 hours 22 minutes","David Brenin"],"pg":"338 (6x9) pages","tg":["Medium Burn","King","Pirate","Fish Out of Water","Mischievous","Investigative"],"rec":["Gracie's Touch","Wynter and the Stone Dragon","A Warrior's Heart","Abducting Abby"]},{"b":["Rated E"],"d":"2020-09-22","l":"English","n":8,"p":[["eBook","MTSiG","The Monster's Caress: A Seven Kingdoms Tale 8 (e...",6.99,"Live"],["Paperback","OAeQ2","The Monster's Caress: Seven Kingdoms Book 8 (Pap...",16.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"The Monster's Caress","au":["8 hours 49 minutes","David Brenin"],"pg":"314 (6x9) pages","tg":["Slow Burn","Transformation","Queen","Mythical Creatures","Animal Lover","Spy"],"rec":["The Portal","A Dragonling's Easter","A Dragonling's Haunted Halloween","A Warrior's Heart"]},{"b":["Quick Escape","Rated G"],"l":"English","n":9,"p":[["Bundle","7U1Z3","Ashure's New Year Wish: A Seven Kingdoms Tale Da...",2.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"Ashure's New Year's Wish","an":true,"tg":["No Romance","Holiday","Pirate","Comedy","Mischievous","Mythical Creatures"]},{"b":["Quick Escape","Rated G"],"l":"English","n":10,"p":[["Bundle","i8aM2","Roo and the Golden Coin: A Seven Kingdoms Tale D...",2.99,"Live"]],"s":"A Seven Kingdoms Tale","t":"Roo and the Golden Coin","an":true,"tg":["No Romance","King","Mythical Creatures","Other World","Family Adventure","Dragon"]},{"b":["USA Today Bestseller","Rated E"],"d":"2020-08-20","l":"French","n":1,"s":"Les Sept Royaumes","t":"Le tr\u00e9sor du dragon","pg":"228 (6x9) pages","tg":["Passion progressive","Transformation","Roi","Outsider","Sorci\u00e8re","Cr\u00e9atures mythiques"]},{"b":["Rated E"],"d":"2020-09-03","l":"French","n":2,"s":"Les Sept Royaumes","t":"L'\u00e9pouse du roi des mers","pg":"254 (6x9) pages","tg":["Passion lente","Transformation","Roi","Sorci\u00e8re","Cr\u00e9atures mythiques","Autre monde"]},{"b":["Rated E"],"d":"2020-10-14","l":"French","n":3,"s":"Les Sept Royaumes","t":"La caresse d'une sorci\u00e8re","pg":"270 (6x9) pages","tg":["Passion lente","Guerri\u00e8re","Sorci\u00e8re","Amoureux des animaux","Cr\u00e9atures mythiques","Arc et fl\u00e8ches"]},{"b":["Rated E"],"d":"2020-11-25","l":"French","n":4,"s":"Les Sept Royaumes","t":"La r\u00e9demption de la Sorci\u00e8re des Mers","pg":"278 (6x9) pages","tg":["Passion imm\u00e9diate","Polyamour","H\u00e9ros geek et aventurier","Sorci\u00e8re","Cr\u00e9atures mythiques"]},{"b":["Rated E"],"d":"2020-12-30","l":"French","n":5,"s":"Les Sept Royaumes","t":"Ruth et le Roi des G\u00e9ants","pg":"272 (6x9) pages","tg":["Passion lente","Transformation","Roi","Cr\u00e9atures mythiques","Autre monde","Conte de f\u00e9es"]},{"b":["Rated E"],"d":"2021-02-26","l":"French","n":6,"s":"Les Sept Royaumes","t":"Le coquillage magique","pg":"326 (6x9) pages","tg":["Passion progressive","Seconde chance en amour","Ennemis devenus amants","Femme de sang royal","Mauvais gar\u00e7on","Cr\u00e9atures mythiques"]},{"b":["Rated E"],"d":"2021-03-31","l":"French","n":7,"s":"Les Sept Royaumes","t":"Le v\u0153u d'un pirate","pg":"346 (6x9) pages","tg":["Passion progressive","Roi","Pirate","Enqu\u00eate","Espi\u00e8gle","Poisson hors de l'eau"]},{"b":["Rated E"],"d":"2021-05-25","l":"French","n":8,"s":"Les Sept Royaumes","t":"La tendresse du monstre","pg":"340 (6x9) pages","tg":["Passion lente","Transformation","Reine","Espionnage","Amoureux des animaux","Cr\u00e9atures mythiques"]},{"b":["Quick Escape","Rated G"],"l":"French","n":8,"s":"Les Sept Royaumes","t":"Roo et la Pi\u00e8ce d'Or","an":true,"tg":["Sans romance","Roi","Cr\u00e9atures mythiques","Autre monde","Aventure en famille","Dragon"]},{"b":["Quick Escape","Rated G"],"l":"French","n":8,"s":"Les Sept Royaumes","t":"Le v\u0153u de Nouvel An d'Ashure","an":true,"tg":["Sans romance","F\u00eates","Pirate","Cr\u00e9atures mythiques","Com\u00e9die","Espi\u00e8gle"]},{"b":["USA Today Bestseller","Rated E"],"d":"2021-02-22","l":"German","n":1,"s":"Die Sieben K\u00f6nigreiche","t":"Der Drachenschatz","pg":"228 (6x9) pages","tg":["Mittlere Romanze","Verwandlung","K\u00f6nig","Au\u00dfenseiter","Hexe","Fabelwesen"]},{"b":["Rated E"],"d":"2021-04-02","l":"German","n":2,"s":"Die Sieben K\u00f6nigreiche","t":"Die Gemahlin des Meeresk\u00f6nigs","pg":"252 (6x9) pages","tg":["Langsame Romanze","Verwandlung","K\u00f6nig","Hexe","Fabelwesen","Andere Welt"]},{"b":["Rated E"],"d":"2021-06-01","l":"German","n":3,"s":"Die Sieben K\u00f6nigreiche","t":"Die Ber\u00fchrung der Hexe","pg":"266 (6x9) pages","tg":["Langsame Romanze","Kriegerin","Hexe","Tierliebe","Fabelwesen","Pfeil und Bogen"]},{"b":["Rated E"],"d":"2021-07-20","l":"German","n":4,"s":"Die Sieben K\u00f6nigreiche","t":"Die Erl\u00f6sung der Meerhexe","pg":"268 (6x9) pages","tg":["Schnelle Romanze","Polyamorie","Nerdiger Naturbursche","Hexe","Fabelwesen"]},{"b":["Rated E"],"d":"2021-10-14","l":"German","n":5,"s":"Die Sieben K\u00f6nigreiche","t":"Ruth und der K\u00f6nig der Riesen","pg":"260 (6x9) pages","tg":["Langsame Romanze","Verwandlung","K\u00f6nig","Fabelwesen","Andere Welt","M\u00e4rchen"]},{"b":["Rated E"],"d":"2021-11-23","l":"German","n":6,"s":"Die Sieben K\u00f6nigreiche","t":"Die Zaubermuschel","pg":"312 (6x9) pages","tg":["Mittlere Romanze","Zweite Chance f\u00fcr die Liebe","Feinde werden Liebende","K\u00f6nigliche Frau","Bad Boy","Fabelwesen"]},{"b":["Rated E"],"d":"2022-03-15","l":"German","n":7,"s":"Die Sieben K\u00f6nigreiche","t":"Der Wunsch des Piraten","pg":"326 (6x9) pages","tg":["Mittlere Romanze","K\u00f6nig","Pirat","Ermittlung","Schelmisch","Fisch auf dem Trockenen"]},{"b":["Rated E"],"d":"2022-04-21","l":"German","n":8,"s":"Die Sieben K\u00f6nigreiche","t":"Die Zuneigung des Monsters","pg":"332 (6x9) pages","tg":["Langsame Romanze","Verwandlung","K\u00f6nigin","Spionage","Tierliebe","Fabelwesen"]},{"b":["USA Today Bestseller","Rated E"],"d":"2021-05-21","l":"Italian","n":1,"s":"I Sette Regni","t":"Il tesoro del drago","pg":"218 (6x9) pages","tg":["Passione graduale","Trasformazione","Re","Sfavorito","Strega","Creature mitiche"]},{"b":["Rated E"],"d":"2021-08-11","l":"Italian","n":2,"s":"I Sette Regni","t":"La dama del Re del Mare","pg":"246 (6x9) pages","tg":["Passione lenta","Trasformazione","Re","Strega","Creature mitiche","Altro mondo"]},{"b":["Rated E"],"d":"2021-11-04","l":"Italian","n":3,"s":"I Sette Regni","t":"Il tocco di una strega","pg":"256 (6x9) pages","tg":["Passione lenta","Guerriera","Strega","Amante degli animali","Creature mitiche","Arco e frecce"]},{"b":["Rated E"],"d":"2021-11-18","l":"Italian","n":4,"s":"I Sette Regni","t":"La redenzione della Strega del Mare","pg":"264 (6x9) pages","tg":["Passione immediata","Poliamore","Eroe nerd avventuroso","Strega","Creature mitiche"]},{"b":["Rated E"],"d":"2021-12-02","l":"Italian","n":5,"s":"I Sette Regni","t":"Ruth e il Re dei Giganti","pg":"254 (6x9) pages","tg":["Passione lenta","Trasformazione","Re","Creature mitiche","Altro mondo","Fiaba"]},{"b":["Rated E"],"d":"2022-01-20","l":"Italian","n":6,"s":"I Sette Regni","t":"La conchiglia magica","pg":"308 (6x9) pages","tg":["Passione graduale","Seconda occasione in amore","Da nemici ad amanti","Donna di sangue reale","Ragazzo ribelle","Creature mitiche"]},{"b":["Rated E"],"d":"2022-03-22","l":"Italian","n":7,"s":"I Sette Regni","t":"Il desiderio di un pirata","pg":"318 (6x9) pages","tg":["Passione graduale","Re","Pirata","Indagine","Birichino","Pesce fuor d'acqua"]},{"b":["Rated E"],"d":"2022-05-18","l":"Italian","n":8,"s":"I Sette Regni","t":"La carezza del mostro","pg":"322 (6x9) pages","tg":["Passione lenta","Trasformazione","Regina","Spionaggio","Amante degli animali","Creature mitiche"]},{"b":["Wishing Shelf Book Award Finalist","Rated G"],"d":"2015-10-06","l":"English","n":1,"p":[["Audiobook","V7lAd","Voyage of the Defiance: Breaking Free Book 1 (Au...",9.99,"Live"],["eBook","SnR7E","Voyage of the Defiance: Breaking Free Book 1 (eB...",6.99,"Live"],["Paperback","cskvm","Voyage of the Defiance: Breaking Free Book 1 (Pa...",16.99,"Live"]],"s":"Breaking Free","t":"Voyage of the Defiance","au":["7 hours 56 minutes","Suzanne Elise Freeman"],"pg":"236 (6x9) pages","tg":["No Romance","Transformation","Teens","Angst","Survival","Runaway"],"rec":["Dust 2: A New World Order","Dust: Before and After"]},{"b":["Rated T"],"d":"2017-01-10","l":"English","n":2,"p":[["Audiobook","RSQJV","Capture of the Defiance: Breaking Free Book 2 (A...",9.99,"Live"],["eBook","rfo0v","Capture of the Defiance: Breaking Free Book 2 (e...",6.99,"Live"],["Paperback","aFUoS","Capture of the Defiance: Breaking Free Book 2 (P...",16.99,"Live"]],"s":"Breaking Free","t":"Capture of the Defiance","au":["7 hours 1 minute","Paul Heitsch"],"pg":"228 (6x9) pages","tg":["Slow Burn","Second Chance At Love","Abduction","Spy","Other Countries","Investigative"],"rec":["Dust: Before and After","Dust 2: A New World Order"]},{"b":["Wishing Shelf Book Award Finalist","Rated G"],"d":"2026-09-03","l":"French","n":1,"p":[["eBook","Q4WND","Le Voyage du Defiance: Un Vent de Libert\u00e9, Tome ...",5.99,"Live"]],"s":"Un vent de libert\u00e9","t":"Le Voyage du Defiance","tg":["Sans romance","Transformation","Adolescents","Tourment","Survie","En fuite"]},{"b":["Rated T"],"d":"2026-10-01","l":"French","n":2,"p":[["eBook","TzwSJ","La Capture du Defiance: Un vent de libert\u00e9, Tome...",6.99,"Live"]],"s":"Un vent de libert\u00e9","t":"La Capture du Defiance","tg":["Passion lente","Seconde chance en amour","Enl\u00e8vement","Espionnage","Autres pays","Enqu\u00eate"]},{"b":["Quick Escape","Rated T"],"d":"2016-12-18","l":"English","n":0,"p":[["Audiobook","1ArqP","Tilly Gets Her Man: Cosmos' Gateway Series Short...",4.99,"Live"],["Paperback","SDPVr","Tilly Gets Her Man: A Cosmos' Gateway Series Sho...",9.99,"Live"]],"s":"Cosmos' Gateway","t":"Tilly Gets Her Man","au":["37 minutes","P.J. Ochlan"],"tg":["Fast Burn","Genius","Abduction","Flirt","University","All Human Cast"],"rec":["Yolanda's Ray of Sunshine","Dust: Before and After","Honor Bound","The Dragonlings' Very Special Valentine"]},{"b":["Rated E"],"d":"2010-12-01","l":"English","n":1,"p":[["Audiobook","0oPwi","Tink's Neverland: Cosmos' Gateway Book 1 (Audiob...",9.99,"Live"],["Paperback","hxw1v","Tink's Neverland: Cosmos' Gateway Book 1 (Paperb...",16.99,"Live"]],"s":"Cosmos' Gateway","t":"Tink's Neverland","au":["7 hours 42 minutes","Suzanne Elise Freeman"],"pg":"234 (6x9) pages","tg":["Medium Burn","Rita (Crossover)","Transformation","Genius","Portal","Comedy"],"rec":["Something About Aimee","Lily's Cowboys"]},{"b":["Rated E"],"d":"2012-07-30","l":"English","n":2,"p":[["Audiobook","kA1UD","Hannah's Warrior: Cosmos' Gateway Book 2 (Audiob...",9.99,"Live"],["Paperback","B1wdb","Hannah's Warrior: Cosmos' Gateway Book 2 (Paperb...",16.99,"Live"]],"s":"Cosmos' Gateway","t":"Hannah's Warrior","au":["7 hours 3 minutes","Suzanne Elise Freeman"],"pg":"200 (6x9) pages","tg":["Medium Burn","Rita (Crossover)","Transformation","Quiet Heroine","Other World","Portal"],"rec":["Something About Aimee","Lily's Cowboys","Dalla's Royal Guards"]},{"b":["Rated E"],"d":"2012-11-01","l":"English","n":3,"p":[["Audiobook","pysbq","Tansy's Titan: Cosmos' Gateway Book 3 (Audiobook...",9.99,"Live"],["Paperback","y9TuG","Tansy's Titan: Cosmos' Gateway Book 3 (Paperback...",16.99,"Live"]],"s":"Cosmos' Gateway","t":"Tansy's Titan","au":["7 hours 15 minutes","Suzanne Elise Freeman"],"pg":"228 (6x9) pages","tg":["Medium Burn","Rita (Crossover)","Kindred Spirits","Spy","Transformation","Female Warrior"],"rec":["Something About Aimee","Lily's Cowboys","Dalla's Royal Guards","The Geek and the Sheikh"]},{"b":["Rated E"],"d":"2013-07-24","l":"English","n":4,"p":[["Audiobook","p1cM7","Cosmos' Promise: Cosmos' Gateway Book 4 (Audiobo...",9.99,"Live"],["Paperback","8mhME","Cosmos' Promise: Cosmos' Gateway Book 4 (Paperba...",16.99,"Live"]],"s":"Cosmos' Gateway","t":"Cosmos' Promise","au":["6 hours 43 minutes","Suzanne Elise Freeman"],"pg":"218 (6x9) pages","tg":["Fast Burn","Rita (Crossover)","Kindred Spirits","Hidden Identity","Transformation","Royal Female"],"rec":["Lily's Cowboys","Something About Aimee","The Geek and the Sheikh","Dalla's Royal Guards"]},{"b":["USA Today Bestseller","Rated E"],"d":"2014-12-30","l":"English","n":5,"p":[["Audiobook","cKyLo","Merrick's Maiden: Cosmos' Gateway Book 5 (Audiob...",9.99,"Live"],["Paperback","AlHZB","Merrick's Maiden: Cosmos' Gateway Book 5 (Paperb...",16.99,"Live"]],"s":"Cosmos' Gateway","t":"Merrick's Maiden","au":["7 hours 15 minutes","Suzanne Elise Freeman"],"pg":"236 (6x9) pages","tg":["Slow Burn","Rita (Crossover)","Transformation","King","Disability","Underdog"],"rec":["Something About Aimee","Lily's Cowboys","The Geek and the Sheikh","Dalla's Royal Guards"]},{"b":["Rated E"],"d":"2018-12-17","l":"English","n":6,"p":[["Audiobook","E6rxU","Core's Attack: Cosmos' Gateway Book 6 (Audiobook...",9.99,"Live"],["Paperback","h8mY0","Core's Attack: Cosmos' Gateway Book 6 (Paperback...",16.99,"Live"]],"s":"Cosmos' Gateway","t":"Core's Attack","au":["5 hours 57 minutes","Samantha Cook"],"pg":"214 (6x9) pages","tg":["Fast Burn","Rita (Crossover)","Transformation","Female Warrior","Other World","Portal"],"rec":["Lily's Cowboys","Something About Aimee","Dalla's Royal Guards","The Geek and the Sheikh"]},{"b":["USA Today Bestseller","Rated E"],"d":"2019-07-30","l":"English","n":7,"p":[["Audiobook","L1yjV","Saving Runt: Cosmos' Gateway Book 7 (Audiobook)",9.99,"Live"],["Paperback","5AX9O","Saving Runt: Cosmos' Gateway Book 7 (Paperback)",16.99,"Live"]],"s":"Cosmos' Gateway","t":"Saving Runt","au":["8 hours 15 minutes","Samantha Cook"],"pg":"258 (6x9) pages","tg":["Slow Burn","Rita (Crossover)","Man's First Love","Past Love","Kindred Spirits","Genius"],"rec":["The Geek and the Sheikh","Dalla's Royal Guards","Something About Aimee","Lily's Cowboys"]},{"b":["Quick Escape","Rated T"],"l":"English","n":7,"p":[["Bundle","vkb2n","Second Chance at Love: Cosmos' Gateway Short Sto...",0.99,"Live"]],"s":"Cosmos' Gateway","t":"A Second Chance at Love","an":true,"tg":["Slow Burn","Second Chance At Love","Widow","Older","Holiday","Heartwarming"]},{"b":["Quick Escape","Rated T"],"d":"2024-02-01","l":"English","n":7,"p":[["Audiobook","iuaR6","Rena and the Gamer: Cosmos' Gateway and Girls fr...",5.99,"Live"],["eBook","q7w34","Rena and the Gamer: Cosmos' Gateway and Girls fr...",0.99,"Live"]],"s":"Cosmos' Gateway","t":"Rena and the Gamer","an":true,"au":["41 minutes","Bethanne Reid"],"tg":["Medium Burn","Cybernetic","Alien Female","Human Male","Flirt","Mischievous"]},{"b":["Quick Escape","Rated T"],"d":"2021-07-19","l":"French","n":0,"s":"Le Portail de Cosmos","t":"Tilly \u00e0 la conqu\u00eate de son homme","pg":"38 (5x8) pages","tg":["Passion imm\u00e9diate","Enl\u00e8vement","Flirt","G\u00e9nie","Personnages tous humains","Universit\u00e9"]},{"b":["Rated E"],"d":"2021-07-13","l":"French","n":1,"s":"Le Portail de Cosmos","t":"Le pays imaginaire de Clochette","pg":"278 (6x9) pages","tg":["Passion progressive","Rita (personnage r\u00e9current)","Transformation","G\u00e9nie","Portail","Com\u00e9die"]},{"b":["Rated E"],"d":"2021-09-29","l":"French","n":2,"s":"Le Portail de Cosmos","t":"Le guerrier d'Hannah","pg":"240 (6x9) pages","tg":["Passion progressive","Rita (personnage r\u00e9current)","Transformation","H\u00e9ro\u00efne discr\u00e8te","Autre monde","Portail"]},{"b":["Rated E"],"d":"2022-01-26","l":"French","n":3,"s":"Le Portail de Cosmos","t":"Le titan de Tansy","pg":"254 (6x9) pages","tg":["Passion progressive","Rita (personnage r\u00e9current)","\u00c2mes s\u0153urs","Transformation","Guerri\u00e8re","Espionnage"]},{"b":["Rated E"],"d":"2022-03-14","l":"French","n":4,"s":"Le Portail de Cosmos","t":"La promesse de Cosmos","pg":"240 (6x9) pages","tg":["Passion imm\u00e9diate","Rita (personnage r\u00e9current)","\u00c2mes s\u0153urs","Transformation","Femme de sang royal","Identit\u00e9 cach\u00e9e"]},{"b":["USA Today Bestseller","Rated E"],"d":"2022-05-30","l":"French","n":5,"s":"Le Portail de Cosmos","t":"Une femme pour Merrick","pg":"258 (6x9) pages","tg":["Passion lente","Rita (personnage r\u00e9current)","Transformation","Roi","Outsider","Handicap"]},{"b":["Rated E"],"d":"2022-06-28","l":"French","n":6,"s":"Le Portail de Cosmos","t":"La bataille de Core","pg":"230 (6x9) pages","tg":["Passion imm\u00e9diate","Rita (personnage r\u00e9current)","Transformation","Guerri\u00e8re","Autre monde","Portail"]},{"b":["USA Today Bestseller","Rated E"],"d":"2022-10-13","l":"French","n":7,"s":"Le Portail de Cosmos","t":"Pr\u00eat \u00e0 tout pour sauver Amelia","pg":"314 (6x9) pages","tg":["Passion lente","Rita (personnage r\u00e9current)","Premier amour de lui","Amour d'autrefois","\u00c2mes s\u0153urs","G\u00e9nie"]},{"b":["Quick Escape","Rated T"],"l":"French","n":7,"s":"Le Portail de Cosmos","t":"Une Seconde Chance d'Aimer","an":true,"tg":["Passion lente","F\u00eates","Seconde chance en amour","Plus \u00e2g\u00e9","Veuve","Tendre"]},{"b":["Quick Escape","Rated T"],"l":"French","n":7,"s":"Le Portail de Cosmos","t":"Rena et le Gamer","an":true,"tg":["Passion progressive","Flirt","Extraterrestre (femme)","Humain (homme)","Cybern\u00e9tique","Espi\u00e8gle"]},{"b":["Rated E"],"d":"2022-08-23","l":"German","n":1,"s":"Cosmos' Portal","t":"Tinks Niemandsland","pg":"274 (6x9) pages","tg":["Mittlere Romanze","Rita (wiederkehrend)","Verwandlung","Genie","Portal","Kom\u00f6die"]},{"b":["Rated E"],"d":"2022-10-03","l":"German","n":2,"s":"Cosmos' Portal","t":"Hannahs Krieger","pg":"246 (6x9) pages","tg":["Mittlere Romanze","Rita (wiederkehrend)","Verwandlung","Stille Heldin","Andere Welt","Portal"]},{"b":["Rated E"],"d":"2023-03-14","l":"German","n":3,"s":"Cosmos' Portal","t":"Tansys Titan","pg":"256 (6x9) pages","tg":["Mittlere Romanze","Rita (wiederkehrend)","Seelenverwandte","Verwandlung","Kriegerin","Spionage"]},{"b":["Rated E"],"d":"2023-05-23","l":"German","n":4,"s":"Cosmos' Portal","t":"Cosmos' Versprechen","pg":"242 (6x9) pages","tg":["Schnelle Romanze","Rita (wiederkehrend)","Seelenverwandte","Verwandlung","K\u00f6nigliche Frau","Verborgene Identit\u00e4t"]},{"b":["USA Today Bestseller","Rated E"],"d":"2023-07-04","l":"German","n":5,"s":"Cosmos' Portal","t":"Merricks M\u00e4dchen","pg":"264 (6x9) pages","tg":["Langsame Romanze","Rita (wiederkehrend)","Verwandlung","K\u00f6nig","Au\u00dfenseiter","Behinderung"]},{"b":["Rated E"],"d":"2023-07-18","l":"German","n":6,"s":"Cosmos' Portal","t":"Cores Angriff","pg":"242 (6x9) pages","tg":["Schnelle Romanze","Rita (wiederkehrend)","Verwandlung","Kriegerin","Andere Welt","Portal"]},{"b":["USA Today Bestseller","Rated E"],"d":"2023-08-29","l":"German","n":7,"s":"Cosmos' Portal","t":"Die Rettung der Zwergin","pg":"316 (6x9) pages","tg":["Langsame Romanze","Rita (wiederkehrend)","Seine erste Liebe","Fr\u00fchere Liebe","Seelenverwandte","Genie"]},{"b":["RomCon Readers' Crown Winner","Rated E"],"d":"2013-11-17","l":"English","n":1,"p":[["Audiobook","gwl12","Ha'ven's Song: Curizan Warrior Book 1 (Audiobook...",9.99,"Live"],["eBook","sQPeH","Ha'ven's Song: Curizan Warrior Book 1 (eBook)",6.99,"Live"],["Paperback","n57xH","Ha'ven's Song: Curizan Warrior Book 1 (Paperback...",16.99,"Live"]],"s":"Curizan Warrior","t":"Ha'ven's Song","au":["8 hours 31 minutes","P.J. Ochlan"],"pg":"220 (6x9) pages","tg":["Medium Burn","Transformation","Royal Male","Shy","Moniker","Hurt/Comfort"],"rec":["A Dragonling's Easter","Jaguin's Love","Abducting Abby","A Dragonling's Haunted Halloween"]},{"b":["Rated E"],"d":"2021-10-19","l":"English","n":2,"p":[["Audiobook","ZR2KN","The Dark Prince's Prize: Curizan Warrior Book 2 ...",9.99,"Live"],["eBook","p3cPG","The Dark Prince's Prize: Curizan Warrior Book 2 ...",6.99,"Live"],["Paperback","4Im9F","The Dark Prince's Prize: Curizan Warrior Book 2 ...",16.99,"Live"]],"s":"Curizan Warrior","t":"The Dark Prince's Prize","au":["10 hours 11 minutes","David Brenin"],"pg":"366 (6x9) pages","tg":["Slow Burn","Past Love","Pregnancy","Western","Rural","Family Adventure"],"rec":["A Dragonling's Haunted Halloween","Jaguin's Love","A Dragonling's Magical Christmas","Night of the Demented Symbiots"]},{"b":["Readers' Crown Winner","Rated E"],"d":"2019-11-06","l":"French","n":1,"s":"Les Guerriers Curizans","t":"La chanson de Ha'ven","pg":"254 (6x9) pages","tg":["Passion progressive","Transformation","Timide","Moniker","Blessure et r\u00e9confort","Homme de sang royal"]},{"b":["Rated E"],"d":"2022-11-24","l":"French","n":2,"s":"Les Guerriers Curizans","t":"Le prix du prince t\u00e9n\u00e9breux","pg":"396 (6x9) pages","tg":["Passion lente","Amour d'autrefois","Grossesse","Western","Campagne","Aventure en famille"]},{"b":["Readers' Crown Winner","Rated E"],"d":"2024-06-18","l":"German","n":1,"s":"Die Krieger von Kurizan","t":"Ha'ven's Lied","pg":"264 (6x9) pages","tg":["Mittlere Romanze","Verwandlung","Sch\u00fcchtern","Moniker","Trost nach Schmerz","K\u00f6niglicher Mann"]},{"b":["Rated E"],"d":"2024-08-13","l":"German","n":2,"s":"Die Krieger von Kurizan","t":"Der Preis des dunklen Prinzen","pg":"396 (6x9) pages","tg":["Langsame Romanze","Fr\u00fchere Liebe","Schwangerschaft","Western","L\u00e4ndlich","Familienabenteuer"]},{"b":["Rated E"],"d":"2025-09-16","l":"English","n":1,"p":[["eBook","s7ngb","A Mate for Matrix: Cyborg Protection Unit Book 1...",6.99,"Live"],["Paperback","0TRy4","A Mate for Matrix: Cyborg Protection Unit Book 1...",16.99,"Live"]],"s":"Cyborg Protection Unit","t":"A Mate For Matrix","pg":"218 (6x9) pages","tg":["Medium Burn","Pregnancy","Cybernetic","Animal Lover","Quirky","Spaceship"],"rec":["Krac's Firebrand","Gracie's Touch","Hunter's Claim","The Dragon's Treasure"]},{"b":["Quick Escape","Rated M"],"d":"2023-04-10","l":"German","n":3,"s":"Die Drachenkinder von Valdier-Serie","t":"Die Drachenkinder und das Osterfest","pg":"112 (5x8) pages","tg":["Feiertage","Familienabenteuer","Kom\u00f6die","Drache","Kind"]},{"b":["Rated E"],"d":"2023-10-31","l":"German","n":4,"s":"Die Drachenkinder von Valdier-Serie","t":"Die Drachenkinder und ein gespenstisches Halloween-Set","pg":"290 (5x8) pages","tg":["Feiertage","Drache","Kind"]},{"b":["Quick Escape","Rated M"],"d":"2023-08-22","l":"Italian","n":1,"s":"Draghetti di Valdier","t":"La Pasqua dei draghetti","pg":"100 (5x8) pages","tg":["Feiertage","Familienabenteuer","Kom\u00f6die","Drache","Kind"]},{"b":["Rated E"],"d":"2023-11-01","l":"Italian","n":2,"s":"Draghetti di Valdier","t":"Lo spettrale Halloween dei draghetti","pg":"286 (5x8) pages","tg":["Feiertage","Drache","Kind"]},{"b":["Rated E"],"d":"2016-06-30","l":"English","n":0,"s":"Dragon Lords of Valdier","t":"Dragon Lords of Valdier Boxset Books 1-3","tg":["Fast Burn","Past Love","Kindred Spirits","Abduction","Transformation","Female Warrior"],"rec":["Choosing Riley","The Dragon's Treasure","Ha'ven's Song","Touch of Frost"]},{"b":["Rated E"],"d":"2012-03-24","l":"English","n":1,"p":[["Audiobook","abol3","Abducting Abby: Dragon Lords of Valdier Book 1 (...",9.99,"Live"],["eBook","UlAOH","Abducting Abby: Dragon Lords of Valdier Book 1: ...",0,"Live"],["Paperback","yWatQ","Abducting Abby: Dragon Lords of Valdier Book 1 (...",16.99,"Live"],["Story Bible","XANnj","Abducting Abby: Comprehensive Story Bible: Drago...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Abducting Abby","au":["6 hours 30 minutes","David Brenin"],"pg":"188 (6x9) pages","tg":["Fast Burn","Abduction","Transformation","King","Shy","Artist"],"rec":["A Dragonling's Easter","A Dragonling's Haunted Halloween","A Dragonling's Magical Christmas","Night of the Demented Symbiots"]},{"b":["Rated E"],"d":"2012-04-26","l":"English","n":2,"p":[["Audiobook","rLgaM","Capturing Cara: Dragon Lords of Valdier Book 2 (...",9.99,"Live"],["eBook","kDKNQ","Capturing Cara: Dragon Lords of Valdier Book 2 (...",6.99,"Live"],["Paperback","HQc6J","Capturing Cara: Dragon Lords of Valdier Book 2 (...",16.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Capturing Cara","au":["7 hours 31 minutes","David Brenin"],"pg":"216 (6x9) pages","tg":["Fast Burn","Abduction","Kindred Spirits","Transformation","Genius","Tiny Woman"],"rec":["Night of the Demented Symbiots","A Dragonling's Haunted Halloween","A Dragonling's Easter","A Dragonling's Magical Christmas"]},{"b":["Rated E"],"d":"2012-06-08","l":"English","n":3,"p":[["Audiobook","VPNW8","Tracking Trisha: Dragon Lords of Valdier Book 3 ...",9.99,"Live"],["eBook","z8mVK","Tracking Trisha: Dragon Lords of Valdier Book 3 ...",6.99,"Live"],["Paperback","BVjbN","Tracking Trisha: Dragon Lords of Valdier Book 3 ...",16.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Tracking Trisha","au":["9 hours 43 minutes","David Brenin"],"pg":"294 (6x9) pages","tg":["Fast Burn","Past Love","Abduction","Transformation","Disability","Female Warrior"],"rec":["A Dragonling's Magical Christmas","Night of the Demented Symbiots","A Dragonling's Easter","A Dragonling's Haunted Halloween"]},{"b":["Rated E"],"d":"2012-09-26","l":"English","n":4,"p":[["Audiobook","SEGmf","Ambushing Ariel: Dragon Lords of Valdier Book 4 ...",9.99,"Live"],["eBook","jpyux","Ambushing Ariel: Dragon Lords of Valdier Book 4 ...",6.99,"Live"],["Paperback","9XkVc","Ambushing Ariel: Dragon Lords of Valdier Book 4 ...",16.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Ambushing Ariel","au":["8 hours","David Brenin"],"pg":"240 (6x9) pages","tg":["Fast Burn","Abduction","Transformation","Animal Lover","Comedy","Quirky"],"rec":["A Dragonling's Easter","A Dragonling's Haunted Halloween","A Dragonling's Magical Christmas","Night of the Demented Symbiots"]},{"b":["Quick Escape","Rated T"],"d":"2013-05-01","l":"English","n":4,"p":[["Audiobook","YUVLI","For the Love of Tia: A Dragon Lords of Valdier N...",5.99,"Live"],["Bundle","egQYw","For the Love of Tia & The Dragonlings and the Fo...",5.99,"Live"],["eBook","MeI9D","For the Love of Tia: A Dragon Lords of Valdier N...",3.99,"Live"],["Paperback","RBcMg","For the Love of Tia: A Dragon Lords of Valdier N...",9.99,"Live"]],"s":"Dragon Lords of Valdier","t":"For the Love of Tia","au":["48 minutes","David Brenin"],"pg":"48 (5x8) pages","tg":["Fast Burn","Abduction","Flirt","Transformation","Royal Female","Mythical Creatures"],"rec":["The Dragonlings and the Magic Four-Leaf Clover","A Dragonling's Easter","A Dragonling's Day at the Beach","Jabir's Very Special Christmas Gift"]},{"b":["Quick Escape","Rated T"],"d":"2021-03-23","l":"English","n":4,"p":[["Audiobook","SeART","The King's Quest: Dragon Lords of Valdier (Audio...",5.99,"Live"],["eBook","BlSZO","The King's Quest: Dragon Lords of Valdier (eBook...",3.99,"Live"],["Paperback","7tcrD","The King's Quest: Dragon Lords of Valdier (Paper...",9.99,"Live"]],"s":"Dragon Lords of Valdier","t":"The King's Quest","au":["2 hours 16 minutes","David Brenin"],"pg":"104 (5x8) pages","tg":["Slow Burn","Hidden Identity","Disguise","Goddess","King","Prophecy"],"rec":["The Dragonlings and the Magic Four-Leaf Clover","A Dragonling's Magical Christmas","Night of the Demented Symbiots","A Dragonling's Day at the Beach"]},{"b":["Rated T"],"d":"2021-07-23","l":"English","n":4,"p":[["Paperback","yfYHq","Stories of Glitter: The Kingdom in the Caverns (...",null,"Live"]],"s":"Dragon Lords of Valdier","t":"Stories of Glitter: The Kingdom in the Cavern","pg":"210 (6x9) pages","tg":["Slow Burn","Holiday","Abduction","Hidden Identity","Disguise","Royal Female"],"rec":["The Dragonlings and the Magic Four-Leaf Clover","Searching for Thanksgiving","Roam's Valentine Wish","A Dragonling's Magical Christmas"]},{"b":["Rated E"],"d":"2012-12-12","l":"English","n":5,"p":[["Audiobook","o3t6v","Cornering Carmen: Dragon Lords of Valdier Book 5...",9.99,"Live"],["eBook","SOKQ5","Cornering Carmen: Dragon Lords of Valdier Book 5...",6.99,"Live"],["Paperback","xbF0N","Cornering Carmen: Dragon Lords of Valdier Book 5...",16.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Cornering Carmen","au":["7 hours 24 minutes","David Brenin"],"pg":"216 (6x9) pages","tg":["Fast Burn","Second Chance At Love","Past Love","Abduction","Transformation","Widow"],"rec":["Night of the Demented Symbiots","A Dragonling's Easter","A Warrior's Heart","A Dragonling's Magical Christmas"]},{"b":["Rated E"],"d":"2013-06-13","l":"English","n":6,"p":[["Audiobook","jnHd9","Paul's Pursuit: Dragon Lords of Valdier Book 6 (...",9.99,"Live"],["eBook","mixCs","Paul's Pursuit: Dragon Lords of Valdier Book 6 (...",6.99,"Live"],["Paperback","qJcD1","Paul's Pursuit: Dragon Lords of Valdier Book 6 (...",16.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Paul's Pursuit","au":["8 hours 7 minutes","David Brenin"],"pg":"242 (6x9) pages","tg":["Fast Burn","Past Love","Transformation","Royal Female","Alien Female","Human Male"],"rec":["A Dragonling's Magical Christmas","Night of the Demented Symbiots","A Dragonling's Haunted Halloween","A Dragonling's Easter"]},{"b":["New York Times Bestseller","USA Today Bestseller","IndieReader Bestseller","Rated E"],"d":"2014-09-16","l":"English","n":7,"p":[["Audiobook","0GKvM","Twin Dragons: Dragon Lords of Valdier Book 7 (Au...",9.99,"Live"],["eBook","2iywT","Twin Dragons: Dragon Lords of Valdier Book 7 (eB...",6.99,"Live"],["Paperback","fjlG2","Twin Dragons: Dragon Lords of Valdier Book 7 (Pa...",16.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Twin Dragons","au":["8 hours 41 minutes","David Brenin"],"pg":"272 (6x9) pages","tg":["Slow Burn","Polyamory","Hidden Identity","Transformation","Quiet Heroine","Shy"],"rec":["Night of the Demented Symbiots","A Warrior's Heart","A Dragonling's Easter","Ha'ven's Song"]},{"b":["USA Today Bestseller","Rated E"],"d":"2016-06-19","l":"English","n":8,"p":[["Audiobook","JpoWD","Jaguin's Love: Dragon Lords of Valdier Book 8 (A...",9.99,"Live"],["eBook","QX6gH","Jaguin's Love: Dragon Lords of Valdier Book 8 (e...",6.99,"Live"],["Paperback","PMugU","Jaguin's Love: Dragon Lords of Valdier Book 8 (P...",16.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Jaguin's Love","au":["6 hours 40 minutes","David Brenin"],"pg":"196 (6x9) pages","tg":["Slow Burn","Transformation","Hurt/Comfort","Dragon","Spaceship","Heartwarming"],"rec":["Ha'ven's Song","A Dragonling's Easter","A Warrior's Heart","A Dragonling's Haunted Halloween"]},{"b":["Quick Escape","Rated E"],"d":"2015-12-22","l":"English","n":9,"p":[["Audiobook","IsxYk","The Old Dragon of the Mountain's Christmas: Drag...",5.99,"Live"],["Bundle","ZHMXG","The Old Dragon of the Mountain's Christmas & A D...",null,"Live"],["eBook","x5jN3","The Old Dragon of the Mountain's Christmas: Drag...",4.99,"Live"],["Paperback","9ao0v","The Old Dragon of the Mountain's Christmas: Drag...",9.99,"Live"]],"s":"Dragon Lords of Valdier","t":"The Old Dragon of the Mountain's Christmas","au":["3 hours 57 minutes","David Brenin"],"pg":"124 (6x9) pages","tg":["Fast Burn","Holiday","Man's First Love","Older","Disability","Underdog"],"rec":["A Dragonling's Easter","A Dragonling's Magical Christmas","Ha'ven's Song","Wynter and the Stone Dragon"]},{"b":["USA Today Bestseller","Rated E"],"d":"2018-02-14","l":"English","n":10,"p":[["Audiobook","1nT9A","Pearl's Dragon: Dragon Lords of Valdier Book 10 ...",5.99,"Live"],["eBook","WACJo","Pearl's Dragon: Dragon Lords of Valdier Book 10 ...",4.99,"Live"],["Paperback","utzN3","Pearl's Dragon: Dragon Lords of Valdier Book 10 ...",9.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Pearl's Dragon","au":["3 hours 33 minutes","David Brenin"],"pg":"127 (6x9) pages","tg":["Fast Burn","Abduction","Older","Sassy Heroine","Animal Lover","Comedy"],"rec":["A Dragonling's Easter","Night of the Demented Symbiots","A Dragonling's Haunted Halloween","The Great Easter Bunny Hunt"]},{"b":["Rated E"],"d":"2018-04-24","l":"English","n":11,"p":[["Audiobook","4ir7f","Twin Dragons' Destiny: Dragon Lords of Valdier B...",9.99,"Live"],["eBook","GHzf7","Twin Dragons' Destiny: Dragon Lords of Valdier B...",6.99,"Live"],["Paperback","7XVS3","Twin Dragons' Destiny: Dragon Lords of Valdier B...",16.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Twin Dragons' Destiny","au":["6 hours 56 minutes","David Brenin"],"pg":"226 (6x9) pages","tg":["Medium Burn","Polyamory","Transformation","Animal Lover","Dragon","Comedy"],"rec":["A Dragonling's Easter","Ha'ven's Song","A Dragonling's Haunted Halloween","A Dragonling's Magical Christmas"]},{"b":["Quick Escape","Rated T"],"d":"2022-12-26","l":"English","n":12,"p":[["Audiobook","LGBVA","Christmas for a Goddess: Dragon Lords of Valdier...",5.99,"Live"],["eBook","oI7JV","Christmas for a Goddess: Dragon Lords of Valdier...",4.99,"Live"],["Paperback","n9hKU","Christmas for a Goddess: Dragon Lords of Valdier...",9.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Christmas for a Goddess","au":["2 hours 54 minutes","Jonathan Strait"],"pg":"112 (6x9) pages","tg":["Fast Burn","Holiday","Goddess","Human Male","Heartwarming","Nature"],"rec":["A Dragonling's Easter","The Dragonlings' Very Special Valentine","A Dragonling's Day at the Beach","A Dragonling's Magical Christmas"]},{"b":["Quick Escape","Rated T"],"d":"2024-10-15","l":"English","n":13,"p":[["Audiobook","dD6JE","Love and Dragons: A Dragon Lords of Valdier Adve...",5.99,"Live"],["Bundle","xTs0c","Love and Dragons: Digital Pack 2024-10",null,"Live"],["eBook","Zd3zB","Love and Dragons: A Dragon Lords of Valdier Adve...",1.99,"Live"],["Story Bible","dJrDM","Love and Dragons: Comprehensive Story Bible: Dra...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Love and Dragons","au":["40 minutes","Bethanne Reid"],"tg":["Established Couple","Dragon POV","King","Queen","Dragon","Heartwarming"],"rec":["A Dragonling's Easter","A Dragonling's Day at the Beach","A Dragonling's Magical Christmas","Night of the Demented Symbiots"]},{"b":["Quick Escape","Rated T"],"d":"2024-12-15","l":"English","n":14,"p":[["Audiobook","qK7IY","When Dragons Play: A Dragon Lords of Valdier Adv...",5.99,"Live"],["Bundle","c2H3p","When Dragons Play: Digital Pack 2024-12",null,"Live"],["eBook","Gxaq8","When Dragons Play: A Dragon Lords of Valdier Adv...",4.99,"Live"],["Story Bible","Xj3KO","When Dragons Play: Comprehensive Story Bible: Dr...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"When Dragons Play","au":["1 hour 3 minutes","Bethanne Reid"],"tg":["Slow Burn","Gay Romance Subplot","Underdog","Comedy","Survival","Found Family"],"rec":["Night of the Demented Symbiots","A Dragonling's Easter","A Dragonling's Day at the Beach","The Dragonlings and the Magic Four-Leaf Clover"]},{"b":["Quick Escape","Rated G"],"d":"2025-02-15","l":"English","n":15,"p":[["Audiobook","nj8Nh","Valdier's Hidden World: A Dragon Lords of Valdie...",5.99,"Live"],["Bundle","fjW17","Valdier's Hidden World: Digital Pack 2025-02",null,"Live"],["eBook","ic3Eo","Valdier's Hidden World: A Dragon Lords of Valdie...",4.99,"Live"],["Story Bible","wHkC3","Valdier's Hidden World: Dragon Lords of Valdier ...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Valdier's Hidden World","au":["2 hours 19 minutes","Bethanne Reid"],"tg":["Established Couple","Animal Lover","Goddess","Mythical Creatures","Other World","Adventure"],"rec":["A Dragonling's Easter","A Dragonling's Day at the Beach","A Dragonling's Magical Christmas","Night of the Demented Symbiots"]},{"b":["Quick Escape","Rated G"],"d":"2025-12-15","l":"English","n":16,"p":[["Audiobook","0U6uq","Birth of the Dragon Lords: A Dragon Lords of Val...",5.99,"Live"],["Bundle","yXfYU","Birth of the Dragon Lords: A Dragon Lords of Val...",10,"Live"],["eBook","PLDEW","Birth of the Dragon Lords: A Dragon Lords of Val...",4.99,"Live"],["Story Bible","4wK7c","Birth of the Dragon Lords: Comprehensive Story B...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Birth of the Dragon Lords","au":["1 hour 40 minutes","Bethanne Reid"],"tg":["Fast Burn","Friends to Lovers","Transformation","Goddess","Mythical Creatures","Other World"],"rec":["The Dragonlings and the Magic Four-Leaf Clover","Searching for Thanksgiving","The Great Easter Bunny Hunt","Roam's Valentine Wish"]},{"b":["Quick Escape","Rated G"],"d":"2026-02-15","l":"English","n":17,"p":[["Audiobook","r0Jtl","Valdier-Sarafin War: A Dragon Lords of Valdier A...",5.99,"Live"],["Bundle","EpNmH","Valdier-Sarafin War: A Dragon Lords of Valdier D...",10,"Live"],["eBook","M3qnC","Valdier-Sarafin War: A Dragon Lords of Valdier A...",4.99,"Live"],["Story Bible","sH4Ie","Valdier-Sarafin War: Dragon Lords of Valdier (St...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Valdier-Sarafin War","au":["1 hour 21 minutes","Bethanne Reid"],"tg":["No Romance","Enemies to Friends","Misunderstandings","Galactic Politics","Trapped","Cat"],"rec":["A Dragonling's Day at the Beach","The Great Easter Bunny Hunt","A Dragonling's Easter","A Dragonling's Magical Christmas"]},{"b":["Quick Escape","Rated M"],"d":"2026-03-15","l":"English","n":18,"p":[["Audiobook","0Bogp","The Price for Peace: A Dragon Lords of Valdier A...",5.99,"Live"],["Bundle","Cd2S9","The Price for Peace: Dragon Lords of Valdier Adv...",10,"Live"],["eBook","TDh6Y","The Price for Peace: A Dragon Lords of Valdier A...",4.99,"Live"],["Story Bible","8iPwd","The Price for Peace: Comprehensive Story Bible: ...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Price For Peace","au":["1 hour 22 minutes","Bethanne Reid"],"tg":["No Romance","Lovers to Enemies","Galactic Politics","Angst","Thriller","Cat"],"rec":["Night of the Demented Symbiots","A Dragonling's Day at the Beach","A Dragonling's Easter","A Dragonling's Magical Christmas"]},{"b":["Quick Escape","Rated E"],"d":"2026-04-15","l":"English","n":19,"p":[["Audiobook","isGnu","Kidnapping a Dragon: A Dragon Lords of Valdier A...",5.99,"Live"],["Bundle","EVs2G","Kidnapping a Dragon: A Dragon Lords of Valdier A...",10,"Live"],["eBook","BG5ov","Kidnapping a Dragon: A Dragon Lords of Valdier A...",4.99,"Live"],["Story Bible","Zpj0E","Kidnapping a Dragon: Comprehensive Story Bible: ...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Kidnapping a Dragon","au":["2 hours 49 minutes","Bethanne Reid"],"tg":["Fast Burn","Abduction","Runaway","Comedy","Dragon","Kid"],"rec":["Heart of the Cat","A Dragonling's Easter","The Dark Prince's Prize","A Warrior's Heart"]},{"b":["Quick Escape","Rated E"],"d":"2026-05-15","l":"English","n":20,"p":[["Audiobook","JIjlS","Tangled Hearts: A Dragon Lords of Valdier Advent...",5.99,"Live"],["Bundle","jlOwV","Tangled Hearts: A Dragon Lords of Valdier Advent...",10,"Live"],["eBook","uQWd3","Tangled Hearts: A Dragon Lords of Valdier Advent...",4.99,"Live"],["Story Bible","MYsKR","Tangled Hearts: A Dragon Lords of Valdier Advent...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Tangled Hearts","au":["1 hour 48 minutes","Bethanne Reid"],"tg":["Fast Burn","Abduction","Polyamory","Doctor","Sassy Heroine","Dragon"],"rec":["The Sea Witch's Redemption","A Warrior's Heart","Lily's Cowboys","Choosing Riley"]},{"b":["Quick Escape","Rated E"],"d":"2026-06-15","l":"English","n":21,"p":[["Audiobook","b3yWq","A Dragon's Wish: A Dragon Lords of Valdier Adven...",5.99,"Live"],["Bundle","tzHYy","A Dragon's Wish: A Dragon Lords of Valdier Adven...",10,"Live"],["eBook","idhRo","A Dragon's Wish: A Dragon Lords of Valdier Adven...",4.99,"Live"],["Paperback","3zkw7","A Dragon's Wish: A Dragon Lords of Valdier Adven...",16.99,"Hidden"],["Story Bible","vy7SL","A Dragon's Wish: A Dragon Lords of Valdier Adven...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"A Dragon's Wish","au":["3 hours 9 minutes","Bethanne Reid"],"pg":"148 (5x8) pages","tg":["Fast Burn","Pregnancy","Mythical Creatures","Vampire","Witch","Genie"],"rec":["Taking on Tory","Alexandru's Kiss","Touch of Frost","Choosing Riley"]},{"b":["Quick Escape","Rated E"],"d":"2026-07-15","l":"English","n":22,"p":[["Audiobook","N08YL","Wounded Souls: A Dragon Lords of Valdier Adventu...",5.99,"Live"],["Bundle","P3oxf","Wounded Souls: Dragon Lords of Valdier (Bundle)",10,"Live"],["eBook","g0ko6","Wounded Souls: A Dragon Lords of Valdier Adventu...",4.99,"Live"],["Story Bible","J3KX7","Wounded Souls: Dragon Lords of Valdier (Story Bi...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Wounded Souls","au":["3 hours 14 minutes","Bethanne Reid"],"tg":["Fast Burn","Abduction","Sassy Heroine","Independent Female","Survival","Comedy"],"rec":["Ha'ven's Song","Choosing Riley","A Dragonling's Easter","The Dark Prince's Prize"]},{"b":["Rated M"],"d":"2026-08-15","l":"English","n":23,"p":[["Audiobook","p5Miy","Waking the Golden Goddess: A Dragon Lords of Val...",5.99,"Live"],["Bundle","0MDqJ","Waking the Golden Goddess: A Dragon Lords of Val...",10,"Live"],["eBook","MDf4e","Waking the Golden Goddess: A Dragon Lords of Val...",4.99,"Live"],["Story Bible","kKZ7l","Waking the Golden Goddess: A Dragon Lords of Val...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Waking the Golden Goddess","au":["5 hours 27 minutes","Bethanne Reid"],"tg":["Medium Burn","Second Chance At Love","Goddess","Human Male","Memory Loss","Western"],"rec":["A Dragonling's Magical Christmas","Night of the Demented Symbiots","The Dragonlings' Very Special Valentine","A Dragonling's Day at the Beach"]},{"b":["Quick Escape","Rated E"],"d":"2026-09-15","l":"English","n":24,"p":[["Audiobook","cE0Dd","Love Among the Stars: A Dragon Lords of Valdier ...",5.99,"Live"],["Bundle","bmtgA",null,null,null],["eBook","VgF0o","Love Among the Stars: A Dragon Lords of Valdier ...",4.99,"Live"],["Story Bible","d9kyS","Love Among the Stars: A Dragon Lords of Valdier ...",2.99,"Live"]],"s":"Dragon Lords of Valdier","t":"Love Among The Stars","au":["1 hour 33 minutes","Bethanne Reid"],"tg":["Fast Burn","Moniker","Multicultural","Hurt/Comfort","Found Family","Heartwarming"],"rec":["The Dark Prince's Prize","Ha'ven's Song","Gracie's Touch","A Warrior's Heart"]},{"b":["Rated M"],"d":"2026-10-15","l":"English","n":25,"p":[["Bundle","g2b8i","An Ancient's Heart: A Dragon Lords of Valdier Ad...",10,"Unlisted"],["eBook","HU7wT","An Ancient's Heart: A Dragon Lords of Valdier Ad...",4.99,"Hidden"],["Story Bible","nkv8g","An Ancient's Heart: A Dragon Lords of Valdier (S...",2.99,"Hidden"]],"s":"Dragon Lords of Valdier","t":"An Ancient's Heart","tg":["Fast Burn","Man's First Love","Sassy Heroine","Western","Fish Out of Water","Comedy"],"rec":["The Dragonlings' Very Special Valentine","A Dragonling's Easter","A Dragonling's Magical Christmas","Night of the Demented Symbiots"]},{"b":["Rated E"],"d":"2026-11-15","l":"English","n":26,"p":[["Bundle","035kN",null,null,null],["eBook","yf1ke",null,null,null],["Story Bible","RLnhs",null,null,null]],"s":"Dragon Lords of Valdier","t":"Shadows of the Heart","tg":["Fast Burn","Man's First Love","Artist","Mystery","Thriller","Comedy"],"rec":["The Dark Prince's Prize","Heart of the Cat","Ha'ven's Song","A Dragonling's Easter"]},{"b":["Rated E"],"d":"2018-10-01","l":"French","n":1,"s":"Les Seigneurs Dragons de Valdier","t":"L'enl\u00e8vement d'Abby","au":["6 hours 18 minutes","Amandine Vincent"],"tg":["Passion imm\u00e9diate","Enl\u00e8vement","Transformation","Roi","Timide","Artiste"]},{"b":["Rated E"],"d":"2018-11-19","l":"French","n":2,"s":"Les Seigneurs Dragons de Valdier","t":"La capture de Cara","au":["7 hours 27 minutes","Amandine Vincent"],"tg":["Passion imm\u00e9diate","\u00c2mes s\u0153urs","Enl\u00e8vement","Transformation","Femme minuscule","G\u00e9nie"]},{"b":["Rated E"],"d":"2019-02-09","l":"French","n":3,"s":"Les Seigneurs Dragons de Valdier","t":"La traque de Trisha","au":["10 hours 4 minutes","Amandine Vincent"],"tg":["Passion imm\u00e9diate","Amour d'autrefois","Enl\u00e8vement","Transformation","Guerri\u00e8re","Handicap"]},{"b":["Rated E"],"d":"2019-03-27","l":"French","n":4,"s":"Les Seigneurs Dragons de Valdier","t":"Un pi\u00e8ge pour Ariel","au":["9 hours 23 minutes","Amandine Vincent"],"tg":["Passion imm\u00e9diate","Enl\u00e8vement","Transformation","Amoureux des animaux","Com\u00e9die","Loufoque"]},{"b":["Quick Escape","Rated T"],"d":"2019-03-27","l":"French","n":4,"s":"Les Seigneurs Dragons de Valdier","t":"Pour l'amour de Tia","au":["1 hour","Amandine Vincent"],"tg":["Passion imm\u00e9diate","Enl\u00e8vement","Flirt","Transformation","Femme de sang royal","Cr\u00e9atures mythiques"]},{"b":["Quick Escape","Rated T"],"d":"2024-05-07","l":"French","n":4,"s":"Les Seigneurs Dragons de Valdier","t":"La qu\u00eate du roi","pg":"108 (5x8) pages","tg":["Passion lente","Roi","D\u00e9esse","Identit\u00e9 cach\u00e9e","D\u00e9guisement","Proph\u00e9tie"]},{"b":["Rated E"],"d":"2019-05-31","l":"French","n":5,"s":"Les Seigneurs Dragons de Valdier","t":"Pas d'\u00e9chappatoire pour Carmen","au":["8 hours 28 minutes","Amandine Vincent"],"tg":["Passion imm\u00e9diate","Seconde chance en amour","Amour d'autrefois","Enl\u00e8vement","Transformation","Veuve"]},{"b":["Rated E"],"d":"2019-08-23","l":"French","n":6,"s":"Les Seigneurs Dragons de Valdier","t":"La qu\u00eate de Paul","tg":["Passion imm\u00e9diate","Amour d'autrefois","Transformation","Femme de sang royal","Extraterrestre (femme)","Humain (homme)"]},{"b":["New York Times Bestseller","USA Today Bestseller","Rated E"],"d":"2019-10-16","l":"French","n":7,"s":"Les Seigneurs Dragons de Valdier","t":"Dragons jumeaux","pg":"324 (6x9) pages","tg":["Passion lente","Polyamour","Transformation","H\u00e9ro\u00efne discr\u00e8te","Timide","Identit\u00e9 cach\u00e9e"]},{"b":["USA Today Bestseller","Rated E"],"d":"2020-03-11","l":"French","n":8,"s":"Les Seigneurs Dragons de Valdier","t":"L'amour de Jaguin","pg":"214 (6x9) pages","tg":["Passion lente","Transformation","Blessure et r\u00e9confort","Dragon","Vaisseau spatial","Tendre"]},{"b":["Quick Escape","Rated E"],"d":"2020-02-12","l":"French","n":9,"s":"Les Seigneurs Dragons de Valdier","t":"Le No\u00ebl du vieux dragon de la montagne","pg":"134 (6x9) pages","tg":["Passion imm\u00e9diate","F\u00eates","Premier amour de lui","Plus \u00e2g\u00e9","Outsider","Handicap"]},{"b":["Rated E"],"d":"2020-06-17","l":"French","n":11,"s":"Les Seigneurs Dragons de Valdier","t":"La destin\u00e9e des dragons jumeaux","pg":"272 (6x9) pages","tg":["Passion progressive","Polyamour","Transformation","Amoureux des animaux","Com\u00e9die","Dragon"]},{"b":["Quick Escape","Rated T"],"d":"2023-07-27","l":"French","n":12,"s":"Les Seigneurs Dragons de Valdier","t":"Un No\u00ebl pour une d\u00e9esse","pg":"132 (5x8) pages","tg":["Passion imm\u00e9diate","F\u00eates","D\u00e9esse","Humain (homme)","Tendre","Nature"]},{"b":["Quick Escape","Rated T"],"d":"2026-08-11","l":"French","n":13,"p":[["eBook","Cc0pe","Amour et Dragons: Les Seigneurs Dragons de Valdi...",1.99,"Live"]],"s":"Les Seigneurs Dragons de Valdier","t":"Amour et Dragons","tg":["Couple \u00e9tabli","Roi","Reine","Point de vue du dragon","Dragon","Tendre"]},{"b":["Quick Escape","Rated T"],"d":"2026-11-05","l":"French","n":14,"p":[["eBook","eS3wf",null,null,null]],"s":"Les Seigneurs Dragons de Valdier","t":"Quand les dragons jouent","tg":["Passion lente","Intrigue secondaire gay","Outsider","Survie","Com\u00e9die","Famille de c\u0153ur"]},{"b":["Quick Escape","Rated G"],"d":"2026-12-03","l":"French","n":15,"s":"Les Seigneurs Dragons de Valdier","t":"La Guerre valdier-sarafin","tg":["Sans romance","D'ennemis \u00e0 amis","Malentendus","Chat","Politique galactique","Pi\u00e9g\u00e9s"]},{"b":["Quick Escape","Rated M"],"d":"2027-01-07","l":"French","n":16,"s":"Les Seigneurs Dragons de Valdier","t":"Le prix de la paix","tg":["Sans romance","D'amants \u00e0 ennemis","Chat","Politique galactique","Tourment","Thriller"]},{"b":["Rated E"],"d":"2018-11-05","l":"German","n":1,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Abbys Entf\u00fchrung","au":["6 hours 53 minutes","Viktor Berger"],"tg":["Schnelle Romanze","Entf\u00fchrung","Verwandlung","K\u00f6nig","Sch\u00fcchtern","K\u00fcnstlerin"]},{"b":["Rated E"],"d":"2018-12-29","l":"German","n":2,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Caras Gefangenschaft","au":["7 hours 18 minutes","Viktor Berger"],"tg":["Schnelle Romanze","Seelenverwandte","Entf\u00fchrung","Verwandlung","Winzige Frau","Genie"]},{"b":["Rated E"],"d":"2019-02-14","l":"German","n":3,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Trishas Verfolgung","au":["10 hours 20 minutes","Viktor Berger"],"tg":["Schnelle Romanze","Fr\u00fchere Liebe","Entf\u00fchrung","Verwandlung","Kriegerin","Behinderung"]},{"b":["Rated E"],"d":"2019-04-15","l":"German","n":4,"s":"Die Drachenf\u00fcrsten von Valdier","t":"\u00dcberfall auf Ariel","tg":["Schnelle Romanze","Entf\u00fchrung","Verwandlung","Tierliebe","Kom\u00f6die","Schrullig"]},{"b":["Quick Escape","Rated T"],"d":"2019-04-30","l":"German","n":4,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Aus Liebe zu Tia","tg":["Schnelle Romanze","Entf\u00fchrung","Flirt","Verwandlung","K\u00f6nigliche Frau","Fabelwesen"]},{"b":["Quick Escape","Rated T"],"d":"2021-04-28","l":"German","n":4,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Die Suche des K\u00f6nigs","pg":"112 (5x8) pages","tg":["Langsame Romanze","K\u00f6nig","G\u00f6ttin","Verborgene Identit\u00e4t","Verkleidung","Prophezeiung"]},{"b":["Rated E"],"d":"2019-07-19","l":"German","n":5,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Carmen in Bedr\u00e4ngnis","tg":["Schnelle Romanze","Zweite Chance f\u00fcr die Liebe","Fr\u00fchere Liebe","Entf\u00fchrung","Verwandlung","Witwe"]},{"b":["Rated E"],"d":"2020-10-07","l":"German","n":6,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Pauls Verfolgung","pg":"300 (6x9) pages","tg":["Schnelle Romanze","Fr\u00fchere Liebe","Verwandlung","K\u00f6nigliche Frau","Au\u00dferirdische","Menschlicher Mann"]},{"b":["New York Times Bestseller","USA Today Bestseller","Rated E"],"d":"2022-08-16","l":"German","n":7,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Zwillingsdrachen","pg":"340 (6x9) pages","tg":["Langsame Romanze","Polyamorie","Verwandlung","Stille Heldin","Sch\u00fcchtern","Verborgene Identit\u00e4t"]},{"b":["USA Today Bestseller","Rated E"],"d":"2022-11-08","l":"German","n":8,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Jaguins Liebe","pg":"240 (6x9) pages","tg":["Langsame Romanze","Verwandlung","Trost nach Schmerz","Drache","Raumschiff","Herzerw\u00e4rmend"]},{"b":["Quick Escape","Rated E"],"d":"2022-12-14","l":"German","n":9,"s":"Die Drachenf\u00fcrsten von Valdier","t":"Das Weihnachtsfest des alten Bergdrachen","pg":"148 (6x9) pages","tg":["Schnelle Romanze","Feiertage","Seine erste Liebe","\u00c4lter","Au\u00dfenseiter","Behinderung"]},{"b":["Rated E"],"d":"2022-06-16","l":"Italian","n":1,"s":"I Signori Draghi di Valdier","t":"Ammaliare Abby","pg":"226 (6x9) pages","tg":["Passione immediata","Rapimento","Trasformazione","Re","Timido","Artista"]},{"b":["Rated E"],"d":"2022-07-07","l":"Italian","n":2,"s":"I Signori Draghi di Valdier","t":"Catturare Cara","pg":"254 (6x9) pages","tg":["Passione immediata","Anime affini","Rapimento","Trasformazione","Donna minuta","Genio"]},{"b":["Rated E"],"d":"2022-09-21","l":"Italian","n":3,"s":"I Signori Draghi di Valdier","t":"Trovare Trisha","pg":"320 (6x9) pages","tg":["Passione immediata","Amore passato","Rapimento","Trasformazione","Guerriera","Disabilit\u00e0"]},{"b":["Rated E"],"d":"2022-10-26","l":"Italian","n":5,"s":"I Signori Draghi di Valdier","t":"Costringere Carmen","pg":"256 (6x9) pages","tg":["Passione immediata","Seconda occasione in amore","Amore passato","Rapimento","Trasformazione","Vedova"]},{"b":["Rated E"],"d":"2022-11-30","l":"Italian","n":6,"s":"I Signori Draghi di Valdier","t":"La preda di Paul","pg":"286 (6x9) pages","tg":["Passione immediata","Amore passato","Trasformazione","Donna di sangue reale","Aliena","Uomo umano"]},{"b":["New York Times Bestseller","USA Today Bestseller","Rated E"],"d":"2023-01-31","l":"Italian","n":7,"s":"I Signori Draghi di Valdier","t":"I draghi gemelli","pg":"324 (6x9) pages","tg":["Passione lenta","Poliamore","Trasformazione","Eroina riservata","Timido","Identit\u00e0 nascosta"]},{"b":["USA Today Bestseller","Rated E"],"d":"2023-03-21","l":"Italian","n":8,"s":"I Signori Draghi di Valdier","t":"L'amore di Jaguin","pg":"224 (6x9) pages","tg":["Passione lenta","Trasformazione","Dolore e conforto","Drago","Astronave","Tenero"]},{"b":["Quick Escape","Rated E"],"d":"2024-01-11","l":"Italian","n":9,"s":"I Signori Draghi di Valdier","t":"Il vecchio drago del Natale in montagna","pg":"138 (6x9) pages","tg":["Passione immediata","Festivit\u00e0","Il suo primo amore (lui)","Pi\u00f9 grande","Sfavorito","Disabilit\u00e0"]},{"b":["Rated E"],"d":"2018-11-19","l":"Spanish","n":1,"s":"Lores Drag\u00f3n de Valdier","t":"Secuestrando a Abby","tg":["Pasi\u00f3n inmediata","Secuestro","Transformaci\u00f3n","Rey","T\u00edmido","Artista"]},{"b":["Rated E"],"d":"2019-02-09","l":"Spanish","n":2,"s":"Lores Drag\u00f3n de Valdier","t":"Capturando a Cara","tg":["Pasi\u00f3n inmediata","Almas afines","Secuestro","Transformaci\u00f3n","Mujer diminuta","Genio"]},{"b":["Rated E"],"d":"2019-02-09","l":"Spanish","n":3,"s":"Lores Drag\u00f3n de Valdier","t":"Rastreando a Trisha","tg":["Pasi\u00f3n inmediata","Amor del pasado","Secuestro","Transformaci\u00f3n","Guerrera","Discapacidad"]},{"b":["Rated E"],"d":"2019-08-16","l":"Spanish","n":4,"s":"Lores Drag\u00f3n de Valdier","t":"Emboscando a Ariel","tg":["Pasi\u00f3n inmediata","Secuestro","Transformaci\u00f3n","Amante de los animales","Comedia","Peculiar"]},{"b":["Quick Escape","Rated T"],"d":"2019-09-04","l":"Spanish","n":4,"s":"Lores Drag\u00f3n de Valdier","t":"Por el amor de Tia","tg":["Pasi\u00f3n inmediata","Secuestro","Coqueteo","Transformaci\u00f3n","Mujer de sangre real","Criaturas m\u00edticas"]},{"b":["Rated E"],"d":"2019-12-18","l":"Spanish","n":5,"s":"Lores Drag\u00f3n de Valdier","t":"Arrinconando a Carmen","pg":"250 (6x9) pages","tg":["Pasi\u00f3n inmediata","Segunda oportunidad en el amor","Amor del pasado","Secuestro","Transformaci\u00f3n","Viuda"]},{"b":["Rated E"],"d":"2020-11-04","l":"Spanish","n":6,"s":"Lores Drag\u00f3n de Valdier","t":"La persecucio\u0301n de Paul","pg":"294 (6x9) pages","tg":["Pasi\u00f3n inmediata","Amor del pasado","Transformaci\u00f3n","Mujer de sangre real","Alien\u00edgena (mujer)","Hombre humano"]},{"b":["Quick Escape","Rated M"],"d":"2014-04-16","l":"English","n":1,"p":[["Audiobook","lO1UC","A Dragonling's Easter: A Dragon Lords of Valdier...",5.99,"Live"],["eBook","vhgXC","A Dragonling's Easter: A Dragon Lords of Valdier...",3.99,"Live"],["Paperback","PlkQ9","A Dragonling's Easter: A Dragon Lords of Valdier...",9.99,"Live"]],"s":"Dragonlings of Valdier","t":"A Dragonling's Easter","au":["1 hour 2 minutes","David Brenin"],"pg":"54 (5x8) pages","tg":["Holiday","Established Couple","Family Adventure","Comedy","Dragon","Kid"]},{"b":["Quick Escape","Rated G"],"d":"2016-12-22","l":"English","n":1,"p":[["Audiobook","ZTFiU","A Dragonling's Day at the Beach with The Breakfa...",5.99,"Live"]],"s":"Dragonlings of Valdier","t":"The Breakfast Run","au":["10 minutes","David Brenin"],"tg":["No Romance","Family Adventure","Comedy","Dragon","Kid"],"rec":["Love and Dragons","Valdier's Hidden World"]},{"b":["Quick Escape","Rated T"],"d":"2016-12-22","l":"English","n":1,"p":[["Audiobook","ZTFiU","A Dragonling's Day at the Beach with The Breakfa...",5.99,"Live"],["eBook","GHjVq","A Dragonling's Day at the Beach: A Dragon Lords ...",0.99,"Live"]],"s":"Dragonlings of Valdier","t":"A Dragonling's Day at the Beach","au":["50 minutes","David Brenin"],"tg":["Established Couple","Family Adventure","Comedy","Dragon","Kid","Nature"],"rec":["Christmas for a Goddess"]},{"b":["Quick Escape","Rated E"],"d":"2014-10-19","l":"English","n":2,"p":[["Audiobook","fZ5QY","A Dragonling's Haunted Halloween: A Dragonlings ...",null,"Live"],["eBook","TxNws","A Dragonling's Haunted Halloween: A Dragonlings ...",null,"Live"],["Paperback","GDapR","A Dragonling's Haunted Halloween: A Dragonlings ...",null,"Live"]],"s":"Dragonlings of Valdier","t":"A Dragonling's Haunted Halloween","au":["2 hours 25 minutes","David Brenin"],"pg":"197 (5x8) pages","tg":["Holiday","Established Couple","Family Adventure","Comedy","Dragon","Kid"],"rec":["Abducting Abby","Capturing Cara"]},{"b":["USA Today Bestseller","Quick Escape","Rated M"],"d":"2015-07-14","l":"English","n":3,"p":[["Audiobook","pcTHD","A Dragonling's Magical Christmas: A Dragonlings ...",5.99,"Live"],["eBook","ftxIG","A Dragonling's Magical Christmas: A Dragonlings ...",4.99,"Live"],["Paperback","DGKfv","A Dragonling's Magical Christmas: A Dragonlings ...",12.99,"Live"]],"s":"Dragonlings of Valdier","t":"A Dragonling's Magical Christmas","au":["3 hours 29 minutes","David Brenin"],"pg":"134 (5x8) pages","tg":["Slow Burn","Holiday","Established Couple","Family Adventure","Comedy","Kid"],"rec":["Christmas for a Goddess"]},{"b":["Quick Escape","Rated M"],"d":"2016-12-06","l":"English","n":4,"p":[["Audiobook","CtXj9","Night of the Demented Symbiots: A Dragon Lords o...",5.99,"Live"],["eBook","kMEPf","Night of the Demented Symbiots: A Dragon Lords o...",null,"Live"],["Paperback","26fjF","Night of the Demented Symbiots: A Dragon Lords o...",9.99,"Live"]],"s":"Dragonlings of Valdier","t":"Night of the Demented Symbiots","au":["3 hours 59 minutes","David Brenin"],"pg":"160 (5x8) pages","tg":["Holiday","Family Adventure","Comedy","Mischievous","Kid"],"rec":["Christmas for a Goddess"]},{"b":["USA Today Bestseller","Paranormal Romance Guild Valentine's Day Winner","Quick Escape","Rated T"],"d":"2017-02-14","l":"English","n":5,"p":[["Audiobook","M8xjA","The Dragonlings' Very Special Valentine: Dragonl...",5.99,"Live"],["eBook","Zqopc","The Dragonlings' Very Special Valentine: Dragonl...",4.99,"Live"],["Paperback","Few5p","The Dragonlings' Very Special Valentine: Dragonl...",9.99,"Live"]],"s":"Dragonlings of Valdier","t":"The Dragonlings' Very Special Valentine","au":["4 hours 25 minutes","David Brenin"],"pg":"136 (5x8) pages","tg":["Fast Burn","Holiday","Flirt","Disability","Family Adventure","Kid"],"rec":["Christmas for a Goddess","Stories of Glitter: The Kingdom in the Cavern"]},{"b":["Quick Escape","Rated G"],"d":"2017-04-16","l":"English","n":6,"p":[["Audiobook","dJKW6","A Dragonling's Easter and The Great Easter Bunny...",5.99,"Live"],["eBook","3z2Uw","A Dragonling's Easter and The Great Easter Bunny...",0,"Live"],["Paperback","hQKTM","A Dragonling's Easter and The Great Easter Bunny...",9.99,"Live"]],"s":"Dragonlings of Valdier","t":"The Great Easter Bunny Hunt","au":["1 hour 9 minutes","David Brenin"],"pg":"64 (5x8) pages","tg":["No Romance","Holiday","Family Adventure","Comedy","Dragon","Kid"],"rec":["Christmas for a Goddess","Stories of Glitter: The Kingdom in the Cavern"]},{"b":["Quick Escape","Rated T"],"d":"2018-03-20","l":"English","n":7,"p":[["eBook","vl1wV","The Dragonlings and the Magic Four-Leaf Clover: ...",4.99,"Live"],["Paperback","D32bs","The Dragonlings and the Magic Four-Leaf Clover: ...",null,"Live"]],"s":"Dragonlings of Valdier","t":"The Dragonlings and the Magic Four-Leaf Clover","au":["2 hours 21 minutes","David Brenin"],"pg":"102 (5x8) pages","tg":["Slow Burn","Holiday","Transformation","Family Adventure","Mythical Creatures","Kid"],"rec":["Stories of Glitter: The Kingdom in the Cavern","The King's Quest","For the Love of Tia","Christmas for a Goddess"]},{"b":["Quick Escape","Rated G"],"d":"2026-11-30","l":"English","n":8,"p":[["Audiobook","jG5ID","Jabir's Very Special Christmas Gift: Dragonlings...",null,"Live"],["Bundle","1hP4I","Jabir's Very Special Christmas Gift Bundle: A Dr...",null,"Live"],["eBook","4UfA0","Jabir's Very Special Christmas Gift: A Dragonlin...",2.99,"Live"],["Paperback","NytSM","Jabir's Very Special Christmas Gift: A Dragonlin...",9.99,"Live"],["Story Bible","JfQVK","Jabir's Very Special Christmas Gift: A Dragon Lo...",2.99,"Live"]],"s":"Dragonlings of Valdier","t":"Jabir's Very Special Christmas Gift","au":["31 minutes","David Brenin"],"tg":["Holiday","Animal Lover","Family Adventure","Dragon","Kid","Heartwarming"],"rec":["Christmas for a Goddess","Love and Dragons","Valdier's Hidden World"]},{"b":["Quick Escape","Rated T"],"d":"2021-02-14","l":"English","n":9,"p":[["Audiobook","Aq08P","Roam's Valentine Wish: Dragonlings of Valdier (A...",5.99,"Live"],["eBook","vIXzD","Roam's Valentine Wish: Dragonlings of Valdier (e...",2.99,"Live"],["Paperback","TKJUV","Roam's Valentine Wish: Dragonlings of Valdier (P...",9.99,"Live"]],"s":"Dragonlings of Valdier","t":"Roam's Valentine Wish","au":["1 hour 22 minutes","David Brenin"],"pg":"70 (5x8) pages","tg":["Slow Burn","Holiday","Flirt","Family Adventure","Dragon","Kid"],"rec":["Christmas for a Goddess","Stories of Glitter: The Kingdom in the Cavern","Love and Dragons","The King's Quest"]},{"b":["Quick Escape","Rated T"],"d":"2024-11-05","l":"English","n":10,"p":[["Audiobook","B3Wks","Searching for Thanksgiving: Dragonlings of Valdi...",null,"Live"],["eBook","KASRg","Searching for Thanksgiving: Dragonlings of Valdi...",null,"Live"],["Paperback","lfj7v","Searching for Thanksgiving: Dragonlings of Valdi...",null,"Live"]],"s":"Dragonlings of Valdier","t":"Searching for Thanksgiving","au":["4 hours 18 minutes","Jonathan Strait"],"pg":"180 (5x8) pages","tg":["Slow Burn","Holiday","Underdog","Family Adventure","Hurt/Comfort","Kid"],"rec":["Stories of Glitter: The Kingdom in the Cavern","Christmas for a Goddess","Birth of the Dragon Lords","The King's Quest"]},{"b":["Quick Escape","Rated G"],"d":"2024-11-15","l":"English","n":11,"p":[["Audiobook","bdGHr","Never Underestimate a Dragonling: A Dragonlings ...",5.99,"Live"],["Bundle","SF7WB","Never Underestimate a Dragonling: Digital Pack 2...",null,"Live"],["eBook","5i8gB","Never Underestimate a Dragonling: A Dragonlings ...",4.99,"Live"],["Story Bible","Fyp3c","Never Underestimate a Dragonling: Comprehensive ...",4.99,"Live"]],"s":"Dragonlings of Valdier","t":"Never Underestimate a Dragonling","au":["50 minutes","Bethanne Reid"],"tg":["No Romance","Teens","Genius","Family Adventure","Comedy","Kid"],"rec":["Valdier's Hidden World","Love and Dragons","Christmas for a Goddess","Stories of Glitter: The Kingdom in the Cavern"]},{"b":["Quick Escape","Rated G"],"d":"2025-01-15","l":"English","n":12,"p":[["Audiobook","qvxXR","A Dragon's Pet: A Dragonlings of Valdier Adventu...",5.99,"Live"],["Bundle","lyWMo","A Dragon's Pet: A Dragonlings of Valdier Adventu...",null,"Live"],["eBook","UNt9W","A Dragon's Pet: A Dragonlings of Valdier Adventu...",4.99,"Live"],["Story Bible","60jJb","A Dragon's Pet: Comprehensive Story Bible: Drago...",2.99,"Live"]],"s":"Dragonlings of Valdier","t":"A Dragon's Pet","au":["1 hour 57 minutes","Bethanne Reid"],"tg":["No Romance","Teens","Father & Son","Animal Lover","Coming of Age","Mythical Creatures"],"rec":["Christmas for a Goddess","Valdier's Hidden World","Love and Dragons","Stories of Glitter: The Kingdom in the Cavern"]},{"b":["Rated T"],"d":"2025-03-15","l":"English","n":13,"p":[["Audiobook","KtPrs","The Portal: A Dragonlings of Valdier Adventure (...",15.99,"Live"],["Bundle","pvrmz","The Portal #1: Digital Pack 2025-03",10,"Live"],["eBook","pnMcC","The Portal: A Dragonlings of Valdier Adventure (...",9.99,"Live"],["Story Bible","aWGZj","The Portal: Dragonlings of Valdier (Story Bible ...",2.99,"Live"]],"s":"Dragonlings of Valdier","t":"The Portal","au":["11 hours 19 minutes","Bethanne Reid"],"tg":["Slow Burn","Teens","Portal","Mythical Creatures","Coming of Age","Survival"],"rec":["Christmas for a Goddess","Love and Dragons","Stories of Glitter: The Kingdom in the Cavern","When Dragons Play"]},{"b":["Quick Escape","Rated T"],"d":"2026-01-15","l":"English","n":14,"p":[["Audiobook","f1N5Z","Breaking the Rules: A Dragonlings of Valdier Adv...",5.99,"Live"],["Bundle","cJtFn","Breaking the Rules: A Dragonlings of Valdier Adv...",10,"Live"],["eBook","I7HR4","Breaking the Rules: A Dragonlings of Valdier Adv...",4.99,"Live"],["Story Bible","vWPyC","Breaking the Rules: A Dragon Lords of Valdier Ad...",2.99,"Live"]],"s":"Dragonlings of Valdier","t":"Breaking the Rules","au":["3 hours 31 minutes","Bethanne Reid"],"tg":["Fast Burn","Teens","Portal","Survival","Coming of Age","Mythical Creatures"],"rec":["Christmas for a Goddess","Stories of Glitter: The Kingdom in the Cavern","For the Love of Tia","When Dragons Play"]},{"b":["USA Today Bestseller","Quick Escape","Rated M"],"d":"2019-12-19","l":"French","n":2,"s":"Dragonnets de Valdier","t":"Le No\u00ebl magique des dragonnets","pg":"150 (5x8) pages","tg":["Passion lente","F\u00eates","Couple \u00e9tabli","Aventure en famille","Com\u00e9die","Enfant"]},{"b":["Quick Escape","Rated E"],"d":"2020-01-06","l":"French","n":3,"s":"Dragonnets de Valdier","t":"L'Halloween hant\u00e9 des Dragonnets","pg":"116 (5x8) pages","tg":["F\u00eates","Couple \u00e9tabli","Aventure en famille","Com\u00e9die","Dragon","Enfant"]},{"b":["USA Today Bestseller","Paranormal Romance Guild Valentine's Day Winner","Quick Escape","Rated T"],"d":"2020-02-14","l":"French","n":4,"s":"Dragonnets de Valdier","t":"La Saint Valentin tr\u00e8s sp\u00e9ciale des dragonnets","pg":"154 (5x8) pages","tg":["Passion imm\u00e9diate","F\u00eates","Flirt","Handicap","Aventure en famille","Enfant"]},{"b":["Quick Escape","Rated T"],"d":"2020-03-25","l":"French","n":5,"s":"Dragonnets de Valdier","t":"Les dragonnets et le tr\u00e8fle \u00e0 quatre feuilles magique","pg":"126 (5x8) pages","tg":["Passion lente","F\u00eates","Transformation","Cr\u00e9atures mythiques","Aventure en famille","Enfant"]},{"b":["Quick Escape","Rated M"],"d":"2020-10-28","l":"French","n":6,"s":"Dragonnets de Valdier","t":"La nuit des symbiotes d\u00e9ments","pg":"188 (5x8) pages","tg":["F\u00eates","Aventure en famille","Com\u00e9die","Espi\u00e8gle","Enfant"]},{"b":["Rated T"],"d":"2024-11-05","l":"French","n":7,"s":"Dragonnets de Valdier","t":"\u00c0 la recherche de Thanksgiving","pg":"204 (5x8) pages","tg":["Passion lente","F\u00eates","Outsider","Blessure et r\u00e9confort","Aventure en famille","Enfant"]},{"b":["Quick Escape","Rated G"],"d":"2026-06-18","l":"French","n":8,"p":[["eBook","vrzbC","Il ne faut jamais sous-estimer un dragonnet: une...",0.99,"Live"]],"s":"Dragonnets de Valdier","t":"Il ne faut jamais sous-estimer un dragonnet","tg":["Sans romance","G\u00e9nie","Adolescents","Aventure en famille","Com\u00e9die","Enfant"]},{"b":["Quick Escape","Rated G"],"l":"French","n":9,"s":"Dragonnets de Valdier","t":"La Surprise du Petit D\u00e9jeuner","an":true,"tg":["Sans romance","Aventure en famille","Com\u00e9die","Dragon","Enfant"]},{"b":["Quick Escape","Rated G"],"l":"French","n":10,"s":"Dragonnets de Valdier","t":"Le cadeau de No\u00ebl sp\u00e9cial de Jabir","an":true,"tg":["F\u00eates","Amoureux des animaux","Aventure en famille","Dragon","Enfant","Tendre"]},{"b":["Quick Escape","Rated T"],"l":"French","n":11,"s":"Dragonnets de Valdier","t":"Le v\u0153u de Roam pour la Saint-Valentin","an":true,"tg":["Passion lente","F\u00eates","Flirt","Aventure en famille","Dragon","Enfant"]},{"b":["Quick Escape","Rated M"],"d":"2022-12-14","l":"German","n":1,"s":"Die Drachenkinder von Valdier-Serie","t":"Das magische Weihnachtsfest der Drachenkinder","pg":"172 (5x8) pages","tg":["Langsame Romanze","Feiertage","Etabliertes Paar","Familienabenteuer","Kom\u00f6die","Kind"]},{"b":["USA Today Bestseller","Paranormal Romance Guild Valentine's Day Winner","Quick Escape","Rated T"],"d":"2023-02-14","l":"German","n":2,"s":"Die Drachenkinder von Valdier-Serie","t":"Die Drachenkinder und ihr ganz besonderer Valentinstag","pg":"176 (5x8) pages","tg":["Schnelle Romanze","Feiertage","Flirt","Behinderung","Familienabenteuer","Kind"]},{"b":["Quick Escape","Rated T"],"d":"2024-03-12","l":"German","n":5,"s":"Die Drachenkinder von Valdier-Serie","t":"Die Drachenkinder und das magische vierbl\u00e4ttrige Kleeblatt","pg":"114 (5x8) pages","tg":["Langsame Romanze","Feiertage","Verwandlung","Fabelwesen","Familienabenteuer","Kind"]},{"b":["Quick Escape","Rated T"],"d":"2024-02-13","l":"German","n":6,"s":"Die Drachenkinder von Valdier-Serie","t":"Roams Valentinswunsch","pg":"74 (5x8) pages","tg":["Langsame Romanze","Feiertage","Flirt","Familienabenteuer","Drache","Kind"]},{"b":["USA Today Bestseller","Quick Escape","Rated M"],"d":"2023-12-05","l":"Italian","n":3,"s":"Draghetti di Valdier","t":"Il magico Natale dei draghetti","pg":"152 (5x8) pages","tg":["Passione lenta","Festivit\u00e0","Coppia consolidata","Avventura in famiglia","Commedia","Bambino"]},{"b":["USA Today Bestseller","Paranormal Romance Guild Valentine's Day Winner","Quick Escape","Rated T"],"d":"2024-02-14","l":"Italian","n":4,"s":"Draghetti di Valdier","t":"Il San Valentino molto speciale dei draghetti","tg":["Passione immediata","Festivit\u00e0","Flirt","Disabilit\u00e0","Avventura in famiglia","Bambino"]},{"b":["Quick Escape","Rated M"],"d":"2020-04-08","l":"French","n":1,"s":"Dragonnets de Valdier","t":"Jour de P\u00e2ques chez les Dragonnets et La Chasse au Grand Lapin de P\u00e2ques","pg":"128 (5x8) pages","tg":["F\u00eates","Aventure en famille","Com\u00e9die","Dragon","Enfant"]},{"b":["Quick Escape","Rated T"],"d":"2016-05-19","l":"English","n":1,"p":[["Audiobook","rIKQ6","The Beast Prince: The Fairy Tale Series Book 1 (...",5.99,"Live"],["eBook","TkMgb","The Beast Prince: The Fairy Tale Series Book 1 (...",2.99,"Live"],["Paperback","uiS0K","The Beast Prince: The Fairy Tale Series Book 1 (...",9.99,"Live"]],"s":"Fairy Tale Series","t":"The Beast Prince","au":["1 hour 33 minutes","David Brenin"],"pg":"66 (5x8) pages","tg":["Fast Burn","Portal","Royal Male","Transformation","Fairy Tale","Magic"],"rec":["The Shifter's Queen","Dust 2: A New World Order","Dust: Before and After","Survivor Skills"]},{"b":["Quick Escape","Rated E"],"d":"2020-12-15","l":"English","n":2,"p":[["Audiobook","sXE3U","The Warrior's Whisper: The Fairy Tale Series Boo...",5.99,"Live"],["eBook","Qiuto","The Warrior's Whisper: The Fairy Tale Series Boo...",2.99,"Live"],["Paperback","Z9w7O","The Warrior's Whisper: The Fairy Tale Series Boo...",9.99,"Live"]],"s":"Fairy Tale Series","t":"The Warrior's Whisper","au":["1 hour 29 minutes","David Brenin"],"pg":"74 (5x8) pages","tg":["Fast Burn","Forbidden Love","Goddess","Multicultural","Fairy Tale","Magic"],"rec":["Pearl's Dragon","The Geek and the Sheikh","A Witch's Touch","Rescuing Mattie"]},{"b":["Rated E"],"d":"2024-07-02","l":"French","n":1,"s":"Filles des rues","t":"Incroyable Aimee et Le Rayon de soleil de Yolanda","pg":"230 (6x9) pages","tg":["Passion imm\u00e9diate","Grossesse","Identit\u00e9 cach\u00e9e","Cheikh","Outsider","Autres pays"]},{"b":["Quick Escape","Rated G"],"d":"2022-08-15","l":"English","n":0,"p":[["Audiobook","1KgBr","Something About Aimee featuring Yolanda's Ray of...",9.99,"Live"]],"s":"Girls from the Street","t":"Yolanda's Ray of Sunshine","au":["46 minutes","Allison River"],"tg":["No Romance","Underdog","Family Adventure","Survival","Found Family","Kid"],"rec":["Tilly Gets Her Man","Voyage of the Defiance","A Dragon's Pet","Never Underestimate a Dragonling"]},{"b":["Rated E"],"d":"2022-06-07","l":"English","n":1,"p":[["Audiobook","1KgBr","Something About Aimee featuring Yolanda's Ray of...",9.99,"Live"],["Paperback","KPxHq","Something About Aimee: Girls from the Street (Pa...",16.99,"Live"]],"s":"Girls from the Street","t":"Something About Aimee","au":["5 hours 50 minutes","Allison River"],"pg":"202 (6x9) pages","tg":["Fast Burn","Pregnancy","Hidden Identity","Sheikh","Underdog","Billionaire"],"rec":["Lily's Cowboys","Tink's Neverland","Dalla's Royal Guards","Touching Rune"]},{"b":["Rated E"],"d":"2022-09-13","l":"English","n":2,"p":[["Audiobook","Sop7K","Colours of the Soul: Girls from the Street Book ...",9.99,"Live"],["Paperback","6GdoA","Colours of the Soul: Girls from the Street Book ...",16.99,"Live"]],"s":"Girls from the Street","t":"Colours of the Soul","au":["5 hours 11 minutes","Allison River"],"pg":"188 (6x9) pages","tg":["Medium Burn","Hidden Identity","Sheikh","Female Warrior","Celebrity","Billionaire"],"rec":["Dalla's Royal Guards","Lily's Cowboys","Tink's Neverland","Tansy's Titan"]},{"b":["Rated E"],"d":"2022-11-15","l":"English","n":3,"p":[["Audiobook","fdqGW","Midnight Shadows: Girls from the Street Book 3 (...",9.99,"Live"],["Paperback","fLpoS","Midnight Shadows: Girls from the Street Book 3 (...",16.99,"Live"]],"s":"Girls from the Street","t":"Midnight Shadows","au":["5 hours 40 minutes","Allison River"],"pg":"210 (6x9) pages","tg":["Fast Burn","Sheikh","Female Warrior","Doctor","Billionaire","Thriller"],"rec":["Lily's Cowboys","Tink's Neverland","Dalla's Royal Guards","Touching Rune"]},{"b":["Rated E"],"d":"2023-06-27","l":"English","n":4,"p":[["Audiobook","5gJTU","Katie and the Warrior King: Girls from the Stree...",null,"Live"],["Paperback","oIVJZ","Katie and the Warrior King: Girls from the Stree...",16.99,"Live"]],"s":"Girls from the Street","t":"Katie and the Warrior King","au":["6 hours 25 minutes","Allison River"],"pg":"232 (6x9) pages","tg":["Medium Burn","Hidden Identity","Disguise","Sheikh","King","Quiet Heroine"],"rec":["Dalla's Royal Guards","Lily's Cowboys","Tink's Neverland","Tansy's Titan"]},{"b":["Rated E"],"d":"2023-12-19","l":"English","n":5,"p":[["Audiobook","Sh6js","The Geek and the Sheikh: Girls from the Street B...",null,"Live"],["Paperback","FDIzm","The Geek and the Sheik: Girls from the Street Bo...",16.99,"Live"]],"s":"Girls from the Street","t":"The Geek and the Sheikh","au":["7 hours 14 minutes","Allison River"],"pg":"256 (6x9) pages","tg":["Slow Burn","Rita (Crossover)","Genius","Neurodivergent","Billionaire","Sheikh"],"rec":["Dalla's Royal Guards","Tink's Neverland","Saving Runt","Tansy's Titan"]},{"b":["Rated E"],"d":"2024-07-09","l":"French","n":2,"p":[["eBook","b2oyh","Les Couleurs de l'\u00e2me : Filles des rues, Tome 2 ...",null,"Live"]],"s":"Filles des rues","t":"Les couleurs de l'\u00e2me","pg":"180 (6x9) pages","tg":["Passion progressive","Guerri\u00e8re","Cheikh","Milliardaire","C\u00e9l\u00e9brit\u00e9","Identit\u00e9 cach\u00e9e"]},{"b":["Rated E"],"d":"2024-07-23","l":"French","n":3,"s":"Filles des rues","t":"Les t\u00e9n\u00e8bres de Midnight","pg":"208 (6x9) pages","tg":["Passion imm\u00e9diate","Guerri\u00e8re","Cheikh","Milliardaire","M\u00e9decin","Thriller"]},{"b":["Rated E"],"d":"2024-07-30","l":"French","n":4,"s":"Filles des rues","t":"Katie et le roi guerrier","pg":"226 (6x9) pages","tg":["Passion progressive","Roi","H\u00e9ro\u00efne discr\u00e8te","Cheikh","Identit\u00e9 cach\u00e9e","D\u00e9guisement"]},{"b":["Rated E"],"d":"2024-08-06","l":"French","n":5,"s":"Filles des rues","t":"La geek et le cheikh","pg":"254 (6x9) pages","tg":["Passion lente","Rita (personnage r\u00e9current)","G\u00e9nie","Cheikh","Milliardaire","Neurodivergent"]},{"b":["Rated E"],"d":"2022-10-05","l":"Italian","n":4,"s":"I Signori Draghi di Valdier","t":"Agguantare Ariel","pg":"308 (6x9) pages","tg":["Passione immediata","Rapimento","Trasformazione","Amante degli animali","Commedia","Bizzarro"]},{"b":["USA Today Bestseller","Quick Escape","Rated E"],"d":"2025-05-05","l":"Italian","n":10,"s":"I Signori Draghi di Valdier","t":"Il drago di Pearl","pg":"136 (6x9) pages","tg":["Passione immediata","Trasformazione","Pi\u00f9 grande","Drago"]},{"b":["USA Today Bestseller","Rated E"],"d":"2020-05-06","l":"French","n":10,"s":"Les Seigneurs Dragons de Valdier","t":"Le dragon de Pearl et la journ\u00e9e \u00e0 la plage des dragonnets","pg":"170 (6x9) pages","tg":["Plus \u00e2g\u00e9","Dragon"]},{"b":["Rated E"],"d":"2010-02-01","l":"English","n":1,"p":[["Audiobook","R8I3u","River's Run: Lords of Kassis Book 1 (Audiobook)",9.99,"Live"],["Paperback","KMwpX","River's Run: Lords of Kassis Book 1 (Paperback)",16.99,"Live"]],"s":"Lords of Kassis","t":"River's Run","au":["7 hours 53 minutes","Samantha Cook"],"pg":"214 (6x9) pages","tg":["Fast Burn","Enemies to Lovers","Female Warrior","Abduction","Found Family","Spaceship"],"rec":["Gracie's Touch","A Warrior's Heart","Hunter's Claim"]},{"b":["Rated E"],"d":"2013-01-27","l":"English","n":2,"p":[["Audiobook","PXGiZ","Star's Storm: Lords of Kassis Book 2 (Audiobook)",9.99,"Live"],["Paperback","l9e32","Star's Storm: Lords of Kassis Book 2 (Paperback)",16.99,"Live"]],"s":"Lords of Kassis","t":"Star's Storm","au":["7 hours 36 minutes","Samantha Cook"],"pg":"226 (6x9) pages","tg":["Fast Burn","Tiny Woman","Female Warrior","Underdog","Royal Male","Pregnancy"],"rec":["Dagger's Hope","Gracie's Touch","A Warrior's Heart","Choosing Riley"]},{"b":["Rated E"],"d":"2013-09-01","l":"English","n":3,"p":[["Audiobook","t2VdN","Jos Journey: Lords of Kassis Book 3 (Audiobook)",9.99,"Live"],["Paperback","76Y4h","Jos Journey: Lords of Kassis Book 3 (Paperback)",16.99,"Live"]],"s":"Lords of Kassis","t":"Jo's Journey","au":["7 hours 2 minutes","Samantha Cook"],"pg":"226 (6x9) pages","tg":["Fast Burn","Female Warrior","Quiet Heroine","Comedy","Spaceship","Royal Male"],"rec":["A Warrior's Heart","Gracie's Touch","Choosing Riley","Wynter and the Stone Dragon"]},{"b":["Quick Escape","Rated E"],"d":"2013-09-12","l":"English","n":3,"p":[["Audiobook","3np6t","Rescuing Mattie: Lords of Kassis Book 3.1 (Audio...",5.99,"Live"],["Paperback","abuvo","Rescuing Mattie: Lords of Kassis Book 3.1 (Paper...",9.99,"Live"]],"s":"Lords of Kassis","t":"Rescuing Mattie","au":["1 hour 36 minutes","Samantha Cook"],"pg":"70 (5x8) pages","tg":["Fast Burn","Flirt","Animal Lover","Multicultural","Heartwarming","Thriller"],"rec":["A Warrior's Heart","Gracie's Touch","Wynter and the Stone Dragon","A Mate For Matrix"]},{"b":["USA Today Bestseller","Rated E"],"d":"2015-02-17","l":"English","n":4,"p":[["Audiobook","dCrXP","Risteard's Unwilling Empress: Lords of Kassis Bo...",9.99,"Live"],["Paperback","GUVpA","Risteard's Unwilling Empress: Lords of Kassis Bo...",16.99,"Live"]],"s":"Lords of Kassis","t":"Rist\u00e9ard's Unwilling Empress","au":["6 hours 54 minutes","Samantha Cook"],"pg":"206 (6x9) pages","tg":["Fast Burn","Enemies to Lovers","Abduction","King","Prophecy","Adventure"],"rec":["Choosing Riley","Gracie's Touch","Abducting Abby","A Warrior's Heart"]},{"b":["Rated E"],"d":"2020-03-24","l":"English","n":5,"p":[["Audiobook","k5DEv","Madas's Falling Star featuring Madas's Unexpecte...",9.99,"Live"],["Paperback","SIGTa","Madas's Falling Star featuring Madas's Unexpecte...",16.99,"Live"]],"s":"Lords of Kassis","t":"Madas's Falling Star featuring Madas's Unexpected Gift","au":["5 hours 39 minutes","Samantha Cook"],"pg":"230 (6x9) pages","tg":["Slow Burn","Royal Female","Alien Female","Animal Lover","Adventure","Nature"],"rec":["Wynter and the Stone Dragon","A Warrior's Heart","Touch of Frost","A Mate For Matrix"]},{"b":["Rated E"],"d":"2023-04-27","l":"English","n":6,"p":[["Audiobook","rhYgl","Jarmen's Jane Doe: Lords of Kassis Book 6 (Audio...",null,"Live"],["Paperback","BaMDb","Jarmen's Jane Doe: Lords of Kassis Book 6 (Paper...",null,"Live"]],"s":"Lords of Kassis","t":"Jarmen's Jane Doe","au":["7 hours 45 minutes","Jonathan Strait"],"pg":"266 (6x9) pages","tg":["Fast Burn","Man's First Love","Cybernetic","Time Travel","Hurt/Comfort","Shy"],"rec":["Dagger's Hope","Edge of Insanity","Hunter's Claim","Challenging Saber"]},{"b":["Rated E"],"d":"2020-05-20","l":"French","n":1,"s":"Les Seigneurs de Kassis","t":"La course folle de River","pg":"276 (6x9) pages","tg":["Passion imm\u00e9diate","Ennemis devenus amants","Enl\u00e8vement","Guerri\u00e8re","Vaisseau spatial","Famille de c\u0153ur"]},{"b":["Rated E"],"d":"2020-12-01","l":"French","n":2,"s":"Les Seigneurs de Kassis","t":"La temp\u00eate de Star","pg":"266 (6x9) pages","tg":["Passion imm\u00e9diate","Grossesse","Guerri\u00e8re","Femme minuscule","Outsider","Homme de sang royal"]},{"b":["Rated E"],"d":"2021-04-08","l":"French","n":3,"s":"Les Seigneurs de Kassis","t":"Le voyage de Jo","pg":"256 (6x9) pages","tg":["Passion imm\u00e9diate","Guerri\u00e8re","H\u00e9ro\u00efne discr\u00e8te","Com\u00e9die","Homme de sang royal","Vaisseau spatial"]},{"b":["Quick Escape","Rated E"],"d":"2021-04-22","l":"French","n":3,"s":"Les Seigneurs de Kassis","t":"Secourir Mattie","pg":"78 (5x8) pages","tg":["Passion imm\u00e9diate","Flirt","Amoureux des animaux","Multiculturel","Thriller","Tendre"]},{"b":["USA Today Bestseller","Rated E"],"d":"2021-08-12","l":"French","n":4,"s":"Les Seigneurs de Kassis","t":"L'imp\u00e9ratrice r\u00e9calcitrante de Rist\u00e9ard","pg":"246 (6x9) pages","tg":["Passion imm\u00e9diate","Ennemis devenus amants","Enl\u00e8vement","Roi","Aventure","Proph\u00e9tie"]},{"b":["Rated E"],"d":"2024-02-27","l":"French","n":5,"s":"Les Seigneurs de Kassis","t":"L'\u00e9toile filante de Madas et Le cadeau inattendu de Madas","pg":"236 (6x9) pages","tg":["Passion lente","Femme de sang royal","Extraterrestre (femme)","Amoureux des animaux","Aventure","Nature"]},{"b":["Rated E"],"d":"2024-03-19","l":"French","n":6,"s":"Les Seigneurs de Kassis","t":"L'amour de Jarmen","pg":"318 (6x9) pages","tg":["Passion imm\u00e9diate","Premier amour de lui","Timide","Cybern\u00e9tique","Voyage dans le temps","Blessure et r\u00e9confort"]},{"b":["Rated E"],"d":"2023-09-26","l":"German","n":1,"s":"Die Herrscher von Kassis","t":"Rivers Reise in die Sterne","pg":"270 (6x9) pages","tg":["Schnelle Romanze","Feinde werden Liebende","Entf\u00fchrung","Kriegerin","Raumschiff","Wahlfamilie"]},{"b":["Rated E"],"d":"2023-10-17","l":"German","n":2,"s":"Die Herrscher von Kassis","t":"Stars Sturm","pg":"266 (6x9) pages","tg":["Schnelle Romanze","Schwangerschaft","Kriegerin","Winzige Frau","Au\u00dfenseiter","K\u00f6niglicher Mann"]},{"b":["Rated E"],"d":"2023-11-14","l":"German","n":3,"s":"Die Herrscher von Kassis","t":"Jos Reise","pg":"260 (6x9) pages","tg":["Schnelle Romanze","Kriegerin","Stille Heldin","Kom\u00f6die","K\u00f6niglicher Mann","Raumschiff"]},{"b":["Quick Escape","Rated E"],"d":"2023-11-28","l":"German","n":3,"s":"Die Herrscher von Kassis","t":"Matties Rettung","pg":"82 (5x8) pages","tg":["Schnelle Romanze","Flirt","Tierliebe","Multikulturell","Thriller","Herzerw\u00e4rmend"]},{"b":["USA Today Bestseller","Rated E"],"d":"2024-04-16","l":"German","n":4,"s":"Die Herrscher von Kassis","t":"Rist\u00e8ards zornige Kaiserin","pg":"252 (6x9) pages","tg":["Schnelle Romanze","Feinde werden Liebende","Entf\u00fchrung","K\u00f6nig","Abenteuer","Prophezeiung"]},{"b":["Rated E"],"d":"2018-07-12","l":"English","n":0,"s":"Magic, New Mexico","t":"Magic, New Mexico Boxset Books 1-3","tg":["Past Love","Enemies to Lovers","Abduction","Female Warrior","Widow","Underdog"],"rec":["The Dragon's Treasure","Gracie's Touch","Wynter and the Stone Dragon","River's Run"]},{"b":["Rated E"],"d":"2014-07-01","l":"English","n":1,"p":[["Audiobook","LziuZ","Touch of Frost: Magic, New Mexico Book 1 (Audiob...",9.99,"Live"],["eBook","sWbHE","Touch of Frost: Magic, New Mexico Book 1 (eBook)",4.99,"Live"],["Paperback","IPzbU","Touch of Frost: Magic, New Mexico Book 1 (Paperb...",16.99,"Live"]],"s":"Magic, New Mexico","t":"Touch of Frost","au":["5 hours 57 minutes","David Brenin"],"pg":"176 (6x9) pages","tg":["Medium Burn","Abduction","Widow","Witch","Magical Town","Comedy"],"rec":["Wynter and the Stone Dragon","The Dragon's Treasure","A Mate For Matrix","Choosing Riley"]},{"b":["Quick Escape","Rated E"],"d":"2014-11-01","l":"English","n":2,"p":[["Audiobook","1IVck","Taking on Tory: Magic, New Mexico Book 2 (Audiob...",5.99,"Live"],["Bundle","s1N0Y","Taking on Tory: Magic, New Mexico Book 2 Digital...",null,"Live"],["eBook","MbAxD","Taking on Tory: Magic, New Mexico Book 2 (eBook)",4.99,"Live"],["Paperback","gmFrq","Taking on Tory: Magic, New Mexico Book 2 (Paperb...",9.99,"Live"],["Story Bible","E1J3G","Taking on Tory: Comprehensive Story Bible: Magic...",2.99,"Live"]],"s":"Magic, New Mexico","t":"Taking on Tory","au":["2 hours 38 minutes","David Brenin"],"pg":"106 (5x8) pages","tg":["Medium Burn","Abduction","Vampire","Magical Town","Comedy","Witch"],"rec":["The Dragon's Treasure","Wynter and the Stone Dragon","Choosing Riley","Gracie's Touch"]},{"b":["Rated E"],"d":"2017-09-05","l":"English","n":3,"p":[["Audiobook","VqyLR","Alexandrus Kiss: Magic, New Mexico Book 3 (Audio...",5.99,"Live"],["eBook","RLswj","Alexandrus Kiss: Magic, New Mexico Book 3 (eBook...",4.99,"Live"],["Paperback","lBA6R","Alexandrus Kiss: Magic, New Mexico Book 3 (Paper...",9.99,"Live"]],"s":"Magic, New Mexico","t":"Alexandru's Kiss","au":["4 hours 29 minutes","David Brenin"],"pg":"146 (6x9) pages","tg":["Medium Burn","Enemies to Lovers","Memory Loss","Female Warrior","Vampire","Bow and Arrow"],"rec":["The Dragon's Treasure","Wynter and the Stone Dragon","A Witch's Touch","Gracie's Touch"]},{"b":["Quick Escape","Rated T"],"l":"English","n":3,"p":[["Bundle","Ek9Fs","Krazy Kettles and Genies: Magic, New Mexico Bund...",2.99,"Live"]],"s":"Magic, New Mexico","t":"Krazy Kettles and Genies","an":true,"tg":["Slow Burn","Flirt","Genie","Witch","Magical Town","Comedy"]},{"b":["Rated E"],"d":"2023-02-22","l":"French","n":1,"s":"Magic, Nouveau-Mexique","t":"Glace et sortil\u00e8ges","pg":"204 (6x9) pages","tg":["Passion progressive","Enl\u00e8vement","Veuve","Sorci\u00e8re","Ville magique","Com\u00e9die"]},{"b":["Quick Escape","Rated E"],"d":"2023-06-01","l":"French","n":2,"s":"Magic, Nouveau-Mexique","t":"Sang et fourrure","pg":"120 (5x8) pages","tg":["Passion progressive","Enl\u00e8vement","Vampire","Sorci\u00e8re","Ville magique","Com\u00e9die"]},{"b":["Rated E"],"d":"2023-06-29","l":"French","n":3,"s":"Magic, Nouveau-Mexique","t":"La chasseuse et le captif","pg":"162 (6x9) pages","tg":["Passion progressive","Ennemis devenus amants","Guerri\u00e8re","Perte de m\u00e9moire","Vampire","Arc et fl\u00e8ches"]},{"b":["Quick Escape","Rated T"],"l":"French","n":3,"s":"Magic, Nouveau-Mexique","t":"G\u00e9nies et Bouilloires en Folie","an":true,"tg":["Passion lente","Flirt","G\u00e9nie de la lampe","Sorci\u00e8re","Ville magique","Com\u00e9die"]},{"b":["Quick Escape","Rated E"],"d":"2014-02-01","l":"English","n":1,"p":[["Audiobook","tyom9","A Warrior's Heart: Marastin Dow Book 1 (Audioboo...",5.99,"Live"],["eBook","fxrG1","A Warrior's Heart: Marastin Dow Book 1 (eBook)",6.99,"Live"],["Paperback","sXBG9","A Warrior's Heart: Marastin Dow Book 1 (Paperbac...",9.99,"Live"]],"s":"Marastin Dow","t":"A Warrior's Heart","au":["2 hours 31 minutes","David Brenin"],"pg":"106 (5x8) pages","tg":["Fast Burn","Female Warrior","Human Male","Alien Female","Runaway","Spaceship"],"rec":["Cornering Carmen","Jaguin's Love","Night of the Demented Symbiots","Twin Dragons"]},{"b":["Rated E"],"d":"2022-02-10","l":"English","n":2,"p":[["Audiobook","JRalO","Behr's Rebel: Marastin Dow Book 2 Featuring Raia...",9.99,"Live"],["eBook","NyFmG","Behr's Rebel: Marastin Dow Book 2 Featuring Raia...",6.99,"Live"],["Paperback","Whtdz","Behr's Rebel featuring Raia's Pets: Marastin Dow...",16.99,"Live"]],"s":"Marastin Dow","t":"Behr's Rebel, featuring the prequel Raia's Pets","au":["6 hours","David Brenin"],"pg":"222 (6x9) pages","tg":["Slow Burn","Animal Lover","Independent Female","Thriller","Adventure","Spaceship"],"rec":["Ha'ven's Song","Cornering Carmen","The Monster's Caress","Gracie's Touch"]},{"b":["Quick Escape","Rated E"],"d":"2019-07-12","l":"French","n":1,"s":"La s\u00e9rie Marastin Dow","t":"Le c\u0153ur d'une guerri\u00e8re","tg":["Passion imm\u00e9diate","Guerri\u00e8re","Extraterrestre (femme)","Humain (homme)","En fuite","Vaisseau spatial"]},{"b":["Rated E"],"d":"2022-02-10","l":"French","n":2,"s":"La s\u00e9rie Marastin Dow","t":"La rebelle de Behr","pg":"242 (6x9) pages","tg":["Passion lente","Femme ind\u00e9pendante","Amoureux des animaux","Aventure","Thriller","Vaisseau spatial"]},{"b":["Quick Escape","Rated E"],"d":"2023-05-17","l":"Italian","n":1,"s":"I Marastin Dow","t":"Cuor di guerriero","pg":"120 (5x8) pages","tg":["Passione immediata","Guerriera","Aliena","Uomo umano","In fuga","Astronave"]},{"b":["Rated E"],"d":"2023-06-29","l":"Italian","n":2,"s":"I Marastin Dow","t":"I ribelli di Behr","pg":"234 (6x9) pages","tg":["Passione lenta","Donna indipendente","Amante degli animali","Avventura","Thriller","Astronave"]},{"b":["Quick Escape","Rated E"],"d":"2020-01-08","l":"Spanish","n":1,"s":"Los guerreros Marastin Dow","t":"El coraz\u00f3n de una guerrera","pg":"118 (5x8) pages","tg":["Pasi\u00f3n inmediata","Guerrera","Alien\u00edgena (mujer)","Hombre humano","Fugitiva","Nave espacial"]},{"b":["Quick Escape","Rated T"],"d":"2025-07-22","l":"English","n":0,"p":[["Audiobook","OG4Td","The Shifter's Queen: More than Human Prequel (Au...",5.99,"Live"],["eBook","41s0g","The Shifter's Queen: More than Human Prequel (eB...",2.99,"Live"]],"s":"More than Human","t":"The Shifter's Queen","au":["2 hours 17 minutes","Bethanne Reid"],"pg":"94 (5x8) pages","tg":["Fast Burn","Forbidden Love","Hidden Identity","King","Historical","Magic"],"rec":["The Beast Prince","Christmas for a Goddess","Dust: Before and After","Searching for Thanksgiving"]},{"b":["Rated E"],"d":"2016-09-06","l":"English","n":1,"p":[["Audiobook","Ki0qt","Ella and the Beast: More Than Human Book 1 (Audi...",9.99,"Live"],["eBook","g3urm","Ella and the Beast: More Than Human Book 1 (eBoo...",4.99,"Live"],["Paperback","bJwWx","Ella and the Beast: More Than Human Book 1 (Pape...",16.99,"Live"]],"s":"More than Human","t":"Ella and the Beast","au":["8 hours 58 minutes","David Brenin"],"pg":"256 (6x9) pages","tg":["Medium Burn","Fish Out of Water","Billionaire","Survival","Heartwarming","Abduction"],"rec":["Edge of Insanity","Gracie's Touch","Spirit Warrior","Taking on Tory"]},{"b":["Rated E"],"d":"2025-03-25","l":"English","n":2,"p":[["Audiobook","KD5Hi","Mitchell's Untamed Mate: More than Human Book 2 ...",9.99,"Live"],["eBook","JoH4S","Mitchell's Untamed Mate: More than Human Book 2 ...",6.99,"Live"],["Paperback","eA2Jb","Mitchell's Untamed Mate: More than Human Book 2 ...",16.99,"Live"]],"s":"More than Human","t":"Mitchell's Untamed Mate","au":["7 hours 41 minutes","Bethanne Reid"],"pg":"264 (6x9) pages","tg":["Slow Burn","Enemies to Lovers","Forbidden Love","Human Male","Hidden Identity","Survival"],"rec":["Colours of the Soul","Command Decision","Destin's Hold","Edge of Insanity"]},{"b":["Rated E"],"d":"2025-06-24","l":"English","n":3,"p":[["Audiobook","aDRbI","Wild Instincts: More than Human Book 3 (Audioboo...",9.99,"Live"],["eBook","q7VR2","Wild Instincts: More than Human Book 3 (eBook)",6.99,"Live"],["Paperback","Rq0rJ","Wild Instincts More than Human Book 3 (Paperback...",16.99,"Live"]],"s":"More than Human","t":"Wild Instincts","au":["7 hours 54 minutes","Bethanne Reid"],"pg":"272 (6x9) pages","tg":["Slow Burn","Polyamory","Independent Female","Female Warrior","Runaway","Survival"],"rec":["Dalla's Royal Guards","Lily's Cowboys","Touching Rune","The Sea Witch's Redemption"]},{"b":["Quick Escape","Rated T"],"d":"2025-12-12","l":"French","n":0,"s":"Au-del\u00e0 des apparences","t":"La Reine du m\u00e9tamorphe","tg":["Passion imm\u00e9diate","Amour interdit","Roi","Identit\u00e9 cach\u00e9e","Historique","Magie"]},{"b":["Rated E"],"d":"2024-04-23","l":"French","n":1,"p":[["eBook","FPNxh","Ella et la b\u00eate: Au-del\u00e0 des apparences, Tome 1 ...",6.99,"Live"]],"s":"Au-del\u00e0 des apparences","t":"Ella et la b\u00eate","pg":"316 (6x9) pages","tg":["Passion progressive","Enl\u00e8vement","Milliardaire","Survie","Poisson hors de l'eau","Tendre"]},{"b":["Rated E"],"d":"2026-07-23","l":"French","n":2,"p":[["eBook","bU9j1","La Compagne Indomptable de Mitchell: Au-Del\u00e0 des...",6.99,"Live"]],"s":"Au-del\u00e0 des apparences","t":"La Compagne indomptable de Mitchell","tg":["Passion lente","Ennemis devenus amants","Amour interdit","Humain (homme)","Identit\u00e9 cach\u00e9e","Survie"]},{"b":["Rated E"],"d":"2026-07-25","l":"French","n":3,"p":[["eBook","bGP8J","Instincts Sauvages: Au-Del\u00e0 des Apparences, Tome...",6.99,"Live"]],"s":"Au-del\u00e0 des apparences","t":"Instincts Sauvages","tg":["Passion lente","Polyamour","Guerri\u00e8re","Femme ind\u00e9pendante","Survie","En fuite"]},{"b":["Rated E"],"d":"2021-09-22","l":"German","n":1,"s":"Mehr als nur ein Mensch","t":"Ella und das Biest","pg":"310 (6x9) pages","tg":["Mittlere Romanze","Entf\u00fchrung","Milliard\u00e4r","\u00dcberleben","Fisch auf dem Trockenen","Herzerw\u00e4rmend"]},{"b":["Rated G"],"d":"2025-08-13","l":"English","n":0,"p":[["eBook","380no","Project Gliese 581g Comprehensive Story Bible (e...",2.99,"Live"],["Story Bible","380no","Project Gliese 581g Comprehensive Story Bible (e...",2.99,"Live"]],"s":"Project Gliese 581g","t":"Project Gliese 581g Comprehensive Story Bible","rec":["A Dragon's Pet","Birth of the Dragon Lords","Jabir's Very Special Christmas Gift","Never Underestimate a Dragonling"]},{"b":["Rated E"],"d":"2016-04-05","l":"English","n":1,"p":[["Audiobook","VLgBI","Command Decision: Project Gliese 581g Book 1 (Au...",9.99,"Live"],["eBook","nULPu","Command Decision: Project Gliese 581g Book 1 (eB...",4.99,"Live"],["Paperback","We38O","Command Decision: Project Gliese 581g Book 1 (Pa...",16.99,"Live"]],"s":"Project Gliese 581g","t":"Command Decision","au":["7 hours 39 minutes","David Brenin"],"pg":"230 (6x9) pages","tg":["Slow Burn","Female Warrior","Human Male","Alien Female","Portal","Galactic Politics"],"rec":["Destin's Hold","A Warrior's Heart","The Lost Ring","Edge of Insanity"]},{"b":["Rated T"],"d":"2017-03-21","l":"English","n":2,"p":[["Audiobook","4ifFN","First Awakenings: Project Gliese 581g Book 2 (Au...",9.99,"Live"],["eBook","hnyFG","First Awakenings: Project Gliese 581g Book 2 (eB...",5.99,"Live"],["Paperback","9YDA4","First Awakenings: Project Gliese 581g Book 2 (Pa...",16.99,"Live"]],"s":"Project Gliese 581g","t":"First Awakenings","au":["6 hours 52 minutes","David Brenin"],"pg":"208 (6x9) pages","tg":["Medium Burn","Enemies to Lovers","Female Warrior","Human Male","Alien Female","Galactic Politics"],"rec":["Dust 2: A New World Order","Dust: Before and After","Christmas for a Goddess","The Portal"]},{"b":["Rated M"],"d":"2018-05-22","l":"English","n":3,"p":[["Audiobook","vABMd","Survivor Skills: Project Gliese 581g Book 3 (Aud...",9.99,"Live"],["eBook","D1fcN","Survivor Skills: Project Gliese 581g Book 3 (eBo...",6.99,"Live"],["Paperback","AQt2B","Survivor Skills: Project Gliese 581g Book 3 (Pap...",16.99,"Live"]],"s":"Project Gliese 581g","t":"Survivor Skills","au":["6 hours 16 minutes","David Brenin"],"pg":"218 (6x9) pages","tg":["Fast Burn","Spy","Man's First Love","Alien Female","Human Male","Mechanic"],"rec":["Dust 2: A New World Order","Dust: Before and After","The Beast Prince","Stories of Glitter: The Kingdom in the Cavern"]},{"b":["Rated T"],"d":"2025-02-26","l":"English","n":4,"p":[["Audiobook","dn57t","Honor Bound: Project Gliese Book 4 (Audiobook)",9.99,"Live"],["eBook","BHISV","Honor Bound: Project Gliese Book 4 (eBook)",6.99,"Live"],["Paperback","DvchZ","Honor Bound: Project Gliese 581g Book 4 (Paperba...",16.99,"Live"]],"s":"Project Gliese 581g","t":"Honor Bound","au":["8 hours 4 minutes","Bethanne Reid"],"pg":"278 (6x9) pages","tg":["Slow Burn","Enemies to Lovers","Galactic Politics","Found Family","Genius","Thriller"],"rec":["Dust 2: A New World Order","Dust: Before and After","Capture of the Defiance","Searching for Thanksgiving"]},{"b":["Rated M"],"d":"2025-05-20","l":"English","n":5,"p":[["eBook","UgQRx","New World: Project Gliese 581g Book 5 (eBook)",6.99,"Live"],["Paperback","uv9VR","New World: Project Gliese 581g Book 5 (Paperback...",16.99,"Live"]],"s":"Project Gliese 581g","t":"New World","pg":"290 (6x9) pages","tg":["Slow Burn","Female Warrior","Spy","Billionaire","Galactic Politics","Thriller"],"rec":["Capture of the Defiance","Dust 2: A New World Order","Dust: Before and After","A Dragonling's Magical Christmas"]},{"b":["Rated T"],"d":"2020-11-11","l":"French","n":1,"s":"Projet Gliese 581g","t":"L'initiative d'un commandant","pg":"286 (6x9) pages","tg":["Passion lente","Guerri\u00e8re","Extraterrestre (femme)","Humain (homme)","Portail","Politique galactique"]},{"b":["Quick Escape","Rated E"],"d":"2023-02-14","l":"English","n":1,"p":[["Audiobook","kdJyf","Wynter and the Stone Dragon: Rings of Power Book...",5.99,"Live"],["Bundle","A1Czi","Wynter and the Stone Dragon: Rings of Power Book...",10,"Live"],["eBook","BSmQl","Wynter and the Stone Dragon: Rings of Power Book...",4.99,"Live"],["Paperback","mqefn","Wynter and the Stone Dragon: Rings of Power Book...",9.99,"Live"],["Story Bible","TgBb2","Wynter and the Stone Dragon: Rings of Power Book...",2.99,"Live"]],"s":"Rings of Power","t":"Wynter and the Stone Dragon","au":["3 hours 46 minutes","Bethanne Reid"],"pg":"138 (6x9) pages","tg":["Medium Burn","Friends to Lovers","Royal Female","Sheikh","Mythical Creatures","Portal"],"rec":["A Warrior's Heart","The Dragon's Treasure","Gracie's Touch","Touch of Frost"]},{"b":["Quick Escape","Rated E"],"d":"2026-04-15","l":"English","n":2,"p":[["Audiobook","75Fhb","The Lost Ring: Rings of Power Book 2 (Audiobook)",5.99,"Live"],["Bundle","0DMmc","The Lost Ring: Rings of Power Book 2 (Bundle)",10,"Live"],["eBook","LDdZM","The Lost Ring: Rings of Power Book 2 (eBook)",4.99,"Live"],["Story Bible","ot6mP","The Lost Ring: Rings of Power Book 2 (Story Bibl...",2.99,"Live"]],"s":"Rings of Power","t":"The Lost Ring","au":["3 hours 52 minutes","Bethanne Reid"],"pg":"156 (6x9) pages","tg":["Slow Burn","Animal Lover","Mythical Creatures","Witch","Nerdy Outdoor Hero","Rural"],"rec":["A Warrior's Heart","A Witch's Touch","The Dragon's Treasure","Touch of Frost"]},{"b":["Quick Escape","Rated E"],"d":"2025-03-18","l":"French","n":1,"s":"Les Anneaux de Pouvoir","t":"Wynter et le dragon de pierre","pg":"148 (6x9) pages","tg":["Passion progressive","D'amis \u00e0 amants","Femme de sang royal","Cheikh","Cr\u00e9atures mythiques","Portail"]},{"b":["Rated E"],"d":"2025-08-01","l":"English","n":1,"s":"S.E. Smith Signature Romance: Heart & Soul Series","t":"The Billionaire's Siren","pg":"206 (6x9) pages","tg":["Fast Burn","Enemies to Lovers","Billionaire","Mechanic","Sassy Heroine","Other Countries"],"rec":["Something About Aimee","Lily's Cowboys","Colours of the Soul","Midnight Shadows"]},{"b":["Rated E"],"d":"2025-09-09","l":"English","n":2,"s":"S.E. Smith Signature Romance: Heart & Soul Series","t":"The Kiss that Captured a Billionaire","pg":"220 (6x9) pages","tg":["Medium Burn","Billionaire","Hidden Identity","Runaway","Abduction","Other Countries"],"rec":["Something About Aimee","Colours of the Soul","Lily's Cowboys","Katie and the Warrior King"]},{"b":["Rated E"],"d":"2026-01-26","l":"English","n":3,"p":[["Story Bible","pTz1L","The Billionaire and the Girl in the Shadow: Comp...",2.99,"Live"]],"s":"S.E. Smith Signature Romance: Heart & Soul Series","t":"The Billionaire and the Girl in the Shadows","pg":"274 (6x9) pages","tg":["Slow Burn","Rita (Crossover)","Billionaire","Hurt/Comfort","Magic","Thriller"],"rec":["Tansy's Titan","Tink's Neverland","Core's Attack","Cosmos' Promise"]},{"b":["Readers' Crown Finalist","Rated E"],"d":"2013-03-01","l":"English","n":1,"p":[["Audiobook","IvBUY","Choosing Riley: Sarafin Warriors Book 1 (Audiobo...",9.99,"Live"],["eBook","iynWC","Choosing Riley: Sarafin Warriors Book 1 (eBook)",6.99,"Live"],["Paperback","kJOBm","Choosing Riley: Sarafin Warriors Book 1 (Paperba...",16.99,"Live"]],"s":"Sarafin Warriors","t":"Choosing Riley","au":["9 hours 9 minutes","David Brenin"],"pg":"258 (6x9) pages","tg":["Fast Burn","Pregnancy","Transformation","King","Sassy Heroine","Cat"],"rec":["A Dragonling's Easter","Night of the Demented Symbiots","A Dragonling's Day at the Beach","A Dragonling's Magical Christmas"]},{"b":["USA Today Bestseller","Rated E"],"d":"2015-05-26","l":"English","n":2,"p":[["Audiobook","X5igC","Viper's Defiant Mate: Sarafin Warriors Book 2 (A...",9.99,"Live"],["eBook","dAFIw","Viper's Defiant Mate: Sarafin Warriors Book 2 (e...",6.99,"Live"],["Paperback","gT1jU","Viper's Defiant Mate: Sarafin Warriors Book 2 (P...",16.99,"Live"]],"s":"Sarafin Warriors","t":"Viper's Defiant Mate","au":["6 hours 55 minutes","David Brenin"],"pg":"204 (6x9) pages","tg":["Fast Burn","Transformation","Quiet Heroine","Cat","Mischievous","Comedy"],"rec":["A Dragonling's Easter","Night of the Demented Symbiots","The Great Easter Bunny Hunt","Pearl's Dragon"]},{"b":["Rated E"],"d":"2019-02-26","l":"English","n":3,"p":[["Audiobook","zc9wE","Heart of the Cat: Sarafin Warriors Book 3 (Audio...",9.99,"Live"],["eBook","q2L1h","Heart of the Cat: Sarafin Warriors Book 3 (eBook...",6.99,"Live"],["Paperback","U4FoP","Heart of the Cat: Sarafin Warriors Book 3 (Paper...",16.99,"Live"]],"s":"Sarafin Warriors","t":"Heart of the Cat","au":["5 hours 54 minutes","David Brenin"],"pg":"206 (6x9) pages","tg":["Slow Burn","Hidden Identity","Animal Lover","Cat","Royal Male","Thriller"],"rec":["Ha'ven's Song","A Dragonling's Easter","Jo's Journey","Twin Dragons"]},{"b":["Readers' Crown Finalist","Rated E"],"d":"2019-06-21","l":"French","n":1,"s":"Les Guerriers Sarafins","t":"Choisir Riley","tg":["Passion imm\u00e9diate","Grossesse","Transformation","Roi","H\u00e9ro\u00efne au caract\u00e8re bien tremp\u00e9","Chat"]},{"b":["USA Today Bestseller","Rated E"],"d":"2019-12-18","l":"French","n":2,"s":"Les Guerriers Sarafins","t":"La compagne rebelle de Viper","pg":"232 (6x9) pages","tg":["Passion imm\u00e9diate","Transformation","H\u00e9ro\u00efne discr\u00e8te","Chat","Com\u00e9die","Espi\u00e8gle"]},{"b":["Rated E"],"d":"2020-04-22","l":"French","n":3,"s":"Les Guerriers Sarafins","t":"Le c\u0153ur du chat","pg":"234 (6x9) pages","tg":["Passion lente","Identit\u00e9 cach\u00e9e","Chat","Amoureux des animaux","Thriller","Homme de sang royal"]},{"b":["Readers' Crown Finalist","Rated E"],"d":"2020-12-09","l":"German","n":1,"s":"Die Krieger von Sarafin","t":"Riley, die Auserw\u00e4hlte","pg":"308 (6x9) pages","tg":["Schnelle Romanze","Schwangerschaft","Verwandlung","K\u00f6nig","Freche Heldin","Katze"]},{"b":["USA Today Bestseller","Rated E"],"d":"2021-01-28","l":"German","n":2,"s":"Die Krieger von Sarafin","t":"Vipers K\u00fchne Gef\u00e4hrtin","pg":"248 (6x9) pages","tg":["Schnelle Romanze","Verwandlung","Stille Heldin","Katze","Kom\u00f6die","Schelmisch"]},{"b":["Rated E"],"d":"2024-05-14","l":"German","n":3,"s":"Die Krieger von Sarafin","t":"Katzenherz","pg":"228 (6x9) pages","tg":["Langsame Romanze","Verborgene Identit\u00e4t","Katze","Tierliebe","Thriller","K\u00f6niglicher Mann"]},{"b":["RomCon Readers' Crown Finalist","Rated E"],"d":"2021-06-18","l":"Spanish","n":1,"s":"Guerreros Sarafin","t":"Eligiendo a Riley","pg":"310 (6x9) pages","tg":["Pasi\u00f3n inmediata","Embarazo","Transformaci\u00f3n","Rey","Hero\u00edna descarada","Gato"]},{"b":["Rated E"],"d":"2010-12-09","l":"English","n":1,"p":[["Audiobook","9Vs70","Lily's Cowboys: Second Chance Book 1 (Audiobook)",9.99,"Live"],["Paperback","HEWj9","Lily's Cowboys: Second Chance Book 1 (Paperback)",16.99,"Live"]],"s":"Second Chance","t":"Lily's Cowboys","au":["6 hours 29 minutes","Samantha Cook"],"pg":"196 (6x9) pages","tg":["Fast Burn","Polyamory","Hidden Identity","Abduction","Time Travel","Western"],"rec":["Something About Aimee","Tink's Neverland","Indiana Wild","Spirit Warrior"]},{"b":["Rated E"],"d":"2013-12-17","l":"English","n":2,"p":[["Audiobook","UOV3S","Touching Rune: Second Chance Book 2 (Audiobook)",9.99,"Live"],["Paperback","BObKH","Touching Rune: Second Chance Book 2 (Paperback)",16.99,"Live"]],"s":"Second Chance","t":"Touching Rune","au":["6 hours 49 minutes","Samantha Cook"],"pg":"202 (6x9) pages","tg":["Fast Burn","Holiday","Enemies to Lovers","Polyamory","Bad Boy","Billionaire"],"rec":["Something About Aimee","Tink's Neverland","Colours of the Soul","Midnight Shadows"]},{"b":["Rated E"],"d":"2025-08-19","l":"English","n":3,"p":[["Paperback","0Wzr3","Dalla's Royal Guards: Second Chance Book 3 (Pape...",16.99,"Live"]],"s":"Second Chance","t":"Dalla's Royal Guards","pg":"300 (6x9) pages","tg":["Medium Burn","Rita (Crossover)","Polyamory","Pregnancy","Female Warrior","Time Travel"],"rec":["The Geek and the Sheikh","Colours of the Soul","Katie and the Warrior King","Tansy's Titan"]},{"b":["Rated E"],"d":"2023-09-19","l":"French","n":1,"s":"Seconde Chance","t":"Les cowboys de Lily","pg":"262 (6x9) pages","tg":["Passion imm\u00e9diate","Polyamour","Enl\u00e8vement","Identit\u00e9 cach\u00e9e","Western","Voyage dans le temps"]},{"b":["Rated E"],"d":"2023-12-12","l":"French","n":2,"s":"Seconde Chance","t":"Le dernier espoir de Rune","pg":"266 (6x9) pages","tg":["Passion imm\u00e9diate","F\u00eates","Ennemis devenus amants","Polyamour","Mauvais gar\u00e7on","Milliardaire"]},{"b":["Quick Escape","Rated E"],"d":"2023-01-12","l":"French","n":1,"s":"S\u00e9rie Contes de F\u00e9es","t":"Le prince maudit et Le murmure du guerrier","pg":"148 (5x8) pages","tg":["Magie"]},{"b":["Rated E"],"d":"2013-04-24","l":"English","n":1,"p":[["Audiobook","Qk74O","Indiana Wild: Spirit Pass Book 1 (Audiobook)",9.99,"Live"],["eBook","vblQ1","Indiana Wild: Spirit Pass Book 1 (eBook)",6.99,"Live"],["Paperback","07LXO","Indiana Wild: Spirit Pass Book 1 (Paperback)",16.99,"Live"]],"s":"Spirit Pass","t":"Indiana Wild","au":["7 hours 27 minutes","Samantha Cook"],"pg":"214 (6x9) pages","tg":["Medium Burn","Hidden Identity","Sassy Heroine","Portal","Time Travel","Western"],"rec":["Lily's Cowboys","Edge of Insanity","Dalla's Royal Guards","Katie and the Warrior King"]},{"b":["Rated E"],"d":"2014-11-11","l":"English","n":2,"p":[["Audiobook","C4gxz","Spirit Warrior: Spirit Pass Book 2 (Audiobook)",9.99,"Live"],["eBook","TDsPG","Spirit Warrior: Spirit Pass Book 2 (eBook)",6.99,"Live"],["Paperback","Rk0ZE","Spirit Warrior: Spirit Pass Book 2 (Paperback)",16.99,"Live"]],"s":"Spirit Pass","t":"Spirit Warrior","au":["6 hours 43 minutes","Samantha Cook"],"pg":"208 (6x9) pages","tg":["Fast Burn","Abduction","Sassy Heroine","Multicultural","Time Travel","Western"],"rec":["Lily's Cowboys","Dalla's Royal Guards","Survivor Skills","Edge of Insanity"]},{"b":["Rated E"],"d":"2024-10-22","l":"French","n":1,"s":"La Passe des Esprits","t":"Indiana Wild : La Passe des Esprits, Tome 1","pg":"270 (6x9) pages","tg":["Passion progressive","H\u00e9ro\u00efne au caract\u00e8re bien tremp\u00e9","Identit\u00e9 cach\u00e9e","Portail","Western","Voyage dans le temps"]},{"b":["Rated E"],"d":"2025-08-05","l":"French","n":2,"s":"La Passe des Esprits","t":"Esprit guerrier","pg":"250 (6x9) pages","tg":["Passion imm\u00e9diate","Enl\u00e8vement","H\u00e9ro\u00efne au caract\u00e8re bien tremp\u00e9","Multiculturel","Western","Voyage dans le temps"]},{"b":["USA Today Bestseller","Rated E"],"d":"2014-01-08","l":"English","n":1,"p":[["Audiobook","PtWJL","Hunter's Claim: The Alliance Book 1 (Audiobook)",9.99,"Live"],["eBook","Bp60e","Hunter's Claim: The Alliance Book 1 (eBook)",6.99,"Live"],["Paperback","KZ4yp","Hunter's Claim: The Alliance Book 1 (Paperback)",16.99,"Live"]],"s":"The Alliance","t":"Hunter's Claim","au":["5 hours 23 minutes","David Brenin"],"pg":"172 (6x9) pages","tg":["Medium Burn","Enemies to Lovers","Pregnancy","Survival","Hurt/Comfort"],"rec":["Gracie's Touch","River's Run","A Mate For Matrix","Ha'ven's Song"]},{"b":["Rated E"],"d":"2014-06-11","l":"English","n":2,"p":[["Audiobook","ywa6l","Razor's Traitorous Heart: The Alliance Book 2 (A...",9.99,"Live"],["eBook","PAdJQ","Razor's Traitorous Heart: The Alliance Book 2 (e...",6.99,"Live"],["Paperback","QApdF","Razor's Traitorous Heart: The Alliance Book 2 (P...",16.99,"Live"]],"s":"The Alliance","t":"Razor's Traitorous Heart","au":["7 hours 24 minutes","David Brenin"],"pg":"228 (6x9) pages","tg":["Fast Burn","Enemies to Lovers","Bad Boy","Female Warrior","Galactic Politics","Abduction"],"rec":["River's Run","Gracie's Touch","Touch of Frost","A Warrior's Heart"]},{"b":["New York Times Bestseller","USA Today Bestseller","Rated E"],"d":"2015-03-31","l":"English","n":3,"p":[["Audiobook","ml4Xf","Dagger's Hope: The Alliance Book 3 (Audiobook)",9.99,"Live"],["eBook","IDQnj","Dagger's Hope: The Alliance Book 3 (eBook)",6.99,"Live"],["Paperback","TEKOn","Dagger's Hope: The Alliance Book 3 (Paperback)",16.99,"Live"]],"s":"The Alliance","t":"Dagger's Hope","au":["6 hours 12 minutes","David Brenin"],"pg":"188 (6x9) pages","tg":["Slow Burn","Underdog","Investigative","Survival","Hurt/Comfort","Heartwarming"],"rec":["Jarmen's Jane Doe","Star's Storm","Gracie's Touch","A Warrior's Heart"]},{"b":["USA Today Bestseller","Rated E"],"d":"2015-12-01","l":"English","n":4,"p":[["Audiobook","pLNIj","Challenging Saber: The Alliance Book 4 (Audioboo...",9.99,"Live"],["eBook","oObgu","Challenging Saber: The Alliance Book 4 (eBook)",6.99,"Live"],["Paperback","oz1J4","Challenging Saber: The Alliance Book 4 (Paperbac...",16.99,"Live"]],"s":"The Alliance","t":"Challenging Saber","au":["6 hours 32 minutes","David Brenin"],"pg":"202 (6x9) pages","tg":["Medium Burn","Underdog","Independent Female","Disability","Hurt/Comfort","Heartwarming"],"rec":["River's Run","Gracie's Touch","A Warrior's Heart","Jarmen's Jane Doe"]},{"b":["USA Today Bestseller","Rated E"],"d":"2017-02-14","l":"English","n":5,"p":[["Audiobook","hLnEj","Destin's Hold: The Alliance Book5 (Audiobook)",9.99,"Live"],["eBook","Q96Y2","Destin's Hold: The Alliance Book5 (eBook)",6.99,"Live"],["Paperback","BDVbW","Destin's Hold: The Alliance Book 5 (Paperback)",16.99,"Live"]],"s":"The Alliance","t":"Destin's Hold","au":["8 hours 3 minutes","David Brenin"],"pg":"232 (6x9) pages","tg":["Fast Burn","Enemies to Lovers","Alien Female","Galactic Politics","Investigative","Thriller"],"rec":["A Warrior's Heart","Wynter and the Stone Dragon","Gracie's Touch","River's Run"]},{"b":["USA Today Bestseller","Rated E"],"d":"2018-04-10","l":"English","n":6,"p":[["Audiobook","jXBUM","Edge of Insanity: The Alliance Book 6 (Audiobook...",9.99,"Live"],["eBook","cJg8D","Edge of Insanity: The Alliance Book 6 (eBook)",6.99,"Live"],["Paperback","Qmlj0","Edge of Insanity: The Alliance Book 6 (Paperback...",16.99,"Live"]],"s":"The Alliance","t":"Edge of Insanity","au":["7 hours 6 minutes","David Brenin"],"pg":"234 (6x9) pages","tg":["Medium Burn","Enemies to Lovers","Hurt/Comfort","Female Warrior","Found Family","Angst"],"rec":["Jarmen's Jane Doe","Gracie's Touch","River's Run","Choosing Riley"]},{"b":["Rated E"],"d":"2016-07-12","l":"English","n":6,"s":"The Alliance","t":"The Alliance Boxset Books 1-3","tg":["Enemies to Lovers","Pregnancy","Female Warrior","Underdog","Bad Boy","Hurt/Comfort"],"rec":["Gracie's Touch","River's Run","A Warrior's Heart","The Dragon's Treasure"]},{"b":["Rated E"],"d":"2018-07-11","l":"English","n":6,"s":"The Alliance","t":"The Alliance Boxset Books 1-6","tg":["Enemies to Lovers","Pregnancy","Female Warrior","Independent Female","Underdog","Bad Boy"],"rec":["Gracie's Touch","A Warrior's Heart","Krac's Firebrand","Wynter and the Stone Dragon"]},{"b":["Quick Escape","Rated T"],"l":"English","n":6,"p":[["Bundle","crMIW","Date Night: The Alliance Day-in-the-Life Short (...",2.99,"Live"]],"s":"The Alliance","t":"Date Night","an":true,"tg":["Established Couple","Family","Kid","Heartwarming"]},{"b":["USA Today Bestseller","Rated E"],"d":"2018-10-01","l":"French","n":1,"s":"L'Alliance","t":"La conqu\u00eate de Hunter","au":["5 hours 56 minutes","Hope Newhouse"],"tg":["Passion progressive","Ennemis devenus amants","Grossesse","Blessure et r\u00e9confort","Survie"]},{"b":["Rated E"],"d":"2018-11-19","l":"French","n":2,"s":"L'Alliance","t":"Le c\u0153ur tra\u00eetre de Razor","au":["8 hours 15 minutes","Hope Newhouse"],"tg":["Passion imm\u00e9diate","Ennemis devenus amants","Enl\u00e8vement","Guerri\u00e8re","Mauvais gar\u00e7on","Politique galactique"]},{"b":["New York Times Bestseller","USA Today Bestseller","Rated E"],"d":"2019-02-11","l":"French","n":3,"s":"L'Alliance","t":"L'espoir de Dagger","au":["7 hours 2 minutes","Hope Newhouse"],"tg":["Passion lente","Outsider","Blessure et r\u00e9confort","Survie","Enqu\u00eate","Tendre"]},{"b":["USA Today Bestseller","Rated E"],"d":"2019-03-12","l":"French","n":4,"s":"L'Alliance","t":"Un d\u00e9fi pour Saber","au":["7 hours 18 minutes","Hope Newhouse"],"tg":["Passion progressive","Femme ind\u00e9pendante","Outsider","Handicap","Blessure et r\u00e9confort","Tendre"]},{"b":["USA Today Bestseller","Rated E"],"d":"2019-08-02","l":"French","n":5,"s":"L'Alliance","t":"L'emprise de Destin","au":["9 hours 16 minutes","Hope Newhouse"],"tg":["Passion imm\u00e9diate","Ennemis devenus amants","Extraterrestre (femme)","Politique galactique","Enqu\u00eate","Thriller"]},{"b":["USA Today Bestseller","Rated E"],"d":"2019-11-27","l":"French","n":6,"s":"L'Alliance","t":"La folie d'Edge","au":["8 hours 14 minutes","Hope Newhouse"],"pg":"260 (6x9) pages","tg":["Passion progressive","Ennemis devenus amants","Guerri\u00e8re","Blessure et r\u00e9confort","Tourment","Famille de c\u0153ur"]},{"b":["Quick Escape","Rated T"],"l":"French","n":6,"s":"L'Alliance","t":"Soir\u00e9e Romantique","an":true,"tg":["Couple \u00e9tabli","Famille","Enfant","Tendre"]},{"b":["USA Today Bestseller","Rated E"],"d":"2018-11-30","l":"German","n":1,"s":"Die Allianz","t":"Hunters Entscheidung","au":["4 hours 54 minutes","Laura Sophie Helbig"],"tg":["Mittlere Romanze","Feinde werden Liebende","Schwangerschaft","Trost nach Schmerz","\u00dcberleben"]},{"b":["Rated E"],"d":"2019-04-13","l":"German","n":2,"s":"Die Allianz","t":"Razors Herz","au":["8 hours 16 minutes","Laura Sophie Helbig"],"tg":["Schnelle Romanze","Feinde werden Liebende","Entf\u00fchrung","Kriegerin","Bad Boy","Galaktische Politik"]},{"b":["New York Times Bestseller","USA Today Bestseller","Rated E"],"d":"2020-03-13","l":"German","n":3,"s":"Die Allianz","t":"Daggers Hoffnung","au":["6 hours 36 minutes","Laura Sophie Helbig"],"pg":"250 (6x9) pages","tg":["Langsame Romanze","Au\u00dfenseiter","Trost nach Schmerz","\u00dcberleben","Ermittlung","Herzerw\u00e4rmend"]},{"b":["USA Today Bestseller","Rated E"],"d":"2020-03-27","l":"German","n":4,"s":"Die Allianz","t":"Sabers Herausforderung","au":["6 hours 50 minutes","Laura Sophie Helbig"],"pg":"254 (6x9) pages","tg":["Mittlere Romanze","Unabh\u00e4ngige Frau","Au\u00dfenseiter","Behinderung","Trost nach Schmerz","Herzerw\u00e4rmend"]},{"b":["USA Today Bestseller","Rated E"],"d":"2021-03-02","l":"German","n":5,"s":"Die Allianz","t":"Destins Halt","au":["8 hours 31 minutes","Laura Sophie Helbig"],"pg":"280 (6x9) pages","tg":["Schnelle Romanze","Feinde werden Liebende","Au\u00dferirdische","Galaktische Politik","Ermittlung","Thriller"]},{"b":["USA Today Bestseller","Rated E"],"d":"2021-05-12","l":"German","n":6,"s":"Die Allianz","t":"Edges Verstand","au":["7 hours 36 minutes","Laura Sophie Helbig"],"pg":"276 (6x9) pages","tg":["Mittlere Romanze","Feinde werden Liebende","Kriegerin","Trost nach Schmerz","Seelenqual","Wahlfamilie"]},{"b":["USA Today Bestseller","Rated E"],"d":"2020-06-10","l":"Italian","n":1,"s":"L'Alleanza","t":"La rivendicazione di Hunter","au":["6 hours 40 minutes","Valentina Vinci"],"pg":"204 (6x9) pages","tg":["Passione graduale","Da nemici ad amanti","Gravidanza","Dolore e conforto","Sopravvivenza"]},{"b":["Rated E"],"d":"2020-07-01","l":"Italian","n":2,"s":"L'Alleanza","t":"Il cuore traditore di Razor","pg":"296 (6x9) pages","tg":["Passione immediata","Da nemici ad amanti","Rapimento","Guerriera","Ragazzo ribelle","Politica galattica"]},{"b":["New York Times Bestseller","USA Today Bestseller","Rated E"],"d":"2020-08-27","l":"Italian","n":3,"s":"L'Alleanza","t":"La speranza di Dagger","pg":"222 (6x9) pages","tg":["Passione lenta","Sfavorito","Dolore e conforto","Sopravvivenza","Indagine","Tenero"]},{"b":["USA Today Bestseller","Rated E"],"d":"2020-10-21","l":"Italian","n":4,"s":"L'Alleanza","t":"Sfidare Saber","pg":"242 (6x9) pages","tg":["Passione graduale","Donna indipendente","Sfavorito","Disabilit\u00e0","Dolore e conforto","Tenero"]},{"b":["USA Today Bestseller","Rated E"],"d":"2020-11-18","l":"Italian","n":5,"s":"L'Alleanza","t":"Il comando di Destin","pg":"278 (6x9) pages","tg":["Passione immediata","Da nemici ad amanti","Aliena","Politica galattica","Indagine","Thriller"]},{"b":["USA Today Bestseller","Rated E"],"d":"2021-01-20","l":"Italian","n":6,"s":"L'Alleanza","t":"Sull'orlo della follia","pg":"278 (6x9) pages","tg":["Passione graduale","Da nemici ad amanti","Guerriera","Dolore e conforto","Tormento","Famiglia per scelta"]},{"b":["USA Today Bestseller","Wishing Shelf Book Award Winner","Rated T"],"d":"2016-05-29","l":"English","n":1,"p":[["Audiobook","jSDgQ","Dust: Before and After: The Dust Series Book 1 (...",9.99,"Live"],["eBook","LlmHf","Dust: Before and After: The Dust Series Book 1 (...",6.99,"Live"],["Paperback","39kQB","Dust: Before and After: The Dust Series Book 1 (...",16.99,"Live"]],"s":"The Dust Series","t":"Dust: Before and After","au":["6 hours 44 minutes","Paul Heitsch"],"pg":"206 (6x9) pages","tg":["Slow Burn","Teens","Superhero","Transformation","Survival","Found Family"],"rec":["Voyage of the Defiance","Capture of the Defiance"]},{"b":["Rated T"],"d":"2018-06-26","l":"English","n":2,"p":[["Audiobook","8P6of","Dust 2: A New World Order: The Dust Series Book ...",9.99,"Live"],["eBook","B0P61","Dust 2: A New World Order: The Dust Series Book ...",6.99,"Live"],["Paperback","NIwTn","Dust 2: A New World Order: The Dust Series Book ...",16.99,"Live"]],"s":"The Dust Series","t":"Dust 2: A New World Order","au":["5 hours 26 minutes","Paul Heitsch"],"pg":"186 (6x9) pages","tg":["Slow Burn","Teens","Superhero","Vampire","Enemies to Friends","Found Family"],"rec":["Voyage of the Defiance","Capture of the Defiance"]},{"b":["Quick Escape","Rated G"],"l":"English","n":2,"p":[["Bundle","eb28R","Dust Connections: The Dust Series, Day in the Li...",2.99,"Live"]],"s":"The Dust Series","t":"Dust: Connections","an":true,"tg":["No Romance","Teens","Superhero","Enemies to Friends","Found Family","Heartwarming"]},{"b":["USA Today Bestseller","Wishing Shelf Book Award Winner","Rated T"],"d":"2020-06-03","l":"French","n":1,"s":"La s\u00e9rie Dust","t":"Dust : avant et apre\u0300s","pg":"260 (6x9) pages","tg":["Passion lente","Transformation","Adolescents","Super-h\u00e9ros","Survie","Famille de c\u0153ur"]},{"b":["Rated T"],"d":"2024-08-20","l":"French","n":2,"s":"La s\u00e9rie Dust","t":"Dust 2 : Un nouvel ordre mondial","pg":"220 (6x9) pages","tg":["Passion lente","D'ennemis \u00e0 amis","Adolescents","Super-h\u00e9ros","Vampire","Famille de c\u0153ur"]},{"b":["Quick Escape","Rated G"],"l":"French","n":2,"s":"La s\u00e9rie Dust","t":"Connexions","an":true,"tg":["Sans romance","D'ennemis \u00e0 amis","Adolescents","Super-h\u00e9ros","Famille de c\u0153ur","Tendre"]},{"b":["Quick Escape","Rated T"],"d":"2024-06-25","l":"English","n":1,"p":[["Audiobook","P1FOS","The Worlds of S.E. Smith Volume 1 (Audiobook)",null,"Live"],["eBook","ENKlv","The Worlds of S.E. Smith Volume 1 (eBook)",null,"Live"]],"s":"The Worlds of S.E. Smith","t":"The Worlds of S.E. Smith","au":["3 hours 2 minutes","Bethanne Reid"],"pg":"139 (5x8) pages","tg":["Holiday","Mythical Creatures","Teens","Older","Fairy Tale","Comedy"],"rec":["Dust 2: A New World Order","The Portal","A Dragon's Pet","Dust: Before and After"]},{"b":["Rated T"],"d":"2025-02-12","l":"French","n":1,"s":"Anthologies de S.E. Smith","t":"Les mondes de S.E. Smith anthologie","pg":"194 (6x9) pages","tg":["F\u00eates","Plus \u00e2g\u00e9","Adolescents","Cr\u00e9atures mythiques","Com\u00e9die","Conte de f\u00e9es"]},{"b":["Quick Escape","Rated T"],"d":"2025-04-22","l":"German","n":1,"s":"Anthologien von S.E. Smith","t":"Die Welten von S.E. Smith","pg":"106 (6x9) pages","tg":["Feiertage","\u00c4lter","Teenager","Fabelwesen","Kom\u00f6die","M\u00e4rchen"]},{"b":["Rated E"],"d":"2012-07-14","l":"English","n":1,"p":[["Audiobook","PHjmY","Gracie's Touch: Zion Warriors Book 1 (Audiobook)",9.99,"Live"],["eBook","INX62","Gracie's Touch: Zion Warriors Book 1 (eBook)",6.99,"Live"],["Paperback","jlyBi","Gracie's Touch: Zion Warriors Book 1 (Paperback)",16.99,"Live"],["Story Bible","gvaTS","Gracie's Touch: Zion Warrior Book 1 (Story Bible...",2.99,"Live"]],"s":"Zion Warriors","t":"Gracie's Touch","au":["7 hours 59 minutes","David Brenin"],"pg":"228 (6x9) pages","tg":["Medium Burn","Pregnancy","Female Warrior","Underdog","Moniker","Other World"],"rec":["A Mate For Matrix","The Dragon's Treasure","Ha'ven's Song","A Warrior's Heart"]},{"b":["Rated E"],"d":"2014-03-13","l":"English","n":2,"p":[["Audiobook","arP0n","Krac's Firebrand: Zion Warriors Book 2 (Audioboo...",9.99,"Live"],["eBook","YjV7A","Krac's Firebrand: Zion Warriors Book 2 (eBook)",6.99,"Live"],["Paperback","hidk0","Krac's Firebrand: Zion Warriors Book 2 (Paperbac...",16.99,"Live"]],"s":"Zion Warriors","t":"Krac's Firebrand","au":["6 hours 35 minutes","David Brenin"],"pg":"204 (6x9) pages","tg":["Medium Burn","Abduction","Cybernetic","Bad Boy","Family Adventure","Comedy"],"rec":["A Mate For Matrix","Choosing Riley","Edge of Insanity","The Dragon's Treasure"]},{"b":["Quick Escape","Rated G"],"l":"English","n":3,"p":[["Audiobook","UaeAf","Skeeter's Halloween Treat: Zion Warriors Holiday...",5.99,"Live"],["eBook","XLdRI","Skeeter's Halloween Treat: Zion Warriors Adventu...",0.99,"Live"]],"s":"Zion Warriors","t":"Skeeter's Halloween Treat","an":true,"au":["27 minutes","Jonathan Strait"],"tg":["Established Couple","Holiday","Comedy","Kid","Found Family","Heartwarming"]},{"b":["Rated E"],"d":"2020-08-06","l":"French","n":1,"s":"Les Guerriers de Zion","t":"La touche Gracie","pg":"304 (6x9) pages","tg":["Passion progressive","Grossesse","Guerri\u00e8re","Outsider","Moniker","Autre monde"]},{"b":["Rated E"],"d":"2021-01-13","l":"French","n":2,"s":"Les Guerriers de Zion","t":"Krac & la fauteuse de troubles","pg":"250 (6x9) pages","tg":["Passion progressive","Enl\u00e8vement","Mauvais gar\u00e7on","Cybern\u00e9tique","Aventure en famille","Com\u00e9die"]},{"b":["Quick Escape","Rated G"],"l":"French","n":2,"s":"Les Guerriers de Zion","t":"La Surprise d'Halloween de Moustique","an":true,"tg":["F\u00eates","Couple \u00e9tabli","Com\u00e9die","Famille de c\u0153ur","Enfant","Tendre"]}],"built":"2026-12-02T00:00:00Z"};
 
   var PARTS = [
 function () {
@@ -38,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-11-25c",
+    cacheVersion: "b2026-12-02a",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -212,6 +222,58 @@ function () {
   window.seSelfCheck = selfCheck;
   window.setTimeout(selfCheck, 4000);
 
+  /* ---------- ?check: the problems, on the page ----------
+     Add ?check to any page address and the list above (window.seProblems:
+     missing theme pieces, blocks that failed, formats not added to the cart)
+     is shown in a box at the foot of the screen, and kept up to date. Only
+     for that address: nothing is stored, and readers never see it. */
+  if (new URLSearchParams(window.location.search).has("check")) {
+    let box = null;
+    const showProblems = () => {
+      if (!document.body) return;
+      if (!box) {
+        box = SE.make("div", "se-check-box");
+        box.setAttribute("role", "status");
+        box.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;"
+          + "max-height:45vh;overflow:auto;padding:14px 16px;border:1px solid #c99a09;border-radius:10px;"
+          + "background:rgba(8,8,8,.97);color:#e8e8e8;font:14px/1.45 system-ui,sans-serif;text-align:left;"
+          + "box-shadow:0 8px 30px rgba(0,0,0,.6)";
+        document.body.appendChild(box);
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && box) box.style.display = "none";
+        });
+      }
+      const problems = window.seProblems || [];
+      const close = SE.make("button", "", "\u00d7");
+      close.type = "button";
+      close.setAttribute("aria-label", "Close");
+      close.style.cssText = "float:right;margin:-6px -6px 0 8px;width:36px;height:36px;border:0;"
+        + "background:none;color:#f3d489;font-size:24px;cursor:pointer";
+      close.addEventListener("click", () => { box.style.display = "none"; });
+      const title = SE.make("div", "", problems.length
+        ? `${problems.length} problem${problems.length === 1 ? "" : "s"} on this page`
+        : "No problems found on this page");
+      title.style.cssText = "font-weight:700;color:#f3d489;margin-bottom:6px";
+      const snap = window.seSnapshot;
+      const about = SE.make("div", "", `Footer ${SE.cacheVersion} \u00b7 catalogue snapshot ${
+        snap && snap.built ? `built ${String(snap.built).replace("T", " ").slice(0, 16)} UTC` : "not loaded (using the footer's own copy)"}`);
+      about.style.cssText = "color:#b9b9b9;font-size:12px;margin-bottom:8px";
+      const list = SE.make("ul");
+      list.style.cssText = "margin:0;padding-left:18px";
+      problems.forEach((problem) => {
+        list.appendChild(SE.make("li", "", String(problem).replace(/^\[S\.E\. Smith\]\s*/, "")));
+      });
+      box.replaceChildren(close, title, about, list);
+    };
+    const report = SE.report;
+    SE.report = (what, error) => {
+      report(what, error);
+      showProblems();
+    };
+    window.setTimeout(showProblems, 4500);
+    window.addEventListener("load", () => window.setTimeout(showProblems, 4500), { once: true });
+  }
+
   /* ---------- Which language this page is in, and the words for it ----------
      The store is one shop with the French editions sold beside the English ones,
      so Payhip has no language to give us: the page itself has to be read. Every
@@ -247,8 +309,13 @@ function () {
     "picker.heading": "Choisissez votre format",
     "picker.button": "Ajouter au panier",
     "picker.adding": "Ajout\u2026",
-    "picker.failed.one": "1 format n'a pas pu \u00eatre ajout\u00e9 \u2014 veuillez r\u00e9essayer.",
-    "picker.failed.many": "formats n'ont pas pu \u00eatre ajout\u00e9s \u2014 veuillez r\u00e9essayer.",
+    "cover.share": "Partager",
+    "cover.copied": "Lien copi\u00e9",
+    "picker.failed.lead": "Non ajout\u00e9 au panier",
+    "picker.failed.payhipSaid": "Payhip a r\u00e9pondu",
+    "picker.failed.noAnswer": "Payhip n'a pas r\u00e9pondu \u00e0 temps (connexion lente ou coup\u00e9e).",
+    "picker.failed.refused": "Payhip ne l'a pas mis dans le panier.",
+    "picker.failed.fix": "Appuyez de nouveau sur le bouton, ou ajoutez-le depuis sa page",
     "picker.more": "Voir cette page",
     "picker.related.one": "Produit associ\u00e9",
     "picker.related.many": "Produits associ\u00e9s",
@@ -1063,9 +1130,12 @@ function () {
      window.seSnapshot. Each table below that used to be written by hand is
      brought up to date from it right after it is declared: the book's own
      entries are set from the catalogue and a book the footer has never heard of
-     gets entries of its own. What was typed into the tables stays as the
-     fallback, and as the home of anything the catalogue does not hold (the
-     German, Italian and Spanish lines, a tag list she chose herself).
+     gets entries of its own. The tables hold only what the catalogue does not
+     (the German, Italian and Spanish lines, a tag list she chose herself, a
+     series' reading order): when neither the reader's browser nor Supabase has
+     a snapshot, the one built into the footer (footer-snapshot.json) is used,
+     so there is no hand-kept copy of the catalogue to drift. Entries the
+     catalogue supplies were taken out of the tables on 2 December 2026.
 
      Matching a book to a page: a Payhip product is known by its code, and the
      snapshot says which book owns which code and what that product is called,
@@ -1073,10 +1143,13 @@ function () {
      with. A book whose product does not exist yet is found by its catalogue
      title. Where two editions share a title the series, as the footer spells
      it, tells them apart. */
-  const snapshotBooks = (() => {
+  /* Read when asked, not when this block runs: this block starts before the
+     snapshot is in (snapshot-loader.js), and only the blocks that wait for it
+     call the functions below. */
+  const snapshotBooks = () => {
     const snap = window.seSnapshot;
     return snap && Array.isArray(snap.books) ? snap.books : [];
-  })();
+  };
   const snapVocab = (book) => (book.s ? SE.bookKey(SE.seriesIn(book.s)) : "");
   const snapStoryKeys = (book, formats) => {
     const keys = new Set();
@@ -1089,7 +1162,7 @@ function () {
   };
   const snapOverlay = (table, valueOf, formats, update) => {
     const found = [];
-    snapshotBooks.forEach((book) => {
+    snapshotBooks().forEach((book) => {
       const value = valueOf(book);
       if (value !== null && value !== undefined) found.push([book, value]);
     });
@@ -1171,7 +1244,7 @@ function () {
        the Connected World picks \u2014 English only, as the tables are. */
     catalogue: ({ SERIES_NAMES, SERIES_BOOKS, BOOK_INFO, RECOMMENDED, RECOMMENDED_TITLES }) => {
       const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-      const english = snapshotBooks.filter((book) => book.l === "English");
+      const english = snapshotBooks().filter((book) => book.l === "English");
       if (!english.length) return;
       const keyOf = new Map();
       english.forEach((book) => {
@@ -1523,6 +1596,9 @@ function () {
   window.addEventListener("load", runPageEnhancements, { once: true });
   window.setTimeout(runPageEnhancements, 500);
   window.setTimeout(runPageEnhancements, 1500);
+  /* The blocks that wait for the catalogue snapshot start after this one, up to
+     1.5 seconds later on a first visit; snapshot-loader.js says when they have. */
+  document.addEventListener("se:snapshot-blocks", runPageEnhancements);
   /* The page's height decides whether Back to the Top is worth showing, and a
      resized window changes that answer. */
   let resizeTimer = 0;
@@ -1533,6 +1609,45 @@ function () {
 })();
 },
 function () {
+/* ---------- The format panel's placeholder, straight away ----------
+   The picker below waits for the catalogue snapshot (on a first visit, up to
+   1.5 seconds), and Payhip's own Add to Cart is hidden by the Custom CSS from
+   the first paint. So the panel's placeholder goes up here, at once, and the
+   reader sees where the formats will be instead of an empty column. The picker
+   replaces it. If the picker never comes, Payhip's button is given back after
+   the same ten seconds the picker allows itself. */
+(() => {
+  "use strict";
+  const GIVE_UP_MS = 10000;
+  const productSection = document.querySelector(
+    ".section-wrapper[data-section-unique-id='page-section-product']"
+  );
+  const addToCart = productSection?.querySelector(".js-add-to-cart-button[data-product]");
+  if (!window.jQuery || !window.payhipShop || !addToCart) return;
+  if (productSection.querySelector(".se-format-picker")) return;
+  const details = addToCart.closest(".product-details-wrapper");
+  const make = window.se.make;
+  const holder = make("div", "se-format-picker se-format-picker-loading");
+  holder.setAttribute("aria-busy", "true");
+  holder.appendChild(make("div", "se-format-picker-heading", window.seText("picker.heading", "Choose your format(s)")));
+  const list = make("div", "se-format-picker-list");
+  for (let index = 0; index < 3; index += 1) {
+    list.appendChild(make("div", "se-format-picker-row se-format-picker-row-loading"));
+  }
+  holder.appendChild(list);
+  holder.appendChild(make("div", "se-format-picker-total"));
+  addToCart.before(holder);
+  details?.classList.add("se-picker-pending");
+  window.setTimeout(() => {
+    if (details?.classList.contains("se-has-format-picker")) return;
+    if (holder.isConnected && holder.classList.contains("se-format-picker-loading")) holder.remove();
+    details?.classList.remove("se-picker-pending");
+    details?.classList.add("se-picker-failed");
+  }, GIVE_UP_MS);
+})();
+},
+function () {
+/* @after-snapshot */
 /* ---------- Multi-format picker ----------
    Payhip sells one product per checkout line, so a reader looking at the
    paperback cannot add the audiobook from the same page. This lists the other
@@ -1623,288 +1738,60 @@ function () {
      over this, the same way "Narrated by:" wins over the list below. */
   const BOOK_PAGES = {
     "a dragonlings day at the beach": "44 (5x8) pages",
-    "a dragonlings easter": "54 (5x8) pages",
-    "a dragonlings magical christmas": "134 (5x8) pages",
     "a dragons pet": "92 (5x8) pages",
-    "a dragons wish": "148 (5x8) pages",
-    "a la recherche de thanksgiving": "204 (5x8) pages",
-    "a mate for matrix": "218 (6x9) pages",
-    "a pirates wish": "338 (6x9) pages",
-    "a warriors heart": "106 (5x8) pages",
-    "a witchs touch": "222 (6x9) pages",
     "abbys entfuhrung": "212 (6x9) pages",
-    "abducting abby": "188 (6x9) pages",
-    "agguantare ariel": "308 (6x9) pages",
-    "alexandrus kiss": "146 (6x9) pages",
-    "ambushing ariel": "240 (6x9) pages",
-    "ammaliare abby": "226 (6x9) pages",
     "amour et dragons": "40 (5x8) pages",
-    "arrinconando a carmen": "250 (6x9) pages",
     "aus liebe zu tia": "48 (5x8) pages",
-    "behrs rebel featuring raias pets": "222 (6x9) pages",
     "breaking the rules": "156 (5x8) pages",
     "capturando a cara": "250 (6x9) pages",
-    "capture of the defiance": "228 (6x9) pages",
-    "capturing cara": "216 (6x9) pages",
     "caras gefangenschaft": "246 (6x9) pages",
     "carmen in bedrangnis": "250 (6x9) pages",
-    "catturare cara": "254 (6x9) pages",
-    "challenging saber": "202 (6x9) pages",
     "choisir riley": "294 (6x9) pages",
-    "choosing riley": "258 (6x9) pages",
-    "christmas for a goddess": "112 (6x9) pages",
-    "colours of the soul": "188 (6x9) pages",
-    "command decision": "230 (6x9) pages",
-    "cores angriff": "242 (6x9) pages",
-    "cores attack": "214 (6x9) pages",
-    "cornering carmen": "216 (6x9) pages",
-    "cosmos promise": "218 (6x9) pages",
-    "cosmos versprechen": "242 (6x9) pages",
-    "costringere carmen": "256 (6x9) pages",
-    "cuor di guerriero": "120 (5x8) pages",
-    "daggers hoffnung": "250 (6x9) pages",
-    "daggers hope": "188 (6x9) pages",
-    "dallas royal guards": "300 (6x9) pages",
-    "das magische weihnachtsfest der drachenkinder": "172 (5x8) pages",
-    "das weihnachtsfest des alten bergdrachen": "148 (6x9) pages",
-    "der drachenschatz": "228 (6x9) pages",
-    "der preis des dunklen prinzen": "396 (6x9) pages",
-    "der wunsch des piraten": "326 (6x9) pages",
-    "destins halt": "280 (6x9) pages",
-    "destins hold": "232 (6x9) pages",
-    "die beruhrung der hexe": "266 (6x9) pages",
-    "die drachenkinder und das magische vierblattrige kleeblatt": "114 (5x8) pages",
-    "die drachenkinder und das osterfest": "112 (5x8) pages",
-    "die drachenkinder und ein gespenstisches halloween set": "290 (5x8) pages",
-    "die drachenkinder und ihr ganz besonderer valentinstag": "176 (5x8) pages",
-    "die erlosung der meerhexe": "268 (6x9) pages",
-    "die gemahlin des meereskonigs": "252 (6x9) pages",
-    "die rettung der zwergin": "316 (6x9) pages",
-    "die suche des konigs": "112 (5x8) pages",
-    "die welten von s e smith": "106 (6x9) pages",
-    "die zaubermuschel": "312 (6x9) pages",
-    "die zuneigung des monsters": "332 (6x9) pages",
-    "dragons jumeaux": "324 (6x9) pages",
-    "dust 2 a new world order": "186 (6x9) pages",
-    "dust 2 un nouvel ordre mondial": "220 (6x9) pages",
-    "dust avant et apres": "260 (6x9) pages",
-    "dust before and after": "206 (6x9) pages",
-    "edge of insanity": "234 (6x9) pages",
-    "edges verstand": "276 (6x9) pages",
-    "el corazon de una guerrera": "118 (6x9) pages",
-    "eligiendo a riley": "310 (6x9) pages",
-    "ella and the beast": "256 (6x9) pages",
-    "ella et la bete": "316 (6x9) pages",
-    "ella und das biest": "310 (6x9) pages",
     "emboscando a ariel": "272 (6x9) pages",
-    "esprit guerrier": "250 (6x9) pages",
-    "first awakenings": "208 (6x9) pages",
-    "for the love of tia": "48 (5x8) pages",
-    "glace et sortileges": "204 (6x9) pages",
-    "gracies touch": "228 (6x9) pages",
-    "hannahs krieger": "246 (6x9) pages",
-    "hannahs warrior": "200 (6x9) pages",
-    "havens lied": "264 (6x9) pages",
-    "havens song": "220 (6x9) pages",
-    "heart of the cat": "206 (6x9) pages",
-    "honor bound": "278 (6x9) pages",
-    "hunters claim": "172 (6x9) pages",
     "hunters entscheidung": "186 (6x9) pages",
-    "i draghi gemelli": "324 (6x9) pages",
-    "i ribelli di behr": "234 (6x9) pages",
-    "il comando di destin": "278 (6x9) pages",
-    "il cuore traditore di razor": "296 (6x9) pages",
-    "il desiderio di un pirata": "318 (6x9) pages",
-    "il drago di pearl": "136 (6x9) pages",
-    "il magico natale dei draghetti": "152 (5x8) pages",
     "il ne faut jamais sous estimer un dragonnet": "46 (5x8) pages",
     "il san valentino molto speciale dei draghetti": "160 (5x8) pages",
-    "il tesoro del drago": "218 (6x9) pages",
-    "il tocco di una strega": "256 (6x9) pages",
-    "il vecchio drago del natale in montagna": "138 (6x9) pages",
-    "incroyable aimee et le rayon de soleil de yolanda": "230 (6x9) pages",
-    "indiana wild": "214 (6x9) pages",
-    "indiana wild la passe des esprits tome 1": "270 (6x9) pages",
     "instincts sauvages": "294 (6x9) pages",
     "jabirs very special christmas gift": "30 (5x8) pages",
-    "jaguins liebe": "240 (6x9) pages",
-    "jaguins love": "196 (6x9) pages",
-    "jarmens jane doe": "266 (6x9) pages",
-    "jos journey": "226 (6x9) pages",
-    "jos reise": "260 (6x9) pages",
-    "jour de paques chez les dragonnets et la chasse au grand lapin de paques": "128 (5x8) pages",
-    "katie and the warrior king": "232 (6x9) pages",
-    "katie et le roi guerrier": "226 (6x9) pages",
-    "katzenherz": "228 (6x9) pages",
-    "krac la fauteuse de troubles": "250 (6x9) pages",
-    "kracs firebrand": "204 (6x9) pages",
-    "la bataille de core": "230 (6x9) pages",
     "la capture de cara": "248 (6x9) pages",
     "la capture du defiance": "264 (6x9) pages",
-    "la caresse dune sorciere": "270 (6x9) pages",
-    "la carezza del mostro": "322 (6x9) pages",
-    "la chanson de haven": "254 (6x9) pages",
-    "la chasseuse et le captif": "162 (6x9) pages",
     "la compagne indomptable de mitchell": "288 (6x9) pages",
-    "la compagne rebelle de viper": "232 (6x9) pages",
-    "la conchiglia magica": "308 (6x9) pages",
     "la conquete de hunter": "194 (6x9) pages",
-    "la course folle de river": "276 (6x9) pages",
-    "la dama del re del mare": "246 (6x9) pages",
-    "la destinee des dragons jumeaux": "272 (6x9) pages",
-    "la folie dedge": "260 (6x9) pages",
-    "la geek et le cheikh": "254 (6x9) pages",
-    "la nuit des symbiotes dements": "188 (5x8) pages",
-    "la pasqua dei draghetti": "100 (5x8) pages",
-    "la persecucion de paul": "294 (6x9) pages",
-    "la preda di paul": "286 (6x9) pages",
-    "la promesse de cosmos": "240 (6x9) pages",
     "la quete de paul": "280 (6x9) pages",
-    "la quete du roi": "108 (5x8) pages",
-    "la rebelle de behr": "242 (6x9) pages",
-    "la redemption de la sorciere des mers": "278 (6x9) pages",
-    "la redenzione della strega del mare": "264 (6x9) pages",
     "la reine du metamorphe": "104 (5x8) pages",
-    "la rivendicazione di hunter": "204 (6x9) pages",
-    "la saint valentin tres speciale des dragonnets": "154 (5x8) pages",
-    "la speranza di dagger": "222 (6x9) pages",
-    "la tempete de star": "266 (6x9) pages",
-    "la tendresse du monstre": "340 (6x9) pages",
-    "la touche gracie": "304 (6x9) pages",
     "la traque de trisha": "314 (6x9) pages",
-    "lamore di jaguin": "224 (6x9) pages",
-    "lamour de jaguin": "214 (6x9) pages",
-    "lamour de jarmen": "318 (6x9) pages",
-    "le coeur du chat": "234 (6x9) pages",
     "le coeur dune guerriere": "120 (5x8) pages",
     "le coeur traitre de razor": "260 (6x9) pages",
-    "le coquillage magique": "326 (6x9) pages",
-    "le dernier espoir de rune": "266 (6x9) pages",
-    "le dragon de pearl et la journee a la plage des dragonnets": "170 (6x9) pages",
-    "le guerrier dhannah": "240 (6x9) pages",
-    "le noel du vieux dragon de la montagne": "134 (6x9) pages",
-    "le noel magique des dragonnets": "150 (5x8) pages",
-    "le pays imaginaire de clochette": "278 (6x9) pages",
-    "le prince maudit et le murmure du guerrier": "148 (5x8) pages",
-    "le prix du prince tenebreux": "396 (6x9) pages",
-    "le titan de tansy": "254 (6x9) pages",
-    "le tresor du dragon": "228 (6x9) pages",
-    "le voeu dun pirate": "346 (6x9) pages",
-    "le voyage de jo": "256 (6x9) pages",
     "le voyage du defiance": "280 (6x9) pages",
     "lemprise de destin": "266 (6x9) pages",
     "lenlevement dabby": "218 (6x9) pages",
-    "lepouse du roi des mers": "254 (6x9) pages",
-    "les couleurs de lame": "180 (6x9) pages",
-    "les cowboys de lily": "262 (6x9) pages",
-    "les dragonnets et le trefle a quatre feuilles magique": "126 (5x8) pages",
-    "les mondes de s e smith anthologie": "194 (6x9) pages",
-    "les tenebres de midnight": "208 (6x9) pages",
     "lespoir de dagger": "218 (6x9) pages",
-    "letoile filante de madas et le cadeau inattendu de madas": "236 (6x9) pages",
-    "lhalloween hante des dragonnets": "116 (5x8) pages",
-    "lilys cowboys": "196 (6x9) pages",
-    "limperatrice recalcitrante de risteard": "246 (6x9) pages",
-    "linitiative dun commandant": "286 (6x9) pages",
-    "lo spettrale halloween dei draghetti": "286 (5x8) pages",
     "love and dragons": "34 (5x8) pages",
     "madass falling star featuring madass unexpected gift": "230 (6x9) pages",
-    "matties rettung": "82 (5x8) pages",
-    "merricks madchen": "264 (6x9) pages",
-    "merricks maiden": "236 (6x9) pages",
-    "midnight shadows": "210 (6x9) pages",
-    "mitchells untamed mate": "264 (6x9) pages",
     "never underestimate a dragonling": "44 (5x8) pages",
-    "new world": "290 (6x9) pages",
-    "night of the demented symbiots": "160 (5x8) pages",
     "pas dechappatoire pour carmen": "250 (6x9) pages",
-    "pauls pursuit": "242 (6x9) pages",
-    "pauls verfolgung": "300 (6x9) pages",
     "por el amor de tia": "46 (5x8) pages",
     "pour lamour de tia": "48 (5x8) pages",
-    "pret a tout pour sauver amelia": "314 (6x9) pages",
     "project gliese 581g comprehensive story bible": "810 (8.5x11) pages",
     "rastreando a trisha": "318 (6x9) pages",
     "razors herz": "252 (6x9) pages",
-    "razors traitorous heart": "228 (6x9) pages",
-    "rescuing mattie": "70 (5x8) pages",
-    "riley die auserwahlte": "308 (6x9) pages",
-    "risteards unwilling empress": "206 (6x9) pages",
-    "risteards zornige kaiserin": "252 (6x9) pages",
-    "rivers reise in die sterne": "270 (6x9) pages",
-    "rivers run": "214 (6x9) pages",
-    "roams valentine wish": "70 (5x8) pages",
-    "roams valentinswunsch": "74 (5x8) pages",
-    "ruth and the king of the giants": "222 (6x9) pages",
-    "ruth e il re dei giganti": "254 (6x9) pages",
-    "ruth et le roi des geants": "272 (6x9) pages",
-    "ruth und der konig der riesen": "260 (6x9) pages",
-    "sabers herausforderung": "254 (6x9) pages",
-    "sang et fourrure": "120 (5x8) pages",
-    "saving runt": "258 (6x9) pages",
-    "searching for thanksgiving": "180 (5x8) pages",
-    "secourir mattie": "78 (5x8) pages",
     "secuestrando a abby": "218 (6x9) pages",
-    "sfidare saber": "242 (6x9) pages",
     "skeeters halloween treat": "32 (5x8) pages",
-    "something about aimee": "202 (6x9) pages",
-    "spirit warrior": "208 (6x9) pages",
-    "stars storm": "226 (6x9) pages",
-    "stars sturm": "266 (6x9) pages",
-    "sullorlo della follia": "278 (6x9) pages",
-    "survivor skills": "218 (6x9) pages",
-    "taking on tory": "106 (5x8) pages",
     "tangled hearts": "90 (5x8) pages",
-    "tansys titan": "256 (6x9) pages",
-    "the beast prince": "66 (5x8) pages",
-    "the billionaire and the girl in the shadows": "274 (6x9) pages",
-    "the billionaires siren": "206 (6x9) pages",
-    "the dark princes prize": "366 (6x9) pages",
-    "the dragonlings and the magic four leaf clover": "102 (5x8) pages",
-    "the dragonlings very special valentine": "136 (5x8) pages",
-    "the dragons treasure": "182 (6x9) pages",
     "the geek and the sheikh": "256 (6x9) pages",
     "the great easter bunny hunt": "64 (5x8) pages",
-    "the kings quest": "104 (5x8) pages",
-    "the kiss that captured a billionaire": "220 (6x9) pages",
-    "the lost ring": "156 (6x9) pages",
-    "the magic shell": "262 (6x9) pages",
-    "the monsters caress": "314 (6x9) pages",
-    "the old dragon of the mountains christmas": "124 (6x9) pages",
     "the portal": "514 (6x9) pages",
-    "the sea kings lady": "208 (6x9) pages",
-    "the sea witchs redemption": "230 (6x9) pages",
-    "the shifters queen": "94 (5x8) pages",
-    "the warriors whisper": "74 (5x8) pages",
-    "the worlds of s e smith": "139 (5x8) pages",
-    "tilly a la conquete de son homme": "38 (5x8) pages",
     "tilly gets her man": "38 (5x8) pages",
-    "tinks neverland": "234 (6x9) pages",
-    "tinks niemandsland": "274 (6x9) pages",
-    "touch of frost": "176 (6x9) pages",
-    "touching rune": "202 (6x9) pages",
-    "tracking trisha": "294 (6x9) pages",
     "trishas verfolgung": "310 (6x9) pages",
-    "trovare trisha": "320 (6x9) pages",
-    "twin dragons": "272 (6x9) pages",
-    "twin dragons destiny": "226 (6x9) pages",
     "uberfall auf ariel": "268 (6x9) pages",
     "un defi pour saber": "234 (6x9) pages",
-    "un noel pour une deesse": "132 (5x8) pages",
     "un piege pour ariel": "268 (6x9) pages",
-    "une femme pour merrick": "258 (6x9) pages",
     "valdier sarafin war": "64 (5x8) pages",
-    "vipers defiant mate": "204 (6x9) pages",
-    "vipers kuhne gefahrtin": "248 (6x9) pages",
-    "voyage of the defiance": "236 (6x9) pages",
     "waking the golden goddess": "196 (6x9) pages",
     "when dragons play": "54 (5x8) pages",
     "wild instincts": "272 (6x9) pages",
     "wounded souls": "150 (5x8) pages",
-    "wynter and the stone dragon": "138 (6x9) pages",
-    "wynter et le dragon de pierre": "148 (6x9) pages",
     "yolandas ray of sunshine": "46 (5x8) pages",
-    "zwillingsdrachen": "340 (6x9) pages"
   };
   window.se.guard("snapshot: paperback pages", () => window.seSnapshotApply.pages(BOOK_PAGES));
   /* What a story bible is, said once under its row wherever it is offered. A
@@ -1916,11 +1803,6 @@ function () {
   const EBOOK_NOTE = "";
   const AUDIO_DETAILS = {
     "a dragonlings day at the beach": ["50 minutes", "David Brenin"],
-    "a dragonlings easter": ["1 hour 2 minutes", "David Brenin"],
-    "a dragonlings haunted halloween": ["2 hours 25 minutes", "David Brenin"],
-    "a dragonlings magical christmas": ["3 hours 29 minutes", "David Brenin"],
-    "a dragons pet": ["1 hour 56 minutes 46 seconds", "Bethanne Reid"],
-    "a dragons wish": ["3 hours 9 minutes", "Bethanne Reid"],
     /* Two stories in one audiobook: one narrator, one combined runtime.
        Runtimes from S.E., 24 September 2026. */
     "a dragonlings day at the beach with the breakfast run | dragon lords of valdier": ["59 minutes", "David Brenin"],
@@ -1928,7 +1810,6 @@ function () {
     "something about aimee featuring yolandas ray of sunshine": ["6 hours 37 minutes", "Allison River"],
     /* From S.E., 24 September 2026. */
     "tinks neverland | cosmos gateway": ["7 hours 42 minutes", "Suzanne Elise Freeman"],
-    "the worlds of s e smith volume 1": ["3 hours 2 minutes", "Bethanne Reid"],
     "valdier sarafin war | dragon lords of valdier": ["1 hour 21 minutes", "Bethanne Reid"],
     "birth of the dragon lords | dragon lords of valdier": ["1 hour 40 minutes", "Bethanne Reid"],
     "the price for peace | dragon lords of valdier": ["1 hour 22 minutes", "Bethanne Reid"],
@@ -1940,123 +1821,12 @@ function () {
     "first awakenings project gliese 581g book 2": ["6 hours 52 minutes", "David Brenin"],
     /* From its own description, 24 September 2026. */
     "kidnapping a dragon | dragon lords of valdier": ["2 hours 49 minutes", "Bethanne Reid"],
-    "a pirates wish": ["8 hours 22 minutes", "David Brenin"],
-    "a warriors heart": ["2 hours 31 minutes", "David Brenin"],
-    "a witchs touch": ["6 hours 54 minutes", "David Brenin"],
-    "abbys entfuhrung": ["6 hours 53 minutes", "Viktor Berger"],
-    "abducting abby": ["6 hours 30 minutes", "David Brenin"],
-    "alexandrus kiss": ["4 hours 29 minutes", "David Brenin"],
-    "ambushing ariel": ["8 hours", "David Brenin"],
     "behrs rebel featuring raias pets": ["6 hours", "David Brenin"],
-    "breaking the rules": ["3 hours 31 minutes 21 seconds", "Bethanne Reid"],
-    "capture of the defiance": ["7 hours 1 minute", "Paul Heitsch"],
-    "capturing cara": ["7 hours 31 minutes", "David Brenin"],
-    "caras gefangenschaft": ["7 hours 18 minutes", "Viktor Berger"],
-    "challenging saber": ["6 hours 32 minutes", "David Brenin"],
-    "choosing riley": ["9 hours 9 minutes", "David Brenin"],
-    "christmas for a goddess": ["2 hours 54 minutes", "Jonathan Strait"],
-    "colours of the soul": ["5 hours 11 minutes", "Allison River"],
-    "command decision": ["7 hours 39 minutes", "David Brenin"],
-    "cores attack": ["5 hours 57 minutes", "Samantha Cook"],
-    "cornering carmen": ["7 hours 24 minutes", "David Brenin"],
-    "cosmos promise": ["6 hours 43 minutes", "Suzanne Elise Freeman"],
-    "daggers hoffnung": ["6 hours 36 minutes", "Laura Sophie Helbig"],
-    "daggers hope": ["6 hours 12 minutes", "David Brenin"],
-    "destins halt": ["8 hours 31 minutes", "Laura Sophie Helbig"],
-    "destins hold": ["8 hours 3 minutes", "David Brenin"],
-    "dust 2 a new world order": ["5 hours 26 minutes", "Paul Heitsch"],
-    "dust before and after": ["6 hours 44 minutes", "Paul Heitsch"],
-    "edge of insanity": ["7 hours 6 minutes", "David Brenin"],
-    "edges verstand": ["7 hours 36 minutes", "Laura Sophie Helbig"],
-    "ella and the beast": ["8 hours 58 minutes", "David Brenin"],
-    "first awakenings": ["6 hours 52 minutes", "David Brenin"],
-    "for the love of tia": ["48 minutes", "David Brenin"],
-    "gracies touch": ["7 hours 59 minutes", "David Brenin"],
-    "hannahs warrior": ["7 hours 3 minutes", "Suzanne Elise Freeman"],
-    "havens song": ["8 hours 31 minutes", "P.J. Ochlan"],
-    "heart of the cat": ["5 hours 54 minutes", "David Brenin"],
-    "honor bound": ["8 hours 4 minutes 29 seconds", "Bethanne Reid"],
-    "hunters claim": ["5 hours 23 minutes", "David Brenin"],
-    "hunters entscheidung": ["4 hours 54 minutes", "Laura Sophie Helbig"],
-    "indiana wild": ["7 hours 27 minutes", "Samantha Cook"],
-    "jabirs very special christmas gift": ["31 minutes", "David Brenin"],
-    "jaguins love": ["6 hours 40 minutes", "David Brenin"],
-    "jarmens jane doe": ["7 hours 45 minutes", "Jonathan Strait"],
-    "jos journey": ["7 hours 2 minutes", "Samantha Cook"],
-    "katie and the warrior king": ["6 hours 25 minutes 18 seconds", "Allison River"],
-    "kracs firebrand": ["6 hours 35 minutes", "David Brenin"],
-    "la capture de cara": ["7 hours 27 minutes", "Amandine Vincent"],
-    "la conquete de hunter": ["5 hours 56 minutes", "Hope Newhouse"],
-    "la folie dedge": ["8 hours 14 minutes", "Hope Newhouse"],
     "la quete de paul": ["9 hours 32 minutes", ""],
-    "la rivendicazione di hunter": ["6 hours 40 minutes", "Valentina Vinci"],
-    "la traque de trisha": ["10 hours 4 minutes", "Amandine Vincent"],
-    "le coeur traitre de razor": ["8 hours 15 minutes", "Hope Newhouse"],
-    "lemprise de destin": ["9 hours 16 minutes", "Hope Newhouse"],
-    "lenlevement dabby": ["6 hours 18 minutes", "Amandine Vincent"],
-    "lespoir de dagger": ["7 hours 2 minutes", "Hope Newhouse"],
-    "lilys cowboys": ["6 hours 29 minutes", "Samantha Cook"],
-    "love and dragons": ["40 minutes", "Bethanne Reid"],
     "madass falling star featuring madass unexpected gift": ["5 hours 39 minutes", "Samantha Cook"],
-    "merricks maiden": ["7 hours 15 minutes", "Suzanne Elise Freeman"],
-    "midnight shadows": ["5 hours 40 minutes", "Allison River"],
-    "mitchells untamed mate": ["7 hours 41 minutes", "Bethanne Reid"],
-    "never underestimate a dragonling": ["50 minutes", "Bethanne Reid"],
-    "night of the demented symbiots": ["3 hours 59 minutes", "David Brenin"],
-    "pas dechappatoire pour carmen": ["8 hours 28 minutes", "Amandine Vincent"],
-    "pauls pursuit": ["8 hours 7 minutes", "David Brenin"],
-    "pearls dragon": ["3 hours 33 minutes", "David Brenin"],
-    "pour lamour de tia": ["1 hour", "Amandine Vincent"],
-    "razors herz": ["8 hours 16 minutes", "Laura Sophie Helbig"],
-    "razors traitorous heart": ["7 hours 24 minutes", "David Brenin"],
-    "rescuing mattie": ["1 hour 36 minutes", "Samantha Cook"],
-    "risteards unwilling empress": ["6 hours 54 minutes", "Samantha Cook"],
-    "rivers run": ["7 hours 53 minutes", "Samantha Cook"],
-    "roams valentine wish": ["1 hour 22 minutes", "David Brenin"],
-    "ruth and the king of the giants": ["6 hours 45 minutes", "David Brenin"],
-    "sabers herausforderung": ["6 hours 50 minutes", "Laura Sophie Helbig"],
-    "saving runt": ["8 hours 15 minutes", "Samantha Cook"],
-    "searching for thanksgiving": ["4 hours 18 minutes 27 seconds", "Jonathan Strait"],
     "something about aimee": ["5 hours 50 minutes", "Allison River"],
-    "spirit warrior": ["6 hours 43 minutes", "Samantha Cook"],
-    "stars storm": ["7 hours 36 minutes", "Samantha Cook"],
-    "survivor skills": ["6 hours 16 minutes", "David Brenin"],
-    "taking on tory": ["2 hours 38 minutes", "David Brenin"],
-    "tansys titan": ["7 hours 15 minutes", "Suzanne Elise Freeman"],
-    "the beast prince": ["1 hour 33 minutes", "David Brenin"],
     "the breakfast run": ["10 minutes", "David Brenin"],
-    "the dark princes prize": ["10 hours 11 minutes", "David Brenin"],
-    "the dragonlings and the magic four leaf clover": ["2 hours 21 minutes", "David Brenin"],
-    "the dragonlings very special valentine": ["4 hours 25 minutes", "David Brenin"],
-    "the dragons treasure": ["6 hours 3 minutes", "David Brenin"],
-    "the geek and the sheikh": ["7 hours 13 minutes 46 seconds", "Allison River"],
     "the great easter bunny hunt": ["1 hour 9 minutes", "David Brenin"],
-    "the kings quest": ["2 hours 16 minutes", "David Brenin"],
-    "the lost ring": ["3 hours 51 minutes 32 seconds", "Bethanne Reid"],
-    "the magic shell": ["8 hours 10 minutes", "David Brenin"],
-    "the monsters caress": ["8 hours 49 minutes", "David Brenin"],
-    "the old dragon of the mountains christmas": ["3 hours 57 minutes", "David Brenin"],
-    "the portal": ["11 hours 18 minutes 46 seconds", "Bethanne Reid"],
-    "the sea kings lady": ["6 hours 41 minutes", "David Brenin"],
-    "the sea witchs redemption": ["7 hours 22 minutes", "David Brenin"],
-    "the shifters queen": ["2 hours 17 minutes", "Bethanne Reid"],
-    "the warriors whisper": ["1 hour 29 minutes", "David Brenin"],
-    "tilly gets her man": ["37 minutes", "P.J. Ochlan"],
-    "touch of frost": ["5 hours 57 minutes", "David Brenin"],
-    "touching rune": ["6 hours 49 minutes", "Samantha Cook"],
-    "tracking trisha": ["9 hours 43 minutes", "David Brenin"],
-    "trishas verfolgung": ["10 hours 20 minutes", "Viktor Berger"],
-    "twin dragons": ["8 hours 41 minutes", "David Brenin"],
-    "twin dragons destiny": ["6 hours 56 minutes", "David Brenin"],
-    "un defi pour saber": ["7 hours 18 minutes", "Hope Newhouse"],
-    "un piege pour ariel": ["9 hours 23 minutes", "Amandine Vincent"],
-    "vipers defiant mate": ["6 hours 55 minutes", "David Brenin"],
-    "voyage of the defiance": ["7 hours 56 minutes", "Suzanne Elise Freeman"],
-    "waking the golden goddess": ["5 hours 27 minutes", "Bethanne Reid"],
-    "when dragons play": ["1 hour 3 minutes 3 seconds", "Bethanne Reid"],
-    "wild instincts": ["7 hours 54 minutes", "Bethanne Reid"],
-    "wounded souls": ["3 hours, 14 minutes", "Bethanne Reid"],
-    "wynter and the stone dragon": ["3 hours 46 minutes", "Bethanne Reid"],
     "yolandas ray of sunshine": ["46 minutes", "Allison River"]
   };
   window.se.guard("snapshot: audiobooks", () => window.seSnapshotApply.audio(AUDIO_DETAILS));
@@ -2321,13 +2091,41 @@ function () {
   });
 
   const isInCart = (key) => !!document.querySelector(`.cart-item[data-product-key="${key}"]`);
+  /* What Payhip answered to its own "add to cart" request (GET /cartv2/add,
+     link=<product code>), kept by product code so a failure can say why. */
+  const cartAnswers = new Map();
+  if (window.jQuery && !window.seCartAnswersWatched) {
+    window.seCartAnswersWatched = true;
+    window.jQuery(document).on("ajaxComplete", (event, xhr, settings) => {
+      const url = String(settings?.url || "");
+      if (!/\/cartv2\/add/.test(url)) return;
+      const key = (url.match(/[?&]link=([A-Za-z0-9_-]+)/) || [])[1]
+        || (settings?.data && typeof settings.data === "object" ? settings.data.link : "");
+      if (!key) return;
+      let said = "";
+      try {
+        const body = xhr.responseJSON || JSON.parse(xhr.responseText || "{}");
+        said = [body?.message, body?.error, body?.errors && [].concat(body.errors).join(" ")]
+          .filter((part) => typeof part === "string" && part.trim()).join(" ").trim();
+      } catch {
+        said = "";
+      }
+      cartAnswers.set(key, { status: xhr.status, said });
+    });
+  }
   /* Payhip's handler is delegated off the js- class, so a hidden button with
-     the product key on it is enough to add that product. */
+     the product key on it is enough to add that product: Payhip itself sends
+     GET /cartv2/add for it. The edition counts as added once it shows in the
+     cart drawer. If it is not there within ADD_TIMEOUT_MS it is reported:
+     Payhip refused it (a hidden, unpublished or sold-out product, or one that
+     needs a choice made on its own page), the connection dropped or Payhip
+     was too slow, or Payhip changed its cart drawer so it could not be seen. */
   const addToCartByKey = (key) => new Promise((resolve) => {
     if (isInCart(key)) {
       resolve("already");
       return;
     }
+    cartAnswers.delete(key);
     const ghost = document.createElement("button");
     ghost.type = "button";
     ghost.className = "js-add-to-cart-button se-format-ghost";
@@ -3151,11 +2949,42 @@ function () {
       for (const key of keys) outcomes.push(await addToCartByKey(key));
       button.textContent = BUTTON_LABEL;
       button.disabled = false;
-      const failed = outcomes.filter((outcome) => outcome === "timeout").length;
-      if (failed) {
-        note.textContent = failed === 1
-          ? window.seText("picker.failed.one", "1 format could not be added \u2014 please try again.")
-          : `${failed} ${window.seText("picker.failed.many", "formats could not be added \u2014 please try again.")}`;
+      const failedKeys = keys.filter((key, at) => outcomes[at] === "timeout");
+      if (failedKeys.length) {
+        /* Which formats, what Payhip said if it said anything, and what to do:
+           try again, or add it from its own page, where Payhip's own button
+           asks for anything it needs. */
+        const names = failedKeys.map((key) => {
+          const item = items.find((entry) => entry.key === key);
+          return item ? (item.seLabelOverride || formatLabel(item.name)).split(":")[0].trim() : key;
+        });
+        const answers = failedKeys.map((key) => cartAnswers.get(key)).filter(Boolean);
+        /* Payhip puts its own reason in its "Could not add item to cart" box. */
+        const modal = document.querySelector("#cart-block-error-modal .js-modal-body");
+        const said = answers.map((answer) => answer.said).filter(Boolean)[0]
+          || (modal ? modal.textContent.replace(/\s+/g, " ").trim() : "");
+        const noAnswer = answers.length < failedKeys.length || answers.some((answer) => !answer.status);
+        const why = said
+          ? `${window.seText("picker.failed.payhipSaid", "Payhip said")}: \u201c${said}\u201d`
+          : noAnswer
+            ? window.seText("picker.failed.noAnswer", "Payhip did not answer in time (a slow or dropped connection).")
+            : window.seText("picker.failed.refused", "Payhip did not put it in the cart.");
+        note.replaceChildren();
+        note.appendChild(makeElement("div", "se-format-picker-note-line",
+          `${window.seText("picker.failed.lead", "Not added to your cart")}: ${names.join(", ")}. ${why}`));
+        const fix = makeElement("div", "se-format-picker-note-line",
+          `${window.seText("picker.failed.fix", "Press the button again, or add it from its own page")}: `);
+        failedKeys.forEach((key, at) => {
+          if (at) fix.appendChild(document.createTextNode(", "));
+          const link = makeElement("a", "se-format-picker-note-link", names[at]);
+          link.href = items.find((entry) => entry.key === key)?.canonicalUrl || `/b/${key}`;
+          fix.appendChild(link);
+        });
+        fix.appendChild(document.createTextNode("."));
+        note.appendChild(fix);
+        failedKeys.forEach((key, at) => window.se.report?.(
+          "adding to the cart", `${names[at]} (${key}): ${said || (cartAnswers.get(key) ? `status ${cartAnswers.get(key).status}` : "no answer")}`
+        ));
       } else if (CHECKOUT_AFTER_ADD) {
         document.querySelector(".js-trigger-checkout-open")?.click();
       }
@@ -3319,12 +3148,14 @@ function () {
     const held = cacheGet(PANEL_KEY);
     const heldText = Array.isArray(held) && held.length ? panelText(held) : "";
     details?.classList.add("se-picker-pending");
+    /* The block before this one may already have put the placeholder up while
+       the snapshot was on its way; one is enough. */
     try {
       if (heldText) showPanel(held);
-      else addToCart.before(placeholder());
+      else if (!shownPanel()) addToCart.before(placeholder());
     } catch (error) {
       window.se.report?.("drawing the held format panel", error);
-      addToCart.before(placeholder());
+      if (!shownPanel()) addToCart.before(placeholder());
     }
     /* A panel that never arrives must not leave the page without a button. */
     const stall = window.setTimeout(giveUp, GIVE_UP_MS);
@@ -3351,6 +3182,7 @@ function () {
 })();
 },
 function () {
+/* @after-snapshot */
 /* ---------- Product page header: breadcrumb, series line, tagline, tags ----------
    Everything here is read off the product page itself, so no product needs a new
    field except the optional "Tags:" line in the description.
@@ -3472,326 +3304,19 @@ function () {
     : name);
   const BOOK_BADGES = {
     "a dragonlings day at the beach": ["Quick Escape", "Rated T"],
-    "a dragonlings easter": ["Quick Escape", "Rated M"],
-    "a dragonlings haunted halloween": ["Quick Escape", "Rated E"],
-    "a dragonlings magical christmas": ["USA Today Bestseller", "Quick Escape", "Rated M"],
-    "a dragons pet": ["Quick Escape", "Rated G"],
-    "a dragons wish": ["Quick Escape", "Rated E"],
-    "a la recherche de thanksgiving": ["Rated T"],
-    "a mate for matrix": ["Rated E"],
-    "a pirates wish": ["Rated E"],
-    "a second chance at love": ["Quick Escape", "Rated T"],
-    "a warriors heart": ["Quick Escape", "Rated E"],
-    "a witchs touch": ["Rated E"],
-    "abbys entfuhrung": ["Rated E"],
-    "abducting abby": ["Rated E"],
-    "agguantare ariel": ["Rated E"],
-    "alexandrus kiss": ["Rated E"],
-    "ambushing ariel": ["Rated E"],
-    "ammaliare abby": ["Rated E"],
-    "amour et dragons": ["Quick Escape", "Rated T"],
-    "an ancients heart": ["Rated M"],
-    "arrinconando a carmen": ["Rated E"],
-    "ashures new years wish": ["Quick Escape", "Rated G"],
-    "aus liebe zu tia": ["Quick Escape", "Rated T"],
     "behrs rebel featuring raias pets": ["Rated E"],
     "behrs rebel featuring the prequel raias pets": ["Rated E"],
-    "birth of the dragon lords": ["Quick Escape", "Rated G"],
-    "breaking the rules": ["Quick Escape", "Rated T"],
-    "capturando a cara": ["Rated E"],
-    "capture of the defiance": ["Rated T"],
-    "capturing cara": ["Rated E"],
-    "caras gefangenschaft": ["Rated E"],
-    "carmen in bedrangnis": ["Rated E"],
-    "catturare cara": ["Rated E"],
-    "challenging saber": ["USA Today Bestseller", "Rated E"],
-    "choisir riley": ["Readers' Crown Finalist", "Rated E"],
-    "choosing riley": ["Readers' Crown Finalist", "Rated E"],
-    "christmas for a goddess": ["Quick Escape", "Rated T"],
-    "colours of the soul": ["Rated E"],
-    "command decision": ["Rated E"],
-    "connexions": ["Quick Escape", "Rated G"],
-    "cores angriff": ["Rated E"],
-    "cores attack": ["Rated E"],
-    "cornering carmen": ["Rated E"],
-    "cosmos promise": ["Rated E"],
-    "cosmos versprechen": ["Rated E"],
-    "costringere carmen": ["Rated E"],
-    "cuor di guerriero": ["Quick Escape", "Rated E"],
-    "daggers hoffnung": ["New York Times Bestseller", "USA Today Bestseller", "Rated E"],
-    "daggers hope": ["New York Times Bestseller", "USA Today Bestseller", "Rated E"],
-    "dallas royal guards": ["Rated E"],
-    "das magische weihnachtsfest der drachenkinder": ["Quick Escape", "Rated M"],
-    "das weihnachtsfest des alten bergdrachen": ["Quick Escape", "Rated E"],
-    "date night": ["Quick Escape", "Rated T"],
-    "der drachenschatz": ["USA Today Bestseller", "Rated E"],
-    "der preis des dunklen prinzen": ["Rated E"],
-    "der wunsch des piraten": ["Rated E"],
-    "destins halt": ["USA Today Bestseller", "Rated E"],
-    "destins hold": ["USA Today Bestseller", "Rated E"],
-    "die beruhrung der hexe": ["Rated E"],
-    "die drachenkinder und das magische vierblattrige kleeblatt": ["Quick Escape", "Rated T"],
-    "die drachenkinder und das osterfest": ["Quick Escape", "Rated M"],
-    "die drachenkinder und ein gespenstisches halloween set": ["Rated E"],
-    "die drachenkinder und ihr ganz besonderer valentinstag": ["USA Today Bestseller", "Paranormal Romance Guild Valentine's Day Winner", "Quick Escape", "Rated T"],
-    "die erlosung der meerhexe": ["Rated E"],
-    "die gemahlin des meereskonigs": ["Rated E"],
-    "die rettung der zwergin": ["USA Today Bestseller", "Rated E"],
-    "die suche des konigs": ["Quick Escape", "Rated T"],
-    "die welten von s e smith": ["Quick Escape", "Rated T"],
-    "die zaubermuschel": ["Rated E"],
-    "die zuneigung des monsters": ["Rated E"],
-    "dragon lords of valdier boxset books 1 3": ["Rated E"],
-    "dragons jumeaux": ["New York Times Bestseller", "USA Today Bestseller", "Rated E"],
-    "dust 2 a new world order": ["Rated T"],
-    "dust 2 un nouvel ordre mondial": ["Rated T"],
-    "dust avant et apres": ["USA Today Bestseller", "Wishing Shelf Book Award Winner", "Rated T"],
-    "dust before and after": ["USA Today Bestseller", "Wishing Shelf Book Award Winner", "Rated T"],
-    "dust connections": ["Quick Escape", "Rated G"],
-    "edge of insanity": ["USA Today Bestseller", "Rated E"],
-    "edges verstand": ["USA Today Bestseller", "Rated E"],
-    "el corazon de una guerrera": ["Quick Escape", "Rated E"],
-    "eligiendo a riley": ["RomCon Readers' Crown Finalist", "Rated E"],
-    "ella and the beast": ["Rated E"],
-    "ella et la bete": ["Rated E"],
-    "ella und das biest": ["Rated E"],
-    "emboscando a ariel": ["Rated E"],
-    "esprit guerrier": ["Rated E"],
-    "first awakenings": ["Rated T"],
-    "for the love of tia": ["Quick Escape", "Rated T"],
     "fr price for peace": ["Quick Escape"],
-    "genies et bouilloires en folie": ["Quick Escape", "Rated T"],
-    "glace et sortileges": ["Rated E"],
-    "gracies touch": ["Rated E"],
-    "hannahs krieger": ["Rated E"],
-    "hannahs warrior": ["Rated E"],
-    "havens lied": ["Readers' Crown Winner", "Rated E"],
-    "havens song": ["RomCon Readers' Crown Winner", "Rated E"],
-    "heart of the cat": ["Rated E"],
-    "honor bound": ["Rated T"],
-    "hunters claim": ["USA Today Bestseller", "Rated E"],
-    "hunters entscheidung": ["USA Today Bestseller", "Rated E"],
-    "i draghi gemelli": ["New York Times Bestseller", "USA Today Bestseller", "Rated E"],
-    "i ribelli di behr": ["Rated E"],
-    "il comando di destin": ["USA Today Bestseller", "Rated E"],
-    "il cuore traditore di razor": ["Rated E"],
-    "il desiderio di un pirata": ["Rated E"],
-    "il drago di pearl": ["USA Today Bestseller", "Quick Escape", "Rated E"],
-    "il magico natale dei draghetti": ["USA Today Bestseller", "Quick Escape", "Rated M"],
-    "il ne faut jamais sous estimer un dragonnet": ["Quick Escape", "Rated G"],
-    "il san valentino molto speciale dei draghetti": ["USA Today Bestseller", "Paranormal Romance Guild Valentine's Day Winner", "Quick Escape", "Rated T"],
-    "il tesoro del drago": ["USA Today Bestseller", "Rated E"],
-    "il tocco di una strega": ["Rated E"],
-    "il vecchio drago del natale in montagna": ["Quick Escape", "Rated E"],
-    "incroyable aimee et le rayon de soleil de yolanda": ["Rated E"],
-    "indiana wild": ["Rated E"],
-    "indiana wild la passe des esprits tome 1": ["Rated E"],
-    "instincts sauvages": ["Rated E"],
-    "jabirs very special christmas gift": ["Quick Escape", "Rated G"],
-    "jaguins liebe": ["USA Today Bestseller", "Rated E"],
-    "jaguins love": ["USA Today Bestseller", "Rated E"],
-    "jarmens jane doe": ["Rated E"],
-    "jos journey": ["Rated E"],
-    "jos reise": ["Rated E"],
-    "jour de paques chez les dragonnets et la chasse au grand lapin de paques": ["Quick Escape", "Rated M"],
-    "katie and the warrior king": ["Rated E"],
-    "katie et le roi guerrier": ["Rated E"],
-    "katzenherz": ["Rated E"],
-    "kidnapping a dragon": ["Quick Escape", "Rated E"],
-    "krac la fauteuse de troubles": ["Rated E"],
-    "kracs firebrand": ["Rated E"],
-    "krazy kettles and genies": ["Quick Escape", "Rated T"],
-    "la bataille de core": ["Rated E"],
-    "la capture de cara": ["Rated E"],
-    "la capture du defiance": ["Rated T"],
-    "la caresse dune sorciere": ["Rated E"],
-    "la carezza del mostro": ["Rated E"],
-    "la chanson de haven": ["Readers' Crown Winner", "Rated E"],
-    "la chasseuse et le captif": ["Rated E"],
-    "la compagne indomptable de mitchell": ["Rated E"],
-    "la compagne rebelle de viper": ["USA Today Bestseller", "Rated E"],
-    "la conchiglia magica": ["Rated E"],
-    "la conquete de hunter": ["USA Today Bestseller", "Rated E"],
-    "la course folle de river": ["Rated E"],
-    "la dama del re del mare": ["Rated E"],
-    "la destinee des dragons jumeaux": ["Rated E"],
-    "la folie dedge": ["USA Today Bestseller", "Rated E"],
-    "la geek et le cheikh": ["Rated E"],
-    "la guerre valdier sarafin": ["Quick Escape", "Rated G"],
-    "la nuit des symbiotes dements": ["Quick Escape", "Rated M"],
-    "la pasqua dei draghetti": ["Quick Escape", "Rated M"],
-    "la persecucion de paul": ["Rated E"],
-    "la preda di paul": ["Rated E"],
-    "la promesse de cosmos": ["Rated E"],
-    "la quete de paul": ["Rated E"],
-    "la quete du roi": ["Quick Escape", "Rated T"],
-    "la rebelle de behr": ["Rated E"],
-    "la redemption de la sorciere des mers": ["Rated E"],
-    "la redenzione della strega del mare": ["Rated E"],
-    "la reine du metamorphe": ["Quick Escape", "Rated T"],
-    "la rivendicazione di hunter": ["USA Today Bestseller", "Rated E"],
-    "la saint valentin tres speciale des dragonnets": ["USA Today Bestseller", "Paranormal Romance Guild Valentine's Day Winner", "Quick Escape", "Rated T"],
-    "la speranza di dagger": ["New York Times Bestseller", "USA Today Bestseller", "Rated E"],
-    "la surprise dhalloween de moustique": ["Quick Escape", "Rated G"],
-    "la surprise du petit dejeuner": ["Quick Escape", "Rated G"],
-    "la tempete de star": ["Rated E"],
-    "la tendresse du monstre": ["Rated E"],
-    "la touche gracie": ["Rated E"],
-    "la traque de trisha": ["Rated E"],
-    "lamore di jaguin": ["USA Today Bestseller", "Rated E"],
-    "lamour de jaguin": ["USA Today Bestseller", "Rated E"],
-    "lamour de jarmen": ["Rated E"],
-    "le cadeau de noel special de jabir": ["Quick Escape", "Rated G"],
-    "le coeur du chat": ["Rated E"],
-    "le coeur dune guerriere": ["Quick Escape", "Rated E"],
-    "le coeur traitre de razor": ["Rated E"],
-    "le coquillage magique": ["Rated E"],
-    "le dernier espoir de rune": ["Rated E"],
-    "le dragon de pearl et la journee a la plage des dragonnets": ["USA Today Bestseller", "Rated E"],
-    "le guerrier dhannah": ["Rated E"],
-    "le noel du vieux dragon de la montagne": ["Quick Escape", "Rated E"],
-    "le noel magique des dragonnets": ["USA Today Bestseller", "Quick Escape", "Rated M"],
-    "le pays imaginaire de clochette": ["Rated E"],
-    "le prince maudit et le murmure du guerrier": ["Quick Escape", "Rated E"],
-    "le prix de la paix": ["Quick Escape", "Rated M"],
-    "le prix du prince tenebreux": ["Rated E"],
-    "le titan de tansy": ["Rated E"],
-    "le tresor du dragon": ["USA Today Bestseller", "Rated E"],
-    "le voeu de nouvel an dashure": ["Quick Escape", "Rated G"],
-    "le voeu de roam pour la saint valentin": ["Quick Escape", "Rated T"],
-    "le voeu dun pirate": ["Rated E"],
-    "le voyage de jo": ["Rated E"],
-    "le voyage du defiance": ["Wishing Shelf Book Award Finalist", "Rated G"],
-    "lemprise de destin": ["USA Today Bestseller", "Rated E"],
-    "lenlevement dabby": ["Rated E"],
-    "lepouse du roi des mers": ["Rated E"],
-    "les couleurs de lame": ["Rated E"],
-    "les cowboys de lily": ["Rated E"],
-    "les dragonnets et le trefle a quatre feuilles magique": ["Quick Escape", "Rated T"],
-    "les mondes de s e smith anthologie": ["Rated T"],
-    "les tenebres de midnight": ["Rated E"],
-    "lespoir de dagger": ["New York Times Bestseller", "USA Today Bestseller", "Rated E"],
-    "letoile filante de madas et le cadeau inattendu de madas": ["Rated E"],
-    "lhalloween hante des dragonnets": ["Quick Escape", "Rated E"],
-    "lilys cowboys": ["Rated E"],
-    "limperatrice recalcitrante de risteard": ["USA Today Bestseller", "Rated E"],
-    "linitiative dun commandant": ["Rated T"],
-    "lo spettrale halloween dei draghetti": ["Rated E"],
-    "love among the stars": ["Quick Escape", "Rated E"],
-    "love and dragons": ["Quick Escape", "Rated T"],
     "madass falling star featuring madass unexpected gift": ["Rated E"],
-    "magic new mexico boxset books 1 3": ["Rated E"],
-    "matties rettung": ["Quick Escape", "Rated E"],
-    "merricks madchen": ["USA Today Bestseller", "Rated E"],
-    "merricks maiden": ["USA Today Bestseller", "Rated E"],
-    "midnight shadows": ["Rated E"],
-    "mitchells untamed mate": ["Rated E"],
-    "never underestimate a dragonling": ["Quick Escape", "Rated G"],
-    "new world": ["Rated M"],
-    "night of the demented symbiots": ["Quick Escape", "Rated M"],
-    "pas dechappatoire pour carmen": ["Rated E"],
-    "pauls pursuit": ["Rated E"],
-    "pauls verfolgung": ["Rated E"],
-    "pearls dragon": ["USA Today Bestseller", "Rated E"],
-    "por el amor de tia": ["Quick Escape", "Rated T"],
-    "pour lamour de tia": ["Quick Escape", "Rated T"],
-    "pret a tout pour sauver amelia": ["USA Today Bestseller", "Rated E"],
     "price for peace": ["Quick Escape", "Rated M"],
     "project gliese 581g comprehensive story bible": ["Rated G"],
-    "quand les dragons jouent": ["Quick Escape", "Rated T"],
-    "rastreando a trisha": ["Rated E"],
-    "razors herz": ["Rated E"],
-    "razors traitorous heart": ["Rated E"],
-    "rena and the gamer": ["Quick Escape", "Rated T"],
-    "rena et le gamer": ["Quick Escape", "Rated T"],
-    "rescuing mattie": ["Quick Escape", "Rated E"],
-    "riley die auserwahlte": ["Readers' Crown Finalist", "Rated E"],
-    "risteards unwilling empress": ["USA Today Bestseller", "Rated E"],
-    "risteards zornige kaiserin": ["USA Today Bestseller", "Rated E"],
-    "rivers reise in die sterne": ["Rated E"],
-    "rivers run": ["Rated E"],
-    "roams valentine wish": ["Quick Escape", "Rated T"],
-    "roams valentinswunsch": ["Quick Escape", "Rated T"],
-    "roo and the golden coin": ["Quick Escape", "Rated G"],
-    "roo et la piece dor": ["Quick Escape", "Rated G"],
-    "ruth and the king of the giants": ["Rated E"],
-    "ruth e il re dei giganti": ["Rated E"],
-    "ruth et le roi des geants": ["Rated E"],
-    "ruth und der konig der riesen": ["Rated E"],
-    "sabers herausforderung": ["USA Today Bestseller", "Rated E"],
-    "sang et fourrure": ["Quick Escape", "Rated E"],
-    "saving runt": ["USA Today Bestseller", "Rated E"],
-    "searching for thanksgiving": ["Quick Escape", "Rated T"],
-    "secourir mattie": ["Quick Escape", "Rated E"],
-    "secuestrando a abby": ["Rated E"],
-    "sfidare saber": ["USA Today Bestseller", "Rated E"],
-    "skeeters halloween treat": ["Quick Escape", "Rated G"],
-    "soiree romantique": ["Quick Escape", "Rated T"],
     "something about aimee": ["Rated E"],
-    "spirit warrior": ["Rated E"],
-    "stars storm": ["Rated E"],
-    "stars sturm": ["Rated E"],
-    "stories of glitter": ["Rated T"],
-    "sullorlo della follia": ["USA Today Bestseller", "Rated E"],
-    "survivor skills": ["Rated M"],
-    "taking on tory": ["Quick Escape", "Rated E"],
-    "tangled hearts": ["Quick Escape", "Rated E"],
-    "tansys titan": ["Rated E"],
-    "tansys titan | cosmos gateway": ["Rated E"],
-    "the alliance boxset books 1 3": ["Rated E"],
-    "the alliance boxset books 1 6": ["Rated E"],
-    "the beast prince": ["Quick Escape", "Rated T"],
-    "the billionaire and the girl in the shadows": ["Rated E"],
-    "the billionaires siren": ["Rated E"],
     "the breakfast run": ["Quick Escape", "Rated G"],
-    "the dark princes prize": ["Rated E"],
-    "the dragonlings and the magic four leaf clover": ["Quick Escape", "Rated T"],
-    "the dragonlings very special valentine": ["USA Today Bestseller", "Paranormal Romance Guild Valentine's Day Winner", "Quick Escape", "Rated T"],
-    "the dragons treasure": ["USA Today Bestseller", "Rated E"],
     "the geek and the sheikh": ["Rated E"],
     "the great easter bunny hunt": ["Quick Escape", "Rated G"],
-    "the kings quest": ["Quick Escape", "Rated T"],
-    "the kiss that captured a billionaire": ["Rated E"],
-    "the lost ring": ["Quick Escape", "Rated E"],
-    "the magic shell": ["Rated E"],
-    "the monsters caress": ["Rated E"],
-    "the old dragon of the mountains christmas": ["Quick Escape", "Rated E"],
-    "the portal": ["Rated T"],
-    "the sea kings lady": ["Rated E"],
-    "the sea witchs redemption": ["Rated E"],
-    "the shifters queen": ["Quick Escape", "Rated T"],
-    "the warriors whisper": ["Quick Escape", "Rated E"],
     "the worlds of s e smith": ["Quick Escape", "Rated T"],
-    "tilly a la conquete de son homme": ["Quick Escape", "Rated T"],
-    "tilly gets her man": ["Quick Escape", "Rated T"],
-    "tinks neverland": ["Rated E"],
-    "tinks niemandsland": ["Rated E"],
-    "touch of frost": ["Rated E"],
-    "touching rune": ["Rated E"],
-    "tracking trisha": ["Rated E"],
-    "trishas verfolgung": ["Rated E"],
-    "trovare trisha": ["Rated E"],
-    "twin dragons": ["New York Times Bestseller", "USA Today Bestseller", "IndieReader Bestseller", "Rated E"],
-    "twin dragons destiny": ["Rated E"],
-    "uberfall auf ariel": ["Rated E"],
-    "un defi pour saber": ["USA Today Bestseller", "Rated E"],
-    "un noel pour une deesse": ["Quick Escape", "Rated T"],
-    "un piege pour ariel": ["Rated E"],
-    "une femme pour merrick": ["USA Today Bestseller", "Rated E"],
-    "une seconde chance daimer": ["Quick Escape", "Rated T"],
-    "valdier sarafin war": ["Quick Escape", "Rated G"],
-    "valdiers hidden world": ["Quick Escape", "Rated G"],
-    "vipers defiant mate": ["USA Today Bestseller", "Rated E"],
-    "vipers kuhne gefahrtin": ["USA Today Bestseller", "Rated E"],
-    "voyage of the defiance": ["Wishing Shelf Book Award Finalist", "Rated G"],
-    "waking the golden goddess": ["Rated M"],
-    "when dragons play": ["Quick Escape", "Rated T"],
     "wild instincts": ["Rated E"],
-    "wounded souls": ["Quick Escape", "Rated E"],
-    "wynter and the stone dragon": ["Quick Escape", "Rated E"],
-    "wynter et le dragon de pierre": ["Quick Escape", "Rated E"],
     "yolandas ray of sunshine": ["Quick Escape", "Rated G"],
-    "zwillingsdrachen": ["New York Times Bestseller", "USA Today Bestseller", "Rated E"]
   };
   window.se.guard("snapshot: badges", () => window.seSnapshotApply.badges(BOOK_BADGES));
 
@@ -5008,13 +4533,41 @@ function () {
   /* ---------- fold the collection's other pages into the grid ----------
      The theme's pager only links the pages next to the current one, so the
      links are read just for the collection's address and its page size; then
-     every page is walked in order until one brings no new cards. */
-  const mergePagedCollection = async (filter) => {
+     every page is walked in order until one brings no new cards.
+
+     Walking a big collection costs a page (~890 KB) per 15 products: the home
+     page's All Products grid is about 24 pages, some 20 MB. So the walk waits
+     until the reader scrolls near the grid (a collection page, where the grid
+     is the page, starts at once), and the cards it brings are kept in this
+     browser for a day (MERGED_DAYS) under the build's stamp. A store change
+     noticed by the sitemap check below clears them, as it does every page held. */
+  const MERGED_DAYS = 1;
+  const mergedKey = (url) => `se-collection-merged:${url.pathname}`;
+  const addCards = (grid, cards, seen) => {
+    let added = 0;
+    cards.forEach((card) => {
+      const key = card.getAttribute("data-product-key");
+      if (key && seen.has(key)) return;
+      if (key) seen.add(key);
+      grid.appendChild(document.importNode(card, true));
+      added += 1;
+    });
+    return added;
+  };
+  const cardsFromHtml = (html) => [...new DOMParser().parseFromString(html, "text/html").querySelectorAll(
+    ".section-wrapper[data-section-unique-id='page-section-collection'] .product-card-wrapper"
+  )];
+  const mergePagedCollection = (filter) => {
     const section = document.querySelector(
       ".section-wrapper[data-section-unique-id='page-section-collection']"
     );
+    if (!section || !section.contains(filter.grid) || filter.grid.dataset.seMergeWaiting === "true") return;
+    filter.grid.dataset.seMergeWaiting = "true";
+    window.se.whenNear(filter.grid, () => walkCollection(filter, section), "1600px");
+  };
+  const walkCollection = async (filter, section) => {
     const grid = filter.grid;
-    if (!section || !section.contains(grid) || grid.dataset.seMerged === "true") return;
+    if (grid.dataset.seMerged === "true") return;
     const pager = section.querySelector("[class*='pagination' i]");
     const links = [...(pager?.querySelectorAll("a[href*='page=']") || [])]
       .map((link) => {
@@ -5038,33 +4591,43 @@ function () {
         .fail(() => resolve(""));
     });
     const seen = new Set(cardsIn(grid).map((card) => card.getAttribute("data-product-key")));
+    const cacheName = mergedKey(new URL(links[0].href));
+    /* Held from an earlier visit today: drawn at once, nothing fetched. */
+    const held = window.se.cacheGet(cacheName, MERGED_DAYS);
+    if (Array.isArray(held) && held.length) {
+      addCards(grid, cardsFromHtml(
+        `<div class="section-wrapper" data-section-unique-id="page-section-collection">${held.join("")}</div>`
+      ), seen);
+      window.seRunPageEnhancements?.();
+      filter.refresh();
+      return;
+    }
+    const brought = [];
     const offsets = [];
     for (let n = 0; n < PAGE_FETCH_LIMIT; n += 1) {
       if (n * step !== here) offsets.push(n * step);
     }
     let finished = false;
+    let complete = false;
     for (let i = 0; i < offsets.length && !finished; i += PAGE_FETCH_BATCH) {
       const batch = offsets.slice(i, i + PAGE_FETCH_BATCH);
       const pages = await Promise.all(batch.map((offset) => fetchPage(pageUrl(offset))));
       for (const html of pages) {
+        /* A page that fails leaves the list unfinished, and an unfinished list
+           is not kept: the next visit walks again. */
         if (!html) { finished = true; break; }
-        const page = new DOMParser().parseFromString(html, "text/html");
-        let added = 0;
-        page.querySelectorAll(
-          ".section-wrapper[data-section-unique-id='page-section-collection'] .product-card-wrapper"
-        ).forEach((card) => {
+        const cards = cardsFromHtml(html).filter((card) => {
           const key = card.getAttribute("data-product-key");
-          if (key && seen.has(key)) return;
-          if (key) seen.add(key);
-          grid.appendChild(document.importNode(card, true));
-          added += 1;
+          return !(key && seen.has(key));
         });
-        if (!added) { finished = true; break; }
+        if (!addCards(grid, cards, seen)) { finished = true; complete = true; break; }
+        cards.forEach((card) => brought.push(card.outerHTML.replace(/>\s+</g, "> <")));
       }
       /* Let the page's own passes style the cards that just arrived. */
       window.seRunPageEnhancements?.();
       filter.refresh();
     }
+    if (complete && brought.length) window.se.cacheSet(cacheName, brought);
   };
 
   /* The home page's Recent Releases preview: three or four new titles under a
@@ -5106,13 +4669,21 @@ function () {
     if (grid.dataset.seRecentFilled === "true") return;
     grid.dataset.seRecentFilled = "true";
     if (!window.jQuery) return;
-    const html = await new Promise((resolve) => {
+    /* The shelf's cards are kept for a day, like a folded collection: the page
+       costs ~890 KB and the preview needs only its cards. */
+    const held = window.se.cacheGet("se-recent-shelf", 1);
+    const html = typeof held === "string" && held ? held : await new Promise((resolve) => {
       window.jQuery.ajax({ url: "/recent-releases", dataType: "text" })
         .done((data) => resolve(String(data)))
         .fail(() => resolve(""));
     });
     if (!html) return;
     const page = new DOMParser().parseFromString(html, "text/html");
+    if (html !== held) {
+      const cards = [...page.querySelectorAll(".product-card-wrapper")]
+        .map((card) => (card.closest(".grid-list > *") || card).outerHTML.replace(/>\s+</g, "> <"));
+      if (cards.length) window.se.cacheSet("se-recent-shelf", `<div class="grid-list">${cards.join("")}</div>`);
+    }
     const storyRule = FORMAT_RULES.find((rule) => rule.key === "storybible");
     const seen = new Set(cardsIn(grid).map((card) => card.getAttribute("data-product-key")));
     page.querySelectorAll(".product-card-wrapper").forEach((card) => {
@@ -5529,6 +5100,7 @@ function () {
   const AWARD_OPENING_HEIGHT = 0.52;
   const AWARD_SCALE_MIN = 0.8;
   const AWARD_SCALE_MAX = 1.7;
+  const SMALLEST_BADGE_WORDS = 11;
   /* The same fitting for every badge, each with the room its own art leaves:
      the inside of the ring of flame, between the wings, inside the rainbow. */
   const BADGE_OPENINGS = {
@@ -5545,6 +5117,7 @@ function () {
       if (!text) return;
       /* Put everything back before measuring, so every pass measures the same
          thing and the figure settles instead of creeping. */
+      badge.classList.remove("se-badge-art-only");
       badge.style.removeProperty("width");
       badge.style.removeProperty("height");
       text.style.removeProperty("max-width");
@@ -5560,11 +5133,12 @@ function () {
         ink.height > 0 ? (box.height * openHeight) / ink.height : AWARD_SCALE_MAX
       );
       if (!(scale > 0)) return;
-      text.style.setProperty(
-        "transform",
-        `scale(${Math.max(AWARD_SCALE_MIN, scale).toFixed(3)})`,
-        "important"
-      );
+      const used = Math.max(AWARD_SCALE_MIN, scale);
+      text.style.setProperty("transform", `scale(${used.toFixed(3)})`, "important");
+      /* Words under SMALLEST_BADGE_WORDS pixels are not worth reading: the
+         badge shows its art alone, and its name on hover or a tap. */
+      const size = Number.parseFloat(window.getComputedStyle(text).fontSize) * used;
+      badge.classList.toggle("se-badge-art-only", size > 0 && size < SMALLEST_BADGE_WORDS);
     });
   };
   const fitBadges = () => {
@@ -5604,7 +5178,11 @@ function () {
     document.addEventListener("click", (event) => {
       const badge = event.target.closest?.(".se-badge");
       /* Only where the words are hidden; on a wider screen they are already there. */
-      if (!window.matchMedia("(max-width: 600px)").matches) return;
+      if (!window.matchMedia("(max-width: 600px)").matches
+        && !badge?.classList.contains("se-badge-art-only")) {
+        showBadgeName(null);
+        return;
+      }
       showBadgeName(badge || null);
     });
     document.addEventListener("keydown", (event) => {
@@ -5704,6 +5282,84 @@ function () {
     return row;
   };
 
+  /* ---------- On a phone: wishlist and share over the cover ----------
+     As Etsy does: small round buttons on the cover's top corner, so nothing
+     sits between the cover and the title. The heart is Payhip's own wishlist
+     link, moved (so it still adds and removes); Share opens the phone's own
+     share sheet, or copies the page's address where there is none. Wider
+     screens keep the heart under the formats and no Share button on the cover
+     (Share: stays at the end of the description everywhere). */
+  const PHONE = window.matchMedia ? window.matchMedia("(max-width: 800px)") : null;
+  const SHARE_ICON = "M18 16.1c-.8 0-1.4.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7L16 7.2c.5.5 1.2.8 2 .8 1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3c0 .2 0 .5.1.7L8 9.8C7.5 9.3 6.8 9 6 9c-1.7 0-3 1.3-3 3s1.3 3 3 3c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6 0 1.6 1.3 2.9 2.9 2.9s2.9-1.3 2.9-2.9-1.2-2.9-2.8-2.9z";
+  let heartsHome = null;
+  const shareThisPage = async (button) => {
+    const url = `${window.location.origin}${window.location.pathname}`;
+    const title = (document.querySelector("h1")?.dataset.seRawName || document.title || "").trim();
+    const say = (words) => {
+      button.dataset.seSaid = words;
+      button.classList.add("se-cover-said");
+      window.setTimeout(() => button.classList.remove("se-cover-said"), 1800);
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url });
+      } catch {
+        /* Closing the share sheet is not a failure. */
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      say(window.seText("cover.copied", "Link copied"));
+    } catch {
+      document.querySelector(".social-media-buttons-wrapper")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+  const placeCoverActions = () => {
+    let bar = cover.querySelector(".se-cover-actions");
+    if (!bar) {
+      bar = makeElement("div", "se-cover-actions");
+      const share = makeElement("button", "se-cover-share");
+      share.type = "button";
+      const words = window.seText("cover.share", "Share");
+      share.setAttribute("aria-label", words);
+      share.title = words;
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      shape.setAttribute("d", SHARE_ICON);
+      shape.setAttribute("fill", "currentColor");
+      icon.appendChild(shape);
+      share.appendChild(icon);
+      share.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        shareThisPage(share);
+      });
+      bar.appendChild(share);
+      cover.appendChild(bar);
+      PHONE?.addEventListener?.("change", placeCoverActions);
+    }
+    const hearts = productSection.querySelector(".product-wishlist-links-wrapper");
+    if (!hearts) return;
+    if (PHONE?.matches) {
+      if (hearts.parentElement !== bar) {
+        heartsHome = hearts.parentElement;
+        bar.prepend(hearts);
+      }
+    } else if (hearts.parentElement === bar && heartsHome) {
+      heartsHome.appendChild(hearts);
+    }
+    /* Look Inside is left on its own under the formats; with no Look Inside
+       the row it shared with the heart has nothing left to show. */
+    const row = heartsHome || productSection.querySelector(".preview-link-and-wishlist-link-wrapper");
+    if (row && row.classList.contains("preview-link-and-wishlist-link-wrapper")) {
+      if (row.children.length) row.style.removeProperty("display");
+      else row.style.setProperty("display", "none", "important");
+    }
+  };
+
   const build = () => {
     rememberFiles();
     layout.classList.add("se-product-layout");
@@ -5783,12 +5439,16 @@ function () {
     pairButtons();
     /* Share sits at the end of the reading, not in the middle of it. */
     move(productSection.querySelector(".social-media-buttons-wrapper"), descriptionColumn);
+    placeCoverActions();
   };
 
   build();
   document.addEventListener("DOMContentLoaded", build, { once: true });
   window.addEventListener("load", build, { once: true });
   [400, 900, 1700].forEach((delay) => window.setTimeout(build, delay));
+  /* The header block (tagline, badges, tags) waits for the catalogue snapshot
+     and so may arrive after the passes above; place what it brings then. */
+  document.addEventListener("se:snapshot-blocks", () => build());
   /* The format picker is built after a lookup that can take longer than the
      last of those passes \u2014 on a slow answer the buttons were never put in the
      same row and Buy Now was left stranded below the picker. Watch for the
@@ -5801,6 +5461,7 @@ function () {
 })();
 },
 function () {
+/* @after-snapshot */
 /* ---------- You Might Also Like, rebuilt ----------
    The theme's Related Products section shows the same fixed set on every page.
    This replaces what is inside it with three cards chosen for the book being
@@ -6042,59 +5703,17 @@ function () {
     "The Shifter's Queen"
   ];
   const RECOMMENDED = {
-    "a dragonlings day at the beach": [96,94],
     "a dragonlings easter": [66,71,108,78],
-    "a dragonlings haunted halloween": [78,97,98],
-    "a dragonlings magical christmas": [96],
-    "a dragons pet": [96,103,95,94],
-    "a dragons wish": [60,80,90,91],
-    "a mate for matrix": [75,61,63,56],
-    "a pirates wish": [61,63,59,62],
-    "a warriors heart": [121,76,83,77],
-    "a witchs touch": [58,59,60],
-    "abducting abby": [64,66,82,83],
-    "alexandrus kiss": [123,56,59,124],
-    "ambushing ariel": [64,66,82,83],
-    "an ancients heart": [71,64,82,83],
-    "behrs rebel featuring raias pets": [81,121,122,61],
-    "birth of the dragon lords": [84,86,88,64],
-    "breaking the rules": [96,99,101,104],
-    "capture of the defiance": [68,67],
-    "capturing cara": [83,66,64,82],
-    "challenging saber": [89,61,62,47],
-    "choosing riley": [64,83,85,82],
-    "christmas for a goddess": [64,71,85,82],
-    "colours of the soul": [73,4,108,110],
-    "command decision": [128,62,131,119],
-    "cores attack": [4,72,73,74],
-    "cornering carmen": [83,64,62,82],
-    "cosmos promise": [4,72,74,73],
     "costringere carmen": [0],
     "cuor di guerriero": [1],
-    "daggers hope": [47,137,61,62],
-    "dallas royal guards": [74,112,114,110],
     "der wunsch des piraten": [2],
-    "destins hold": [62,59,61,89],
     "die beruhrung der hexe": [3,4],
     "die drachenkinder und das osterfest": [5],
     "die drachenkinder und ihr ganz besonderer valentinstag": [6],
     "die erlosung der meerhexe": [7],
-    "dragon lords of valdier boxset books 1 3": [80,56,81,60],
-    "dust 2 a new world order": [106,132],
-    "dust before and after": [106,132],
-    "edge of insanity": [47,61,89,80],
-    "ella and the beast": [119,61,126,90],
     "ella et la bete": [8],
-    "first awakenings": [67,68,96,65],
-    "for the love of tia": [84,64,85,82],
     "glace et sortileges": [9],
-    "gracies touch": [118,56,81,62],
-    "hannahs warrior": [72,4,73],
     "havens lied": [10],
-    "havens song": [64,76,77,78],
-    "heart of the cat": [136,81,65,64],
-    "honor bound": [67,68,132,86],
-    "hunters claim": [61,89,118,81],
     "i draghi gemelli": [11],
     "il desiderio di un pirata": [12],
     "il magico natale dei draghetti": [13],
@@ -6102,18 +5721,10 @@ function () {
     "il tocco di una strega": [15,16],
     "il vecchio drago del natale in montagna": [17],
     "incroyable aimee et le rayon de soleil de yolanda": [18],
-    "indiana wild": [4,119,73,114],
     "indiana wild la passe des esprits tome 1": [19],
-    "jabirs very special christmas gift": [96,94,95],
     "jaguins liebe": [20],
-    "jaguins love": [81,64,62,66],
-    "jarmens jane doe": [117,119,63,120],
-    "jos journey": [62,61,80,59],
     "jos reise": [21],
-    "katie and the warrior king": [73,4,108,110],
     "katie et le roi guerrier": [22],
-    "kidnapping a dragon": [27,64,62,80],
-    "kracs firebrand": [118,80,119,56],
     "la bataille de core": [23],
     "la capture du defiance": [24],
     "la chasseuse et le captif": [25],
@@ -6137,87 +5748,14 @@ function () {
     "les tenebres de midnight": [45],
     "lespoir de dagger": [46],
     "letoile filante de madas et le cadeau inattendu de madas": [47],
-    "lilys cowboys": [72,108,133,126],
     "lo spettrale halloween dei draghetti": [48],
-    "love among the stars": [92,81,61,63],
-    "love and dragons": [64,85,82,83],
-    "madass falling star featuring madass unexpected gift": [59,62,60,118],
-    "magic new mexico boxset books 1 3": [56,61,59,89],
     "matties rettung": [49],
-    "merricks maiden": [72,4,74,73],
-    "midnight shadows": [4,108,73,109],
-    "mitchells untamed mate": [112,127,128,119],
-    "never underestimate a dragonling": [95,94,96,99],
-    "new world": [132,67,68,65],
-    "night of the demented symbiots": [96,94],
-    "pauls pursuit": [82,83,66,85],
-    "pearls dragon": [64,83,66,88],
     "pret a tout pour sauver amelia": [50],
-    "price for peace": [83,64,85,82],
-    "project gliese 581g comprehensive story bible": [93,102,107,130],
-    "razors traitorous heart": [89,61,60,62],
-    "rescuing mattie": [62,61,59,118],
-    "risteards unwilling empress": [80,61,78,62],
     "rivers reise in die sterne": [51],
-    "rivers run": [61,62,63],
-    "roams valentine wish": [96,99,94,100],
-    "ruth and the king of the giants": [58,59,61,62],
     "sang et fourrure": [52],
-    "saving runt": [74,73,72,4],
-    "searching for thanksgiving": [99,96,102,100],
-    "shadows of the heart": [64,86,71,93],
-    "something about aimee": [4,108,73,109],
-    "spirit warrior": [4,73,134,119],
-    "stars storm": [117,61,62,80],
-    "stories of glitter the kingdom in the cavern": [84,86,87,82],
-    "survivor skills": [67,65,68,125],
-    "taking on tory": [123,56,59,80],
-    "tangled hearts": [62,80,61,89],
-    "tansys titan": [72,4,73,74],
-    "the alliance boxset books 1 3": [61,89,62,56],
-    "the alliance boxset books 1 6": [61,62,75,59],
-    "the beast prince": [138,67,68,134],
-    "the billionaire and the girl in the shadows": [110,108,115,116],
-    "the billionaires siren": [72,4,112,113],
-    "the breakfast run": [94,95],
-    "the dark princes prize": [79,65,66,76],
-    "the dragonlings and the magic four leaf clover": [99,100,101,96],
-    "the dragonlings very special valentine": [96,99],
-    "the dragons treasure": [58],
-    "the geek and the sheikh": [73,108,111,110],
-    "the great easter bunny hunt": [96,99,94],
-    "the kings quest": [84,82,83,85],
-    "the kiss that captured a billionaire": [72,112,4,114],
-    "the lost ring": [62,124,56,60],
-    "the magic shell": [59,58,60,61],
-    "the monsters caress": [58,64,65,66],
-    "the old dragon of the mountains christmas": [64,82,81,59],
-    "the portal": [96,94,99,104],
-    "the sea kings lady": [58,59],
-    "the sea witchs redemption": [59,61,62,60],
-    "the shifters queen": [125,96,68,86],
-    "the warriors whisper": [135,74,124,79],
-    "the worlds of s e smith": [67,93,58,68],
-    "tilly gets her man": [69,68,70,71],
-    "tinks neverland": [72,4],
-    "touch of frost": [59,56,123,118],
-    "touching rune": [72,108,112,113],
-    "tracking trisha": [82,83,64,66],
     "trovare trisha": [53],
-    "twin dragons": [83,62,64,81],
-    "twin dragons destiny": [64,81,66,82],
     "un defi pour saber": [54,55],
-    "valdier sarafin war": [64,85,88,82],
-    "valdiers hidden world": [64,85,82,83],
-    "vipers defiant mate": [64,83,88,135],
-    "voyage of the defiance": [67,68],
-    "waking the golden goddess": [64,82,83,71],
-    "when dragons play": [83,64,85,84],
-    "wild instincts": [73,4,109,129],
-    "wounded souls": [81,80,64,60],
-    "wynter and the stone dragon": [62,56,61,60],
     "wynter et le dragon de pierre": [56],
-    "yolandas ray of sunshine": [105,106,93,107],
     "zwillingsdrachen": [57]
   };
   /* ---------- The catalogue ----------
@@ -6330,53 +5868,28 @@ function () {
   const BOOK_INFO = {
     "a dragonlings day at the beach": [6,1,"2016-12-22"],
     "a dragonlings easter": [6,1,"2014-04-16"],
-    "a dragonlings haunted halloween": [6,2,"2014-10-19"],
-    "a dragonlings magical christmas": [6,3,"2015-07-14"],
-    "a dragons pet": [6,12,"2025-01-15"],
-    "a dragons wish": [5,21,"2026-06-15"],
     "a la recherche de thanksgiving": [25,7,"2024-11-05"],
-    "a mate for matrix": [4,1,"2025-09-16"],
-    "a pirates wish": [0,7,"2020-03-10"],
     "a second chance at love": [2,7,"2023-12-01"],
-    "a warriors heart": [11,1,"2014-02-01"],
-    "a witchs touch": [0,3,"2018-01-30"],
     "abbys entfuhrung": [48,1,"2018-11-05"],
-    "abducting abby": [5,1,"2012-03-24"],
     "agguantare ariel": [58,4,"2022-10-05"],
-    "alexandrus kiss": [10,3,"2017-09-05"],
-    "ambushing ariel": [5,4,"2012-09-26"],
     "ammaliare abby": [58,1,"2022-06-16"],
     "amour et dragons": [37,13,"2026-08-11"],
-    "an ancients heart": [5,25,"2026-10-15"],
     "arrinconando a carmen": [61,5,"2019-12-18"],
     "ashures new years wish": [0,9,"2024-01-01"],
     "aus liebe zu tia": [48,4,"2019-04-30"],
     "behrs rebel featuring raias pets": [11,2,"2022-02-10"],
-    "birth of the dragon lords": [5,16,"2025-12-15"],
     "breaking the rules": [6,13,"2026-01-15"],
     "capturando a cara": [61,2,"2019-02-09"],
-    "capture of the defiance": [1,2,"2017-01-10"],
-    "capturing cara": [5,2,"2012-04-26"],
     "caras gefangenschaft": [48,2,"2018-12-29"],
     "carmen in bedrangnis": [48,5,"2019-07-19"],
     "catturare cara": [58,2,"2022-07-07"],
-    "challenging saber": [19,4,"2015-12-01"],
     "choisir riley": [35,1,"2019-06-21"],
-    "choosing riley": [16,1,"2013-03-01"],
-    "christmas for a goddess": [5,12,"2022-12-26"],
-    "colours of the soul": [8,2,"2022-09-13"],
-    "command decision": [13,1,"2016-04-05"],
     "connexions": [29,2,""],
     "cores angriff": [46,6,"2023-07-18"],
-    "cores attack": [2,6,"2018-12-17"],
-    "cornering carmen": [5,5,"2012-12-12"],
-    "cosmos promise": [2,4,"2013-07-24"],
     "cosmos versprechen": [46,4,"2023-05-23"],
     "costringere carmen": [58,5,"2022-10-26"],
     "cuor di guerriero": [56,1,"2023-05-17"],
     "daggers hoffnung": [47,3,"2020-03-13"],
-    "daggers hope": [19,3,"2015-03-31"],
-    "dallas royal guards": [17,3,"2025-08-19"],
     "das magische weihnachtsfest der drachenkinder": [49,1,"2022-12-14"],
     "das weihnachtsfest des alten bergdrachen": [48,9,"2022-12-14"],
     "date night": [19,6,"2023-11-01"],
@@ -6384,7 +5897,6 @@ function () {
     "der preis des dunklen prinzen": [51,2,"2024-08-13"],
     "der wunsch des piraten": [53,7,"2022-03-15"],
     "destins halt": [47,5,"2021-03-02"],
-    "destins hold": [19,5,"2017-02-14"],
     "die beruhrung der hexe": [53,3,"2021-06-01"],
     "die drachenkinder und das magische vierblattrige kleeblatt": [49,5,"2024-03-12"],
     "die drachenkinder und das osterfest": [49,3,"2023-04-10"],
@@ -6397,35 +5909,22 @@ function () {
     "die welten von s e smith": [45,1,"2025-04-22"],
     "die zaubermuschel": [53,6,"2021-11-23"],
     "die zuneigung des monsters": [53,8,"2022-04-21"],
-    "dragon lords of valdier boxset books 1 3": [5,null,"2016-06-30"],
     "dragons jumeaux": [37,7,"2019-10-16"],
-    "dust 2 a new world order": [20,2,"2018-06-26"],
     "dust 2 un nouvel ordre mondial": [29,2,"2024-08-20"],
     "dust avant et apres": [29,1,"2020-06-03"],
-    "dust before and after": [20,1,"2016-05-29"],
     "dust connections": [20,2,"2024-03-01"],
-    "edge of insanity": [19,6,"2018-04-10"],
     "edges verstand": [47,6,"2021-05-12"],
     "el corazon de una guerrera": [62,1,"2020-01-08"],
     "eligiendo a riley": [60,1,"2021-06-18"],
-    "ella and the beast": [12,1,"2016-09-06"],
     "ella et la bete": [24,1,"2024-04-23"],
     "ella und das biest": [54,1,"2021-09-22"],
     "emboscando a ariel": [61,4,"2019-08-16"],
     "esprit guerrier": [28,2,"2025-08-05"],
-    "first awakenings": [13,2,"2017-03-21"],
-    "for the love of tia": [5,4,"2013-05-01"],
     "fr price for peace": [37,16,"2026-11-12"],
     "genies et bouilloires en folie": [39,3,""],
     "glace et sortileges": [39,1,"2023-02-22"],
-    "gracies touch": [22,1,"2012-07-14"],
     "hannahs krieger": [46,2,"2022-10-03"],
-    "hannahs warrior": [2,2,"2012-07-30"],
     "havens lied": [51,1,"2024-06-18"],
-    "havens song": [3,1,"2013-11-17"],
-    "heart of the cat": [16,3,"2019-02-26"],
-    "honor bound": [13,4,"2025-02-26"],
-    "hunters claim": [19,1,"2014-01-08"],
     "hunters entscheidung": [47,1,"2018-11-30"],
     "i draghi gemelli": [58,7,"2023-01-31"],
     "i ribelli di behr": [56,2,"2023-06-29"],
@@ -6440,22 +5939,14 @@ function () {
     "il tocco di una strega": [57,3,"2021-11-04"],
     "il vecchio drago del natale in montagna": [58,9,"2024-01-11"],
     "incroyable aimee et le rayon de soleil de yolanda": [26,1,"2024-07-02"],
-    "indiana wild": [18,1,"2013-04-24"],
     "indiana wild la passe des esprits tome 1": [28,1,"2024-10-22"],
     "instincts sauvages": [24,3,"2026-07-25"],
-    "jabirs very special christmas gift": [6,8,"2026-11-30"],
     "jaguins liebe": [48,8,"2022-11-08"],
-    "jaguins love": [5,8,"2016-06-19"],
-    "jarmens jane doe": [9,6,"2023-04-27"],
-    "jos journey": [9,3,"2013-09-01"],
     "jos reise": [50,3,"2023-11-14"],
     "jour de paques chez les dragonnets et la chasse au grand lapin de paques": [25,1,"2020-04-08"],
-    "katie and the warrior king": [8,4,"2023-06-27"],
     "katie et le roi guerrier": [26,4,"2024-07-30"],
     "katzenherz": [52,3,"2024-05-14"],
-    "kidnapping a dragon": [5,19,"2026-04-15"],
     "krac la fauteuse de troubles": [34,2,"2021-01-13"],
-    "kracs firebrand": [22,2,"2014-03-13"],
     "krazy kettles and genies": [10,3,"2024-04-01"],
     "la bataille de core": [31,6,"2022-06-28"],
     "la capture de cara": [37,2,"2018-11-19"],
@@ -6528,123 +6019,57 @@ function () {
     "lespoir de dagger": [27,3,"2019-02-11"],
     "letoile filante de madas et le cadeau inattendu de madas": [36,5,"2024-02-27"],
     "lhalloween hante des dragonnets": [25,3,"2020-01-06"],
-    "lilys cowboys": [17,1,"2010-12-09"],
     "limperatrice recalcitrante de risteard": [36,4,"2021-08-12"],
     "linitiative dun commandant": [40,1,"2020-11-11"],
     "lo spettrale halloween dei draghetti": [55,2,"2023-11-01"],
-    "love among the stars": [5,24,"2026-09-15"],
-    "love and dragons": [5,13,"2024-10-15"],
-    "madass falling star featuring madass unexpected gift": [9,5,"2020-03-24"],
-    "magic new mexico boxset books 1 3": [10,null,"2018-07-12"],
     "matties rettung": [50,3,"2023-11-28"],
     "merricks madchen": [46,5,"2023-07-04"],
-    "merricks maiden": [2,5,"2014-12-30"],
-    "midnight shadows": [8,3,"2022-11-15"],
-    "mitchells untamed mate": [12,2,"2025-03-25"],
-    "never underestimate a dragonling": [6,11,"2024-11-15"],
-    "new world": [13,5,"2025-05-20"],
-    "night of the demented symbiots": [6,4,"2016-12-06"],
     "pas dechappatoire pour carmen": [37,5,"2019-05-31"],
-    "pauls pursuit": [5,6,"2013-06-13"],
     "pauls verfolgung": [48,6,"2020-10-07"],
-    "pearls dragon": [5,10,"2018-02-14"],
     "por el amor de tia": [61,4,"2019-09-04"],
     "pour lamour de tia": [37,4,"2019-03-27"],
     "pret a tout pour sauver amelia": [31,7,"2022-10-13"],
-    "price for peace": [5,18,"2026-03-15"],
     "project gliese 581g comprehensive story bible": [13,null,"2025-08-13"],
     "quand les dragons jouent": [37,14,"2026-09-17"],
     "rastreando a trisha": [61,3,"2019-02-09"],
     "razors herz": [47,2,"2019-04-13"],
-    "razors traitorous heart": [19,2,"2014-06-11"],
-    "rena and the gamer": [2,7,"2024-02-01"],
     "rena et le gamer": [31,7,""],
-    "rescuing mattie": [9,3,"2013-09-12"],
     "riley die auserwahlte": [52,1,"2020-12-09"],
-    "risteards unwilling empress": [9,4,"2015-02-17"],
     "risteards zornige kaiserin": [50,4,"2024-04-16"],
     "rivers reise in die sterne": [50,1,"2023-09-26"],
-    "rivers run": [9,1,"2010-02-01"],
-    "roams valentine wish": [6,9,"2021-02-14"],
     "roams valentinswunsch": [49,6,"2024-02-13"],
     "roo and the golden coin": [0,10,"2024-05-01"],
     "roo et la piece dor": [38,8,""],
-    "ruth and the king of the giants": [0,5,"2019-09-11"],
     "ruth e il re dei giganti": [57,5,"2021-12-02"],
     "ruth et le roi des geants": [38,5,"2020-12-30"],
     "ruth und der konig der riesen": [53,5,"2021-10-14"],
     "sabers herausforderung": [47,4,"2020-03-27"],
     "sang et fourrure": [39,2,"2023-06-01"],
-    "saving runt": [2,7,"2019-07-30"],
-    "searching for thanksgiving": [6,10,"2024-11-05"],
     "secourir mattie": [36,3,"2021-04-22"],
     "secuestrando a abby": [61,1,"2018-11-19"],
     "sfidare saber": [59,4,"2020-10-21"],
-    "shadows of the heart": [5,26,"2026-11-15"],
     "skeeters halloween treat": [22,3,"2023-10-31"],
     "soiree romantique": [27,6,""],
-    "something about aimee": [8,1,"2022-06-07"],
-    "spirit warrior": [18,2,"2014-11-11"],
-    "stars storm": [9,2,"2013-01-27"],
     "stars sturm": [50,2,"2023-10-17"],
     "storie di favilla il regno nelle caverne": [58,4,""],
-    "stories of glitter the kingdom in the cavern": [5,4,"2021-07-23"],
     "sullorlo della follia": [59,6,"2021-01-20"],
-    "survivor skills": [13,3,"2018-05-22"],
-    "taking on tory": [10,2,"2014-11-01"],
-    "tangled hearts": [5,20,"2026-05-15"],
     "tansys titan": [46,3,"2012-11-01"],
     "the alliance boxset books 1 3": [19,6,"2016-07-12"],
     "the alliance boxset books 1 6": [19,6,"2018-07-11"],
-    "the beast prince": [7,1,"2016-05-19"],
-    "the billionaire and the girl in the shadows": [15,3,"2026-01-26"],
-    "the billionaires siren": [15,1,"2025-08-01"],
-    "the breakfast run": [6,1,"2016-12-22"],
-    "the dark princes prize": [3,2,"2021-10-19"],
-    "the dragonlings and the magic four leaf clover": [6,7,"2018-03-20"],
-    "the dragonlings very special valentine": [6,5,"2017-02-14"],
-    "the dragons treasure": [0,1,"2017-09-18"],
-    "the geek and the sheikh": [8,5,"2023-12-19"],
-    "the great easter bunny hunt": [6,6,"2017-04-16"],
-    "the kings quest": [5,4,"2021-03-23"],
-    "the kiss that captured a billionaire": [15,2,"2025-09-09"],
-    "the lost ring": [14,2,"2026-04-15"],
-    "the magic shell": [0,6,"2019-12-16"],
-    "the monsters caress": [0,8,"2020-09-22"],
-    "the old dragon of the mountains christmas": [5,9,"2015-12-22"],
     "the portal": [6,12,"2025-03-15"],
-    "the sea kings lady": [0,2,"2017-12-19"],
-    "the sea witchs redemption": [0,4,"2018-05-08"],
     "the shifters queen": [12,null,"2025-07-22"],
-    "the warriors whisper": [7,2,"2020-12-15"],
-    "the worlds of s e smith": [21,1,"2024-06-25"],
     "tilly a la conquete de son homme": [31,null,"2021-07-19"],
     "tilly gets her man": [2,null,"2016-12-18"],
-    "tinks neverland": [2,1,"2010-12-01"],
     "tinks niemandsland": [46,1,"2022-08-23"],
-    "touch of frost": [10,1,"2014-07-01"],
-    "touching rune": [17,2,"2013-12-17"],
-    "tracking trisha": [5,3,"2012-06-08"],
     "trishas verfolgung": [48,3,"2019-02-14"],
     "trovare trisha": [58,3,"2022-09-21"],
-    "twin dragons": [5,7,"2014-09-16"],
-    "twin dragons destiny": [5,11,"2018-04-24"],
     "uberfall auf ariel": [48,4,"2019-04-15"],
     "un defi pour saber": [27,4,"2019-03-12"],
     "un noel pour une deesse": [37,12,"2023-07-27"],
     "un piege pour ariel": [37,4,"2019-03-27"],
     "une femme pour merrick": [31,5,"2022-05-30"],
     "une seconde chance daimer": [31,7,""],
-    "valdier sarafin war": [5,17,"2026-02-15"],
-    "valdiers hidden world": [5,15,"2025-02-15"],
-    "vipers defiant mate": [16,2,"2015-05-26"],
     "vipers kuhne gefahrtin": [52,2,"2021-01-28"],
-    "voyage of the defiance": [1,1,"2015-10-06"],
-    "waking the golden goddess": [5,23,"2026-08-15"],
-    "when dragons play": [5,14,"2024-12-15"],
-    "wild instincts": [12,3,"2025-06-24"],
-    "wounded souls": [5,22,"2026-07-15"],
-    "wynter and the stone dragon": [14,1,"2023-02-14"],
     "wynter et le dragon de pierre": [32,1,"2025-03-18"],
     "yolandas ray of sunshine": [8,null,"2022-08-15"],
     "zwillingsdrachen": [48,7,"2022-08-16"]
@@ -7664,6 +7089,7 @@ function () {
 })();
 },
 function () {
+/* @after-snapshot */
 /* ---------- Collections in the search bar ----------
    Payhip's search looks at product names only, so a reader who types "fantasy"
    or "Zion" is told there is nothing. This puts a row of matching collections
@@ -8371,7 +7797,7 @@ function () {
   const SIGNATURE_KEY = "se-store-signature";
   const CHECKED_KEY = "se-store-checked";
   /* Every cache the blocks above write, by the way their names begin. */
-  const CACHE_PREFIXES = ["se-collection:", "se-product:", "se-title:", "se-packs:", "se-collections", "se-sitemap"];
+  const CACHE_PREFIXES = ["se-collection:", "se-collection-merged:", "se-recent-shelf", "se-product:", "se-title:", "se-packs:", "se-collections", "se-sitemap"];
   /* Long enough after the page is usable that it never competes with it. */
   const DELAY_MS = 2500;
 
@@ -8547,12 +7973,12 @@ function () {
 })();
 }
   ];
+  /* Which of PARTS (counted from 0) wait for the snapshot. */
+  var WAITS = [2, 3, 7, 8];
 
-  var started = false;
-  var start = function () {
-    if (started) return;
-    started = true;
+  var run = function (waiting) {
     PARTS.forEach(function (part, at) {
+      if ((WAITS.indexOf(at) >= 0) !== waiting) return;
       try {
         part();
       } catch (error) {
@@ -8561,6 +7987,24 @@ function () {
         if (window.console) window.console.warn(note, error);
       }
     });
+  };
+  var startedEarly = false;
+  var startEarly = function () {
+    if (startedEarly) return;
+    startedEarly = true;
+    run(false);
+  };
+  var started = false;
+  var start = function () {
+    if (started) return;
+    started = true;
+    startEarly();
+    run(true);
+    try {
+      document.dispatchEvent(new window.CustomEvent("se:snapshot-blocks"));
+    } catch (error) {
+      /* Only a nudge; the blocks also re-run on their own timers. */
+    }
   };
 
   var read = function () {
@@ -8645,11 +8089,12 @@ function () {
     }
     return;
   }
+  startEarly();
   fetchSnapshot(LONGEST_WAIT).then(function (snap) {
     save(snap, code && !knows(snap, code) ? Date.now() : 0);
     window.seSnapshot = snap;
   }, function () {
     noteAsked(held);
-    if (held) window.seSnapshot = held.snap;
+    window.seSnapshot = held ? held.snap : BUILT_IN;
   }).then(start, start);
 })();
