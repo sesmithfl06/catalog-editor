@@ -48,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-12-02a",
+    cacheVersion: "b2026-12-02b",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -5319,6 +5319,9 @@ function () {
     let bar = cover.querySelector(".se-cover-actions");
     if (!bar) {
       bar = makeElement("div", "se-cover-actions");
+      /* Hidden until the Custom CSS that places it is in Payhip (it shows the
+         row on phones with display: flex !important). */
+      bar.hidden = true;
       const share = makeElement("button", "se-cover-share");
       share.type = "button";
       const words = window.seText("cover.share", "Share");
@@ -5343,7 +5346,8 @@ function () {
     }
     const hearts = productSection.querySelector(".product-wishlist-links-wrapper");
     if (!hearts) return;
-    if (PHONE?.matches) {
+    const styled = window.getComputedStyle(bar).position === "absolute";
+    if (PHONE?.matches && styled) {
       if (hearts.parentElement !== bar) {
         heartsHome = hearts.parentElement;
         bar.prepend(hearts);
