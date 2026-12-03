@@ -1579,8 +1579,10 @@ const BLANK_KEEP = "ed:title";
 function blanksOn(){ return !linkView && $("#fcolblank").checked; }
 function onSet(){ return blanksOn() ? blankIds : checked; }
 function setColOn(id, on){
+  const wasOn = onSet().has(id);
   if (blanksOn()){ if (id===BLANK_KEEP) return; if (on){ blankOff.delete(id); blankAdd.add(id); } else { blankAdd.delete(id); blankOff.add(id); } }
   else on ? checked.add(id) : checked.delete(id);
+  if (on && !wasOn) colOrder = colOrder.filter(x=>x!==id);   // a column ticked again forgets its old dragged place (see applyColOrder)
 }
 function syncColList(){
   const on = onSet();
@@ -2799,9 +2801,15 @@ function renderGrid(){
 let colOrder = [], colWidths = {}, frozenN = 1;
 function applyColOrder(cols){
   const pos = new Map(colOrder.map((id,i)=>[id,i]));
-  const moved = cols.filter(c=>pos.has(c.id)).sort((a,b)=>pos.get(a.id)-pos.get(b.id));
-  let k = 0;
-  return cols.map(c=>pos.has(c.id) ? moved[k++] : c);
+  if (!pos.size) return cols;
+  const out = cols.filter(c=>pos.has(c.id)).sort((a,b)=>pos.get(a.id)-pos.get(b.id));
+  // a column that is not in the saved order (one you just added) goes right after the column before it in the normal order, not at the end
+  let prev = null;
+  for (const c of cols){
+    if (pos.has(c.id)){ prev = c; continue; }
+    out.splice(prev ? out.indexOf(prev) + 1 : 0, 0, c); prev = c;
+  }
+  return out;
 }
 function layoutCss(){
   let st = $("#colcss"); if (!st){ st = document.createElement("style"); st.id = "colcss"; document.head.appendChild(st); }
@@ -5822,8 +5830,8 @@ async function openFromSearch(given){   // given: picks to open instead of the s
   } else if (!keep) startFresh();
   noteColUse(chips.filter(ch=>ch.t==="col" || ch.t==="value").map(ch=>ch.id), 2);   // picked in the search: counts double
   for (const ch of chips){
-    if (ch.t==="col" && COLMAP[ch.id]) checked.add(ch.id);
-    if (ch.t==="value" && COLMAP[ch.id]){ checked.add(ch.id); (colFilters[ch.id] = colFilters[ch.id] || new Set()).add(ch.v); }
+    if (ch.t==="col" && COLMAP[ch.id]){ if (!checked.has(ch.id)) colOrder = colOrder.filter(x=>x!==ch.id); checked.add(ch.id); }
+    if (ch.t==="value" && COLMAP[ch.id]){ if (!checked.has(ch.id)) colOrder = colOrder.filter(x=>x!==ch.id); checked.add(ch.id); (colFilters[ch.id] = colFilters[ch.id] || new Set()).add(ch.v); }
   }
   // Rows: one series or one "Find" on its own filters the books; books, or several picks, are kept together as a list
   const rowChips = chips.filter(ch=>ch.t==="book" || ch.t==="series" || ch.t==="find");
@@ -5844,6 +5852,7 @@ async function openFromSearch(given){   // given: picks to open instead of the s
     }
   }
   renderColumnList();
+  if (!keep || views.length) renderPresetMenu(views.length === 1 && !keep && views[0].row.id != null && presetById(views[0].row.id) ? "id:" + views[0].row.id : "");   // the Views list shows the saved view that was opened (or nothing, for several views or an unsaved one)
   await showDefaultGrid();
 }
 $("#srchq").addEventListener("input", ()=>{ srchActive = 0; renderSearch(); });
