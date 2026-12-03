@@ -3893,35 +3893,11 @@ function liveApply(p){
   const fn = (n && n.file_name) || o.file_name;
   if (fn) liveRefresh(r=>r.file_name===fn); else { liveFull = true; liveRender(); }
 }
-let liveRetry = null, liveTries = 0, liveGap = false;
-function liveLost(){
-  // the connection dropped: drop the dead channel and reconnect by itself, waiting longer after each failure (2 s, 5 s, 10 s, 30 s, then every minute)
-  const ch = live; live = null;
-  if (ch){ try{ client() && client().removeChannel(ch); }catch(e){} }
-  liveGap = true;
-  if (liveRetry) return;
-  const wait = [2000, 5000, 10000, 30000, 60000][Math.min(liveTries, 4)];
-  liveTries++;
-  liveRetry = setTimeout(()=>{ liveRetry = null; startLive(); }, wait);
-}
-function liveRetryNow(){
-  if (!liveGap || live || !client()) return;
-  clearTimeout(liveRetry); liveRetry = null; liveTries = 0; startLive();
-}
-window.addEventListener("online", liveRetryNow);
-document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "visible") liveRetryNow(); });
 function startLive(){
   if (live || !client()) return;
-  const ch = client().channel("catalog-editor")
+  live = client().channel("catalog-editor")
     .on("postgres_changes", {event:"*", schema:"public"}, p=>{ try{ liveApply(p); wfLive(p); }catch(e){ console.warn("live update", e); } })
-    .subscribe(st=>{
-      if (live !== ch) return;   // an old channel reporting late
-      if (st === "SUBSCRIBED"){
-        liveTries = 0;
-        if (liveGap){ liveGap = false; setStatus("Live updates are back. Changes other people made while they were paused show after a reload.", "warn"); }
-      } else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") liveLost();
-    });
-  live = ch;
+    .subscribe(st=>{ if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") setStatus("Live updates paused. Reload the page to see other people's changes.", "warn"); });
 }
 
 /* ---------- send to Notion (adds books to notion_sync_queue and starts the notion-sync Edge Function) ---------- */
