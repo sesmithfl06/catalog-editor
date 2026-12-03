@@ -2909,8 +2909,11 @@ $("#fcolblank").addEventListener("change", async()=>{
   try{ if ($("#fcolblank").checked){ setStatus("Checking every column for blanks…","ok"); await ensureLoaded(allCols()); } else await ensureLoaded(ticked()); renderGrid(); renderColumnList(); setStatus("Ready","ok"); }
   catch(err){ setStatus(err.message,"bad"); }
 });
+let headDown = 0;   // when the mouse last went down on a heading: a long press (over 0.4 s) is not a click-to-sort
+$("#gridwrap").addEventListener("mousedown", e=>{ if (e.target.closest("th[data-sort]")) headDown = Date.now(); }, true);
 $("#gridwrap").addEventListener("click", e=>{
   if (swallowClick || e.target.closest(".rsz")) return;   // finishing a resize does not sort
+  if (e.target.closest("th[data-sort]") && Date.now() - headDown > 400) return;   // long press does not sort
   const th = e.target.closest("th[data-sort]"); if (!th || e.shiftKey || e.metaKey || e.ctrlKey) return;   // Shift/Cmd/Ctrl+click selects columns instead
   const id = th.dataset.sort;
   if (pickMode==="filter"){
