@@ -3167,8 +3167,13 @@ document.addEventListener("paste", async e=>{
   if (failed){ setStatus(`Stopped after ${done} cell${done===1?"":"s"}: the next one was refused (${$("#status").textContent.replace(/^Not saved: /,"")}). ${failed} not pasted. Undo reverses the ${done} that were pasted.`, "bad"); return; }
   setStatus(`Pasted into ${done} cell${done===1?"":"s"}` + (skipped ? `, skipped ${skipped} that don't accept that value` : "") + ". Undo reverses the whole paste.", "ok");
 });
+// A Payhip product link as Payhip's own address (the store's sesmithauthor.com/b/… address isn't accepted by Books2Read), with no tracking codes.
+function cleanPayhip(v){ const m = /^(?:https?:\/\/)?(?:www\.)?(?:payhip\.com|sesmithauthor\.com)\/b\/([A-Za-z0-9]+)/i.exec(String(v || "").trim()); return m ? "https://payhip.com/b/" + m[1] : v; }
 function parseFor(c, text){
   const t = typeOf(c), s = text.trim();
+  // ISBNs are kept as digits only: dashes and spaces from Bowker or a store are dropped.
+  if (/isbn/i.test(c.id || "") && t !== "num" && /^[\d\s\u2010-\u2015-]+X?$/i.test(s)) return {ok:true, v: s ? s.replace(/[\s\u2010-\u2015-]/g, "").toUpperCase() : null};
+  if (c.kind === "sl" && c.s === "Payhip" && s) return {ok:true, v: cleanPayhip(s)};
   if (t==="bool"){ const l = s.toLowerCase(); if (l==="") return {ok:true,v:null}; if (l==="yes"||l==="true") return {ok:true,v:true}; if (l==="no"||l==="false") return {ok:true,v:false}; return {ok:false}; }
   if (t==="num"){ if (s==="") return {ok:true,v:null}; const n = Number(text.replace(/[$,\s]/g,"")); return isNaN(n) || ((regType(c)==="whole_number" || c.kind==="slc") && !Number.isInteger(n)) ? {ok:false} : {ok:true,v:n}; }
   if (t==="list") return {ok:true, v: splitList(c, text)};
@@ -3446,6 +3451,7 @@ $("#errmore").onclick = e=>{
   setTimeout(()=>document.addEventListener("click", function off(ev){ if (!p.contains(ev.target)){ p.remove(); document.removeEventListener("click", off); } }), 0);
 };
 const PATCH = {"Prefer":"return=representation"};
+const UPSERT = {"Prefer":"resolution=ignore-duplicates,return=representation"};   // a tick or cover row that is already there stays as it is
 async function patchOne(table, filter, body){
   const rows = await api("PATCH", `${table}?${filter}`, body, PATCH);
   if (!rows || !rows.length) throw new Error("0 rows changed (no permission, or the row is gone)");
@@ -4095,6 +4101,7 @@ function slTidy(b, v){
   if (b.store==="Amazon" && b.link_type==="ASIN"){ const m = /\/(?:dp|gp\/product|ASIN)\/([A-Z0-9]{10})/i.exec(v) || /^([A-Z0-9]{10})$/i.exec(v); if (m) return m[1].toUpperCase(); }
   if (b.store==="Google Play"){ const m = /[?&]id=([^&#]+)/.exec(v); if (m) return `https://play.google.com/store/books/details?id=${m[1]}`; }
   if (b.store==="Kobo" && /kobo\.com\/.+\/ebook\//.test(v)) return v.split(/[?#]/)[0];
+  if (b.store==="Payhip") return cleanPayhip(v);
   return v;
 }
 function slCol(b){
@@ -4478,7 +4485,7 @@ $("#rllist").addEventListener("change", async ev=>{
   const f = box.closest(".rlbook").dataset.f, step = box.dataset.step;
   box.disabled = true;
   try{
-    if (box.checked) wfTickSaved(f, await api("POST", "release_steps", {file_name:f, step, source:"Catalog Editor"}, PATCH));
+    if (box.checked) wfTickSaved(f, await api("POST", "release_steps?on_conflict=file_name,step", {file_name:f, step, source:"Catalog Editor"}, UPSERT));
     else{
       const gone = await api("DELETE", `release_steps?file_name=eq.${encodeURIComponent(f)}&step=eq.${encodeURIComponent(step)}`, null, PATCH);
       if (!gone || !gone.length) throw new Error("0 rows changed (no permission, or the tick is gone)");
@@ -4510,6 +4517,27 @@ function wfPrev(ed, among){
   return (!among && k && earlier.find(e=>wfLength(e) === k)) || earlier[0] || null;
 }
 const wfName = e => `“${e.title || e.file_name}” (${e.file_name})`;
+// A book's folders from the daily Dropbox listing (data.dbx keeps them as dropbox.com links), as paths inside the Sesmithfl Team Folder.
+function wfDbxPaths(file){
+  const out = [];
+  for (const k in data.dbx || {}) if (k.startsWith(file + "|")) for (const u of data.dbx[k]) out.push(u.replace(/^https:\/\/www\.dropbox\.com\/home\//, "").split("/").slice(1).map(decodeURIComponent).join("/"));
+  return out;
+}
+// Where a translation's files and covers go (the series' language folders in 0 Book Series), worked out from this book's and the series' folders in the listing.
+// Each is ⟦shown path|path⟧ for wfRich: shown without "0 Book Series/" so it reads short, and it links to that folder on dropbox.com for anyone in the team Dropbox.
+function wfXxFolders(ed, prev){
+  if (!ed || !ed.language) return {};
+  const lang = ed.language, mine = wfDbxPaths(ed.file_name);
+  const others = data.editions.filter(e=>e.series && e.series === ed.series && e.language === lang && e.file_name !== ed.file_name).flatMap(e=>wfDbxPaths(e.file_name));
+  const rootRe = new RegExp(`^(0 Book Series/[^/]+/${lang})/`);   // language names are plain words
+  const hit = [...mine, ...others].map(x=>rootRe.exec(x)).find(Boolean);
+  if (!hit) return {};
+  const root = hit[1], link = x => `⟦${x.replace(/^0 Book Series\//, "")}|${x}⟧`;
+  const files = mine.find(x=>x.startsWith(`${root}/${lang} Files/`)) || `${root}/${lang} Files`;
+  const covers = mine.find(x=>x.startsWith(`${root}/${lang} Covers/`)) || `${root}/${lang} Covers`;
+  const prevFiles = prev ? wfDbxPaths(prev.file_name).find(x=>x.startsWith(`${root}/${lang} Files/`)) : "";
+  return {files:link(files), covers:link(covers), prevFiles: prevFiles ? link(prevFiles) : ""};
+}
 // Draft print cover sizes from the word count, before Vellum gives the page count. Pages: about 200 words a page at 5x8 (under 40,000 words)
 // and 285 at 6x9 (her English books' averages). Paperback: 0.125" bleed; spine at 0.0027" a page (KDP, the wider) with spine text kept
 // inside B&N's narrower spine (0.00212" a page); text 0.25" inside the trim (B&N's margin). Hardcover from KDP's case laminate template
@@ -4599,24 +4627,26 @@ async function wfLoadVals(ed){
   const coverP = wfLoadCoverDetails(ed).catch(()=>null);   // read at the same time as the rest
   // The prompts quote this book's Essential synopsis: read just this one (not every book's long texts).
   const essP = ("essential_description" in ed) ? null : api("GET", `editions?select=essential_description&file_name=eq.${F}`).then(r=>{ if (r && r[0]) ed.essential_description = r[0].essential_description; }).catch(()=>{});
-  const [rel, ticks, fm, info, sbs, bl, links, notion, notes, sets, cov] = await Promise.all([
+  const [rel, ticks, fm, info, sbs, bl, links, notion, notes, sets, cov, enSq] = await Promise.all([
     api("POST", "rpc/release_checklist_for", {p_files:[ed.file_name]}).catch(()=>null),
     api("GET", `release_steps?select=step,done_on,done_by&file_name=eq.${F}&step=like.wf:*`).catch(()=>[]),
-    api("GET", `formats?select=format,isbn,not_offered&file_name=eq.${F}`).catch(()=>[]),
-    api("GET", `edition_info?select=series_and_book_number,author,copyright_page_genres,end_of_story_promo,new_end_of_story_promo,cover_image_link,long_synopsis,short_synopsis&file_name=eq.${F}`).catch(()=>[]),
+    api("GET", `formats?select=format,isbn,not_offered,price_usd&file_name=eq.${F}`).catch(()=>[]),
+    api("GET", `edition_info?select=series_and_book_number,author,copyright_page_genres,end_of_story_promo,new_end_of_story_promo,cover_image_link,long_synopsis,short_synopsis,translator,proofreader,publication_date_in_english,english_title,bowker_genres,tagline&file_name=eq.${F}`).catch(()=>[]),
     api("GET", "story_bibles?select=file_name,isbn,word_count,status,publication_date,description,has_pictures,has_creatures,has_places,has_family_lines,has_alliances,has_pronunciations,has_culture_words,has_timeline,has_book_connections,has_book_club_questions").catch(()=>[]),
     api("GET", `bestseller_lines?select=bestseller_line&language=eq.${encodeURIComponent(ed.language || "English")}`).catch(()=>[]),
     api("GET", `store_links?select=store,format,link_type,link_or_id&file_name=eq.${F}&store=in.(Payhip,BookFunnel,Amazon,Apple,Barnes%20%26%20Noble,Kobo,Google%20Play,Books2Read)`).catch(()=>[]),
     api("GET", `notion_pages?select=last_synced_at&file_name=eq.${F}`).catch(()=>[]),
     api("GET", `editions?select=subscription_publication,collection_publication&file_name=eq.${F}`).catch(()=>[]),
     api("GET", "settings?select=key,value&key=in.(paperback_min_words,hardcover_min_words)").catch(()=>[]),
-    api("GET", `covers?select=cover,stage,done_on,done_by&file_name=eq.${F}`).catch(()=>[])
+    api("GET", `covers?select=cover,stage,done_on,done_by&file_name=eq.${F}`).catch(()=>[]),
+    // A translation reuses the English edition's square art with no words (the Payhip square), when it has one.
+    (en=>en && en !== ed ? api("GET", `covers?select=done_on&file_name=eq.${encodeURIComponent(en.file_name)}&cover=eq.${encodeURIComponent("Square art (no text)")}&stage=eq.created`).catch(()=>[]) : [])(wfEnglish(ed))
   ]);
   const coverDetails = await coverP;
   if (essP) await essP;
   const rules = {}; for (const r of sets || []) rules[r.key] = r.value;
   const bibles = new Set((sbs || []).map(r=>r.file_name));
-  const isbn = {}; for (const r of fm || []) if (!r.not_offered) isbn[r.format] = r.isbn || "";
+  const isbn = {}, price = {}; for (const r of fm || []) if (!r.not_offered){ isbn[r.format] = r.isbn || ""; price[r.format] = r.price_usd == null ? "" : String(r.price_usd); }
   const sb = (sbs || []).find(r=>r.file_name === ed.file_name) || null;
   const i = (info || [])[0] || {};
   const payhip = {}, bf = {}, eb = {};
@@ -4634,7 +4664,9 @@ async function wfLoadVals(ed){
     seriesLine:i.series_and_book_number || "", author:i.author || "", bf, short:i.short_synopsis || "", rules,
     genres:i.copyright_page_genres || "", promo:i.end_of_story_promo || "", newPromo:i.new_end_of_story_promo || "", cover:i.cover_image_link || "",
     synopsis:i.long_synopsis || "", best:((bl || [])[0] || {}).bestseller_line || "", payhip, eb, synced,
-    prev:wfPrev(ed), prevBible:wfPrev(ed, bibles), coverDetails};
+    prev:wfPrev(ed), prevBible:wfPrev(ed, bibles), coverDetails, price, enSquare:!!(enSq || []).length,
+    translator:i.translator || "", proofreader:i.proofreader || "", enYear:String(i.publication_date_in_english || "").slice(0,4),
+    enTitle:i.english_title || "", bowkerGenres:String(i.bowker_genres || "").split(/;?\s*\n|;\s*$/).map(x=>x.replace(/;\s*$/, "").trim()).filter(Boolean), tagline:i.tagline || ""};
 }
 // The story bible's Payhip description: the standard text, leaving out what this bible doesn't have (its has_… sections in story_bibles).
 function wfBibleBlurb(sb){
@@ -4681,6 +4713,7 @@ function wfSteps(kind, lang, ed, v){
   const month = v && v.sub ? new Date(v.sub + "T12:00:00").toLocaleDateString("en-US", {month:"long", year:"numeric"}) : "";
   const dling = !!(ed && /dragonlings of valdier/i.test(ed.series || ""));
   const db = kind === "db", xx = !db && lang === "xx";
+  const xf = xx ? wfXxFolders(ed, prev) : {};   // the translation's Files and Covers folders (old layout in 0 Book Series)
   const aud = db || (!xx && offered("Audiobook"));
   const pb = offered("Paperback");
   const hc = offered("Hardcover"), hcIf = v ? "" : " (if offered)";
@@ -4697,32 +4730,29 @@ function wfSteps(kind, lang, ed, v){
   const bibleWriteChk = v=>{ if (!v || !sb) return null; const miss = [!has(sb.word_count) && "word count", !has(sb.description) && "Story Bible Synopsis"].filter(Boolean);
     return miss.length ? {done:false, detail:"Still blank: " + miss.join(", ")} : {done:true, detail:"Story bible in the catalog"}; };
   const bibleWritePrompt = `Use the story-bible-editorial-stager skill to make the story bible for ${t}. I've attached the story's final manuscript. Check names and continuity against it, save the draft as a DOCX whose name ends in pre-images and its md copy, then fill in its details in Supabase.`;
-  const metaXx = xx ? {app:"Claude", text:"puts this edition's metadata in Supabase and gives you its synopsis and cover text lines.", rk:"details", tick:"non_english", chk:()=>ed ? {done:true, detail:"In the catalog"} : null,
-      prompts:[{who:"claude", text:`Use the new-book-metadata skill. I've attached the translator's docx for the ${ed ? ed.language : "<language>"} edition of ${(()=>{ const en = wfEnglish(ed); return en ? wfName(en) : ed ? `“${ed.title || f}”` : "my book"; })()}${ed ? `; its file name is ${f}` : ""}. Fill in or add this edition in the Supabase catalog with the Supabase Write connector. Then use the non-english-edition skill to give me its synopsis and cover text lines.`}]}
+  const metaXx = xx ? {app:"Claude", text:"puts this edition's metadata in Supabase.", rk:"details", tick:"non_english", chk:()=>ed ? {done:true, detail:"In the catalog"} : null,
+      prompts:[{who:"claude", model:"Sonnet · medium", text:`Use the new-book-metadata skill. I've attached the translator's docx for the ${ed ? ed.language : "<language>"} edition of ${(()=>{ const en = wfEnglish(ed); return en ? wfName(en) : ed ? `“${ed.title || f}”` : "my book"; })()}${ed ? `; its file name is ${f}` : ""}. Fill in or add this edition in the Supabase catalog with the Supabase Write connector, including its copyright page genres and bestseller line if they are blank.`}]}
     : null;
-  // After the eBook ISBN is pasted: the copyright page needs it.
-  const xxPages = {id:"xx_pages", app:"Claude", text:"gives you this edition's copyright page and Vellum checklist (now that the eBook ISBN is in the catalog).", tick:"xx_pages",
-      prompts:[{who:"claude", text:`Use the non-english-edition skill for ${ed ? f : "the <language> edition of my book"}: give me the copyright page and the Vellum checklist.`}]};
   // id: the key this step had before the story bible prompt became its own step, so ticks made then still count.
   const metaEn = {id: db ? undefined : "claude_puts_the_metadata_in_supabase_if_", app:"Claude", text: db ? "puts the metadata in Supabase and creates the story bible with image prompts for ChatGPT to finish." : "puts the metadata in Supabase.", rk:"details",
       chk: metaChk,
-      prompts:[{who:"claude", text:`Use the new-book-metadata skill. I've attached the manuscript of ${t}. ` +
+      prompts:[{who:"claude", model:"Sonnet · medium", text:`Use the new-book-metadata skill. I've attached the manuscript of ${t}. ` +
         (!db ? "It is not a Dragon Box book, so it has no Subsc Pub date. " : plan.set ? `It is a Dragon Box book: its Subsc Pub date is ${plan.date}. ` :
           plan.late ? "It is a Dragon Box book. Ask me for its Subsc Pub date before writing it. " :
           `It is a Dragon Box book for the ${plan.month} box: its Subsc Pub date is ${plan.date}. `) +
         `Fill in or add this book in the Supabase catalog with the Supabase Write connector.` +
         (db ? " Then make its story bible from the same manuscript (pre-images DOCX, md copy, and its details in Supabase)." : "")}]};
   const meta = xx ? metaXx : metaEn;
-  const bibleWrite = {id:"bible_write", opt:o, app:"Claude", text:"creates the story bible with image prompts for ChatGPT to finish.", chk:bibleWriteChk, prompts:[{who:"claude", text:bibleWritePrompt}]};
+  const bibleWrite = {id:"bible_write", opt:o, app:"Claude", text:"creates the story bible with image prompts for ChatGPT to finish.", chk:bibleWriteChk, prompts:[{who:"claude", model:"Opus · high", text:bibleWritePrompt}]};
   const isbnFields = [["eBook ISBN", "fmt:eBook:isbn"]].concat(aud ? [["Audiobook ISBN", "fmt:Audiobook:isbn"]] : []).concat(db ? [["Story bible ISBN", "sb:isbn"]] : []);
-  // Done when these ISBNs are in the catalog. Not from the Release checklist's ISBN step: that one also waits for the print ISBNs, which KDP and B&N give after release (their own step below).
-  const isbnChk = list => v=>{ if (!v || !ed) return null;
-    const miss = list.filter(([,id])=>{ const c = COLMAP[id], x = c ? valueOf(ed, c) : null; return x == null || String(x).trim() === ""; }).map(([k])=>k);
-    return {done:!miss.length, detail:miss.length ? "Blank: " + miss.join(", ") : ""}; };
-  const bowker = {id:"bowker", app:"Bowker", text:`Assign the ISBNs (${isbnFields.map(x=>x[0].replace(" ISBN", "")).join(", ")}).`, links:bowkerLink, chk:isbnChk(isbnFields)};
-  const isbnPaste = {id:"isbn_paste", app:"Catalog Editor", text:"Paste the ISBNs.", fields:isbnFields};
+  // What Bowker's eBook form asks for, in its order (the Distribution app's Bowker eBook queue reads the same columns), then the box for the ISBN.
+  const bowkerVals = v && ed ? [["Book Title", ed.title], ["Subtitle", v.seriesLine], ["Describe Your Book", v.synopsis]]
+    .concat(xx ? [["Translated Title", v.enTitle]] : [], v.bowkerGenres.slice(0, 2).map((g, k)=>[k ? "Second Genre" : "First Genre", g]),
+      [["Publication Date", ed.publication_date ? String(ed.publication_date).slice(0, 10) : ""], ["Series Title", ed.series], ["Set Dollar Amount", v.price.eBook]]) : [];
+  const bowker = {id:"bowker", app:"Bowker", text: isbnFields.length > 1 ? `Assign the ISBNs (${isbnFields.map(x=>x[0].replace(" ISBN", "")).join(", ")}).` : "Assign the eBook ISBN.",
+    links:bowkerLink, vals:bowkerVals, fields:isbnFields};
   // The wide release date: the Release checklist's due dates and the store link steps go by it, and the new-book script leaves it blank unless it is given.
-  const pubDate = {id:"pub_date", app:"Catalog Editor", text:"Enter the wide release date (Pub date) once it is set.", fields:[["Pub date", "ed:publication_date"]]};
+  const pubDate = {id:"pub_date", app:"Catalog Editor", text:"Enter the wide release date (Pub date).", fields:[["Pub date", "ed:publication_date"]]};
 
   // ---- covers ----
   const hasBible = !xx && (db || !v || !!sb);
@@ -4779,13 +4809,20 @@ function wfSteps(kind, lang, ed, v){
     const id = "nyt_" + (c.cover + "_" + c.stage).toLowerCase().replace(/[^a-z0-9]+/g, "_");
     if (xx) return k === 0
       ? {id, app:"ChatGPT", text:`makes the ${ed ? ed.language + " " : ""}${lc(c.label)} from the English one.`, cov:[c], group:xxGroup,
-          attach:"Attach the English edition's covers.",
+          attach:"Attach the English edition's covers.", sub: xf.covers ? [`Save the covers in ${xf.covers}.`] : undefined,
           prompts:[{who:"bob", text:`Make the ${ed ? ed.language : "<language>"} ${nytList.map(x=>lc(plainLabel(x))).join(" and ")} for ${ed && ed.title ? `“${ed.title}”` : "this translation"} from the attached English ${nytList.length > 1 ? "covers" : "cover"}. Keep the art, layout, colors and lettering style exactly as they are, and replace only the text with these lines, spelled exactly as I wrote them: ${xxLines}.${nytList.length > 1 ? ` Make ONE image at a time, starting with the ${lc(plainLabel(nytList[0]))}, each the same shape and size as its English cover, and wait for my OK before making the next one.` : " Make it the same shape and size as the English cover."}`}]}
       : {id, app:"ChatGPT", text:`makes the ${ed ? ed.language + " " : ""}${lc(c.label)}.`, cov:[c], group:xxGroup};
     return {id, app:"Photoshop", text:`Check that the NYT line is on the ${lc(c.label)} (add it if ChatGPT left it off).`, cov:[c], vals: v ? [["Bestseller line", v.best]] : []};
   });
-  const upscale = {id:"upscale", app:"Photoshop", text:"Upscale the finished eBook cover for Vellum (Vellum asks for 1707 x 2560 or larger): Image > Image Size, Height 2560 pixels, Resample on, Preserve Details 2.0. Skip the Payhip square (it doesn't need it); upscale the audiobook square only if the store asks for a larger size.", tick:"cover_upscale"};
-  const coverLink = {id:"cover_link", app:"Catalog Editor", text:"Paste the Cover image link.", fields:[["Cover image link", "ml:Cover image:url"]], rk:"cover"};
+  const sqName = (f ? f.replace(/-(EN|FR|DE|IT|ES)$/i, "") : "<file name without the language>") + "-sq-blank.png";   // blanks carry no language
+  const xxSquare = v && v.enSquare
+    ? {id:"xx_square", app:"Dropbox", text:"Use the English edition's square art with no words for Payhip (the same art for now).", cov:[C("Square art with no text", "Square art (no text)", "created")], vals:[["File name", sqName]]}
+    : {id:"xx_square", app:"ChatGPT", text:"makes the square art with no words for Payhip.", cov:[C("Square art with no text", "Square art (no text)", "created")], group:"ChatGPT covers: all in one chat, one image at a time (OK each one before the next)",
+      vals: v ? [["Save it as", sqName]] : [], sub: xf.covers ? [`Save it in ${xf.covers}.`] : undefined,
+      prompts:[{who:"bob", text:`The last image is approved. Now please make the square art with no words for ${ed && ed.title ? `“${ed.title}”` : "this book"}. Make a NEW image with your image tool (no Adobe or plugin), in this shape: square (1:1): width and height must be equal, the largest square you can make. Do not copy, crop or resize the previous image, and do not reuse its shape. Change nothing about the style, the light or the colors, but compose it to look its best with no words at all: do not leave any empty space for a title or author name. Make sure it is neither too empty nor too busy. No words at all: no title, no author name, no bestselling-author line, no letters, no watermark.`}]};
+  const upscale = {id:"upscale", app:"Photoshop", text:"Upscale the eBook cover for Vellum.", tick:"cover_upscale",
+    sub:["Image > Image Size", "Height 2560 pixels", "Resample on, Preserve Details 2.0", "Save as JPG and PNG" + (xf.covers ? ` in ${xf.covers}` : "")].concat(aud ? ["The square art with no words is also the audiobook blank: 2400 x 2400 pixels"] : [])};
+  const coverLink = {id:"cover_link", app:"Catalog Editor", text:"Paste the Dropbox link of the cover's Generic export.", fields:[["Cover image link", "ml:Cover image:url"]], rk:"cover"};
   const bundleCover = {id:"bundle_cover", opt:o, app:"Photoshop", text:"Make the bundle cover.", cov:[C("Bundle cover", "Bundle", "created")]};
 
   // ---- story bible ----
@@ -4812,18 +4849,34 @@ function wfSteps(kind, lang, ed, v){
     {opt:ao, app:"Catalog Editor", text:"Paste the audiobook links, narrator, narrator bio, runtime, prices, and the audiobook's release date.", fields:[["Payhip audiobook link", "sl:Payhip|Audiobook|URL"], ["BookFunnel audiobook link", "sl:BookFunnel|Audiobook|URL"], ["Narrator", "fmt:Audiobook:narrator"], ["Narrator bio", "fmt:Audiobook:narrator_bio"], ["Runtime", "fmt:Audiobook:runtime_minutes"], ["Aud $", "fmt:Audiobook:price_usd"], ["Aud Lib $", "fmt:Audiobook:library_price_usd"], ["Audiobook Pub date", "fmt:Audiobook:publication_date"]]}];
 
   // ---- Vellum and print ----
-  const vellum = xx ? {id:"vellum", app:"Vellum", text:`Duplicate the ${ed ? ed.language : "<language>"} template${ed ? ` as ${f}` : ""} into ${vpFolder}. Style: Subhead Center or Obsidian. Follow the skill's checklist from step 4. Export.`, rk:"vellum", fields:promoField}
+  // Page count and size go in while Vellum is still open (its print view shows them), so they sit in the Vellum step.
+  const pageFields = [["Page count", "ed:paperback_pages"], ["Page size", "ed:paperback_page_size"]];
+  // A translation starts from the previous book of the series in this language (its style, reused pages, credits and genres are already right), else the language template.
+  const xxTemplate = ed && ed.language === "French" ? "⟦Template Story French.vellum|0 Book Series/0Vellum/For Bob/Template Story French.vellum⟧" : `the ${ed ? ed.language : "<language>"} template`;
+  const vellum = xx ? {id:"vellum", app:"Vellum", text:"Format the book.", rk:"vellum", sub:[
+      (prev ? `Duplicate ${prev.file_name}.vellum (the previous book in the series${xf.prevFiles ? ", in " + xf.prevFiles : ""})` : `Duplicate ${xxTemplate}`) + ` and save it as ${F}.vellum${xf.files ? " in " + xf.files : ""}.`,
+      "Delete its chapters.",
+      "Book info: the Title and Book # below. Delete the old ISBN and put in the eBook ISBN below.",
+      "Cover: the upscaled eBook cover.",
+      "Style: Subhead Center.",
+      "Title page and both copyright pages (eBook and print): the title. On the copyright pages, make it bold small caps.",
+      "Both copyright pages: Book #, © year, English publication year, translator, proofreader, Short synopsis and genres below.",
+      "Synopsis: the Long Synopsis below, with the tagline centered. Keep or change the end promo.",
+      "Open the translator's docx in Vellum. Check nothing before chapter 1 is needed, copy its chapters into this book, then close the docx without saving.",
+      "Bold lines inside the chapters: centered and bold (not Subhead, which clashes with the drop cap), with an empty line after, outside the centering. Check the end of the last chapter too.",
+      `Export: generic EPUB, Kindle EPUB${pb || hc ? ", print PDF" : ""}, Word (${F}-vellum.docx). Enter the page count and page size below before closing Vellum.`],
+    vals: v && ed ? [["eBook ISBN", v.isbn.eBook], ["Title", ed.title], ["Book #", ed.number_in_series], ["© year", String(new Date().getFullYear())], ["English publication year", v.enYear],
+      ["Translated by", v.translator], ["Proofread by", v.proofreader], ["Short synopsis", v.short], ["Copyright page genres", v.genres], ["Long Synopsis", v.synopsis], ["Tagline", v.tagline]] : [],
+    fields:promoField.concat(pageFields)}
     : {id:"vellum", app:"Vellum", text:"Format the book.", rk:"vellum", sub:[
       `Duplicate the template into ${vpFolder}.`,
       "Style: Subhead Center or Obsidian. Import the manuscript.",
       "Copyright page: paste the values below.",
       reuse,
       "Add the end-of-book promo below.",
-      "Export: generic EPUB, Kindle EPUB, print PDF, Word (" + F + "-vellum.docx)."],
-    vals: v ? [["eBook ISBN", v.isbn.eBook], ["Copyright page genres", v.genres]] : [], fields:promoField};
-  const pages = {id:"pages", app:"Catalog Editor", text:"Enter the page count and page size Vellum shows" + (pb || hc ? ", and the print prices." : "."), fields:[["Page count", "ed:paperback_pages"], ["Page size", "ed:paperback_page_size"]]
-      .concat(pb ? [["Pb $", "fmt:Paperback:price_usd"]] : [], hc ? [["Hc $", "fmt:Hardcover:price_usd"]] : []),
-    rk:"pages", chk: v=>v && !v.print ? {done:true, detail:"No paperback or hardcover offered"} : null};
+      "Export: generic EPUB, Kindle EPUB, print PDF, Word (" + F + "-vellum.docx). Enter the page count and page size below before closing Vellum."],
+    vals: v ? [["eBook ISBN", v.isbn.eBook], ["Copyright page genres", v.genres]] : [], fields:promoField.concat(pageFields)};
+  const pages = {id:"pages", opt:"print", app:"Catalog Editor", text:"Enter the print prices.", fields:[].concat(pb ? [["Pb $", "fmt:Paperback:price_usd"]] : [], hc ? [["Hc $", "fmt:Hardcover:price_usd"]] : []), rk:"pages"};
   const printSpecs = {id:"print_specs", opt:"print", app:"KDP and B&N Press", text:`Get the real print cover templates (paperback${hc ? ", hardcover" + hcIf : ""}).`,
     links:[["KDP cover calculator", "https://kdp.amazon.com/cover-calculator"], ["Open B&N Press", "https://press.barnesandnoble.com/"]], tick:"print_specs",
     vals: v ? [["Page count", ed.paperback_pages], ["Page size", ed.paperback_page_size]] : []};
@@ -4839,9 +4892,33 @@ function wfSteps(kind, lang, ed, v){
 
   // ---- release ----
   const ku = !!(ed && ed.kindle_unlimited);
-  const live = {id:"payhip_live", app:"Payhip", text: ku ? "Set the eBook Live. Description: paste the values below. Don't use Bob's Payhip Product Page Description Builder skill. (Skip for Kindle Unlimited.)" : "Set the eBook Live. Description: paste the values below. Don't use Bob's Payhip Product Page Description Builder skill. Then paste its Payhip link.", links:payhipLink, rk:"payhip_live", vals:payVals,
-    fields: ku ? undefined : [["Payhip eBook link", "sl:Payhip|eBook|URL"]]};
-  const dist = {id:"distribution", app:"Distribution app", text:"Upload to every distributor.", rk:"distribution"};
+  // Payhip's product name: the footer finds the book by the part before the colon.
+  const payTitle = ed ? `${ed.title || f}${v && v.seriesLine ? ": " + v.seriesLine : ""} (eBook)` : "";
+  const mailList = !ed || ed.language === "English" ? "Yes" : ed.language === "French" ? "Yes, the list called French" : `Yes, the ${ed.language} list`;
+  const live = ku ? {id:"payhip_live", app:"Payhip", text:"Skip: a Kindle Unlimited book isn't on Payhip.", rk:"payhip_live"}
+    : db ? {id:"payhip_live", app:"Payhip", text:"Set the eBook Live, then paste its link below.", links:payhipLink, rk:"payhip_live", fields:[["Payhip eBook link", "sl:Payhip|eBook|URL"]]}   // the Dragon Box products were made in step 5
+    : {id:"payhip_live", app:"Payhip", text:"Add the eBook and set it Live.", links:payhipLink, rk:"payhip_live", sub:[
+      "Add product → Digital product.",
+      "Title, price and description: the values below (not Bob's Payhip Product Page Description Builder skill).",
+      "Product file: the Generic and Kindle EPUBs.",
+      "Images: the square art with no words, then the eBook cover (select both at once).",
+      `Collection: ${ed && ed.series ? ed.series : "the series"}.`,
+      `Advanced options: This is an eBook. Automatically subscribe to mailing list: ${mailList}.`,
+      "Add product, then paste its link below."],
+    vals: v ? [["Title", payTitle], ["Price", v.price.eBook], ["Long Synopsis", v.synopsis]] : [], fields:[["Payhip eBook link", "sl:Payhip|eBook|URL"]]};
+  // BookFunnel delivers the eBook to Payhip buyers, so it comes after the Payhip link exists. Its book label leaves out "(eBook)": BookFunnel adds the format itself.
+  const code = f.split("-").slice(2).join("-") || f;   // DLOV-17-VSWar-FR → VSWar-FR
+  const tag = (v && v.tagline) || "", syn = String((v && v.synopsis) || "").trim();
+  const bookfunnel = ku ? null : {id:"bookfunnel_nd", app:"BookFunnel", text:"Add the eBook and its Sales action.", links:[["Open BookFunnel", "https://dashboard.bookfunnel.com/"]], tick:"bookfunnel_nd", sub:[
+      "Books → Add book: the values below (Author: S.E. Smith). Leave Amazon ASIN blank for now.",
+      "Create Book. Upload the Generic cover, the Generic EPUB and the Kindle EPUB.",
+      "Ebook sample: tick Chapter 1, then Save sample settings. Delivery settings: leave the defaults.",
+      "Create landing page → A simple download page without email collection. Name: Download Page Name below. No expiration date, no download limit. Save and Close.",
+      "Sales (left sidebar) → Action → New Delivery Action. Name: Delivery Action Name below. Books to Deliver: this book. When: Immediately. Payhip product page link below. Leave the rest as it is. Save Action."],
+    vals: v && ed ? [["Title", ed.title], ["Book label", payTitle.replace(/ \(eBook\)$/, "")], ["Book type", wfLength(ed) === "novel" ? "Novel" : wfLength(ed) ? "Novella" : ""],
+      ["Series", ed.series], ["Volume", ed.number_in_series == null ? "" : String(ed.number_in_series)], ["Tagline", tag], ["Book description", tag && syn.startsWith(tag) ? syn.slice(tag.length).trim() : syn],
+      ["Download Page Name", code + " Download Page"], ["Delivery Action Name", code + " Delivery Action"], ["Payhip product page link", v.payhip.eBook]] : []};
+  const dist = {id:"distribution", app:"Distribution app", text:"Upload to the other stores.", rk:"distribution"};
   const printIsbns = {id:"print_isbns", opt:"print", app:"Catalog Editor", text:"Paste the print ISBNs KDP and B&N gave.",
     fields:[].concat(pb ? [["Paperback Amazon ISBN", "fmt:Paperback:amazon_isbn"], ["Paperback B&N ISBN", "fmt:Paperback:bn_isbn"]] : [], hc ? [["Hardcover Amazon ISBN", "fmt:Hardcover:amazon_isbn"], ["Hardcover B&N ISBN", "fmt:Hardcover:bn_isbn"]] : [])};
   const vlink = {id:"vellum_link", app:"Vellum", text:"Add the store link to booklinks copy.vellum.", btn:["vlink", "Done: mark it in the catalog"], rk:"vellum_link",
@@ -4849,7 +4926,7 @@ function wfSteps(kind, lang, ed, v){
       ["Google Play link", v.eb["Google Play|URL"]], ["U-link", v.eb["Books2Read|Universal Link"]], ["Payhip eBook link", v.eb["Payhip|URL"]]] : []};
   const notion = {id:"notion", app:"Catalog Editor", text:"Send the book to Notion.", btn:["notion", "Send this book to Notion"],
     chk: v=>v ? (v.synced ? {done:true, detail:"Sent " + rlDay(v.synced.slice(0,10))} : {done:false, detail:"Not sent to Notion yet"}) : null};
-  const links = {id:"store_links", app:"Catalog Editor", text:"Once the store links are live (usually the day after it goes on sale; Apple can take longer): find the store links (the ones the Vellum link uses, plus Storytel). No due date.", btn:["links", "Find store links for this book"], rk:["links_main","links_hardcover","links_audiobook"]};
+  const links = {id:"store_links", app:"Catalog Editor", text:"Once the store links are live (usually the day after it goes on sale; Apple can take longer): find the store links (the ones the Vellum link uses, plus Storytel). No due date." + (ku || db ? "" : " Then add the ASIN to the book in BookFunnel."), btn:["links", "Find store links for this book"], rk:["links_main","links_hardcover","links_audiobook"]};
   // After the store links are found: check the Books2Read universal link has every store, count them into Store #; then the Vellum link (vlink)
   const ubl = /books2read\.com\/(?:u|links\/ubl)\/([A-Za-z0-9]+)/i.exec((v && v.eb["Books2Read|Universal Link"]) || "");
   const ulink = ku ? {id:"ulink", app:"Books2Read", text:"Check the universal link's stores and fill in Store #. (Skip for Kindle Unlimited.)", chk: v=>v ? {done:true, detail:"Kindle Unlimited: no Books2Read link"} : null}
@@ -4860,31 +4937,30 @@ function wfSteps(kind, lang, ed, v){
 
   const S = (stage, list) => list.map(s=>Object.assign({stage}, s));
   if (xx) return [
-    ...S("Before release", [meta, ...nytSteps, upscale, {app:"Bowker", text:"Assign the eBook ISBN.", links:bowkerLink, chk:isbnChk([["eBook ISBN", "fmt:eBook:isbn"]])}, {app:"Catalog Editor", text:"Paste the eBook ISBN.", fields:[["eBook ISBN", "fmt:eBook:isbn"]]},
-      xxPages, vellum, pages, printSpecs, coverLink, pubDate]),
-    ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
+    ...S("Before release", [meta, ...nytSteps, xxSquare, upscale, bowker, vellum, pages, printSpecs, coverLink, pubDate]),
+    ...S("Release and after", [live, bookfunnel, dist, printIsbns, notion, links, ulink, vlink].filter(Boolean))
   ];
   if (!db) return [
-    ...S("Before release", [meta, bibleWrite, bowker, isbnPaste, ...coverSteps, upscale, vellum, pages, printSpecs, ...printArtSteps, ...nytSteps, coverLink, pubDate]),
+    ...S("Before release", [meta, bibleWrite, bowker, ...coverSteps, upscale, vellum, pages, printSpecs, ...printArtSteps, ...nytSteps, coverLink, pubDate]),
     ...S("Audiobook (only if one is offered)", [narrator, ...audioSteps].map(x=>Object.assign({nodue:true}, x))),
     ...S("Story bible (only if this book gets one)", [bibleIsbn, bibleIsbnPaste, bundleCover, bibleVellum, biblePayhip, bibleLinks]),
-    ...S("Release and after", [live, dist, printIsbns, notion, links, ulink, vlink])
+    ...S("Release and after", [live, bookfunnel, dist, printIsbns, notion, links, ulink, vlink].filter(Boolean))
   ];
   // ---- Dragon Box ----
   return [
-    ...S("1. Catalog and ISBNs", [meta, bowker, isbnPaste]),
+    ...S("1. Catalog and ISBNs", [meta, bowker]),
     ...S("2. Covers and story bible pictures", coverSteps),
     ...S("3. Narrator", [narrator].map(x=>Object.assign({nodue:true}, x))),
     ...S("4. Vellum, print covers, and cover lines", [upscale, vellum, bibleVellum, pages, printSpecs, ...printArtSteps, ...nytSteps, coverLink, bundleCover]),
     ...S("5. Payhip and BookFunnel", [
-      {app:"Payhip", text:"Make the eBook, story bible, and bundle products (the bundle is a normal product, not Payhip's bundle function). Upload both EPUBs of each. Descriptions: values below. The bundle's description is the book's description plus the Formats line.", links:payhipLink, tick:"payhip_products", vals: payVals.concat(sbVal, bundleVals)},
+      {app:"Payhip", text:"Make the eBook, story bible, and bundle products (the bundle is a normal product, not Payhip's bundle function). Upload both EPUBs of each. Descriptions: values below. The bundle's description is the book's description plus the Formats line.", links:payhipLink, tick:"payhip_products", vals: (v ? [["eBook title", payTitle], ["eBook price", v.price.eBook]] : []).concat(payVals, sbVal, bundleVals)},
       {app:"BookFunnel", text:"Upload both EPUBs of each title. Add the Payhip link. Build the bundle page.", links:[["Open BookFunnel", "https://bookfunnel.com/dashboard"]], tick:"bookfunnel"},
       {app:"Catalog Editor", text:"Paste the BookFunnel links.", fields:[["BookFunnel eBook link", "sl:BookFunnel|eBook|URL"], ["BookFunnel story bible link", "sl:BookFunnel|Story Bible|URL"], ["BookFunnel bundle link", "sl:BookFunnel|Bundle|URL"]]},
       {app:"BookFunnel", text:"Set up the Sales Action.", tick:"sales_action"}]),
     ...S("Audiobook (when the narrator delivers)", audioSteps.map(x=>Object.assign({nodue:true}, x))),
     ...S("6. Dragon Box content", [
       {app:"Claude", text:"writes the Dragon Box intro letter.", tick:"intro_letter",
-        prompts:[{who:"claude", text:`Write the Dragon Box intro letter${month ? ` for ${month}` : " for this month"} for ${t}, in the same layout and voice as last month's letter, which I've attached. Insert the BookFunnel bundle link${v && v.bf.Bundle ? `: ${v.bf.Bundle}` : " (I'll paste it)"}.` + (v && v.short ? ` About the book: ${v.short}` : "")}],
+        prompts:[{who:"claude", model:"Sonnet · medium", text:`Write the Dragon Box intro letter${month ? ` for ${month}` : " for this month"} for ${t}, in the same layout and voice as last month's letter, which I've attached. Insert the BookFunnel bundle link${v && v.bf.Bundle ? `: ${v.bf.Bundle}` : " (I'll paste it)"}.` + (v && v.short ? ` About the book: ${v.short}` : "")}],
         vals: v ? [["BookFunnel bundle link", v.bf.Bundle]] : []},
       {app:"Google Drive", text:`File the intro in Dragon Box Subscriptions › ${month || "this month"}.`, tick:"drive"},
       {app:"Payhip", text:"Add the book to the subscription post.", rk:"subscription_post"}]),
@@ -4945,7 +5021,7 @@ function wfStatus(s, v){
         // The blanks check's list, one item per blank (commas inside brackets stay with their item).
         blanks = blanks.concat(String(r.detail || "").split(/;\s*|,\s*(?![^()]*\))/).map(x=>x.trim()).filter(Boolean));
       }
-      else if (r.detail) notes.push(r.detail);
+      else if (r.detail && r.step_key !== "distribution") notes.push(r.detail);   // the distributors already done aren't a to-do
     }
     if (rows.length === 1 && rows[0].can_tick){ tickKey = rows[0].step_key; ticked = !!rows[0].done_on; }
   }
@@ -4964,19 +5040,20 @@ function wfStatus(s, v){
     const ed = wfBook();
     if (ed){
       const blank = s.fields.filter(([,id])=>{ const c = COLMAP[id]; const x = c ? valueOf(ed, c) : null; return x == null || String(Array.isArray(x) ? x.join("") : x).trim() === ""; }).map(([k])=>k);
-      parts.push(!blank.length); if (blank.length) notes.push("Blank: " + blank.join(", "));
+      parts.push(!blank.length);   // the empty box shows what is missing
     }
   }
   let r = null;
   if (parts.length){
     const done = s.tick && !s.rk ? parts.includes(true) : parts.every(Boolean);
-    r = {done, late: late && !done, note: notes.filter(Boolean).join(" · "), tickKey, ticked, locked: done && !ticked};
+    const all = notes.filter(Boolean).join(" · ");
+    r = {done, late: late && !done, note: done ? "" : all, tip: all, tickKey, ticked, locked: done && !ticked};
     if (blanks.length) r.blanks = {head:"Still blank in the catalog:", items:blanks,
       tip:"If we don't have these, tick this step."};
     if (done) return r;
   }
   const mark = v.ticks.get("wf:done:" + wfKey(s));
-  if (mark) return {done:true, late:false, note:"checked as a whole " + rlDay(mark.done_on) + (mark.done_by ? " by " + mark.done_by : ""), tickKey:null, ticked:false, locked:false, marked:true,
+  if (mark) return {done:true, late:false, note:"", tip:"checked " + rlDay(mark.done_on) + (mark.done_by ? " by " + mark.done_by : ""), tickKey:null, ticked:false, locked:false, marked:true,
     blanks: blanks.length ? {head:"Left blank (we don't have these):", items:blanks} : null};
   const why = wfAssumed(s, v);
   if (why) return {done:true, late:false, note:"assumed done: " + why, tickKey:null, ticked:false, locked:false, assumed:true};
@@ -5016,10 +5093,11 @@ const wfToday = () => new Date().toISOString().slice(0,10);
 function wfBox(s, st, v){
   const marked = !!(st && st.marked);
   if (s.cov && s.cov.length === 1){ const r = wfCovRow(v, s.cov[0]);
-    return {attr:"data-cov", key:wfCovKey(s.cov[0]), checked:!!r || marked, disabled:marked && !r, title: r ? "Done " + rlDay(r.done_on) + (r.done_by ? " by " + r.done_by : "") + ". Untick to undo" : "Tick when done"}; }
+    return {attr:"data-cov", key:wfCovKey(s.cov[0]), checked:!!r || !!(st && st.done), disabled:!r && !!(st && st.done), title: r ? "Done " + rlDay(r.done_on) + (r.done_by ? " by " + r.done_by : "") + ". Untick to undo" : "Tick when done"}; }
   // The Done tick only when ticking it finishes the step (a step that also waits on the Release checklist uses the whole-step mark).
-  if (st && st.tickKey && !(s.tick && s.rk)) return {attr:"data-tick", key:st.tickKey, checked:!!st.done, disabled:!!st.locked, title: st.locked ? "Done from the catalog" : st.done ? "Untick to undo" : "Tick when done"};
-  return {attr:"data-tick", key:"wf:done:" + wfKey(s), checked:marked, disabled:false, title: marked ? "Checked as a whole. Untick to undo" : "Tick when done"};
+  if (st && st.tickKey && !(s.tick && s.rk)) return {attr:"data-tick", key:st.tickKey, checked:!!st.done, disabled:!!st.locked, title: st.locked ? "Done" + (st.tip ? ": " + st.tip : " (from the catalog)") : st.done ? "Done" + (st.tip ? " (" + st.tip + ")" : "") + ". Untick to undo" : "Tick when done"};
+  if (st && st.done && !marked) return {attr:"data-tick", key:"wf:done:" + wfKey(s), checked:true, disabled:true, title:"Done" + (st.tip ? ": " + st.tip : " (from the catalog)")};
+  return {attr:"data-tick", key:"wf:done:" + wfKey(s), checked:marked, disabled:false, title: marked ? "Done" + (st && st.tip ? " (" + st.tip + ")" : "") + ". Untick to undo" : "Tick when done"};
 }
 // A cover in a cov list: its row in covers (or its 'wf:' tick), or null when not done yet.
 function wfCovRow(v, c){ return !v ? null : c.step ? v.ticks.get(c.step) || null : v.covers.get(c.cover + "|" + c.stage) || null; }
@@ -5041,8 +5119,9 @@ const wfShort = s => {   // "App: what it does", trimmed to a succinct heading (
 function wfShown(){ const v = wfValsFor && wfBook() && wfValsFor === wfBook().file_name ? wfVals : null; return wfCur.map((s,i)=>!(s.opt && v && !wfStatus(s, v)) ? i : -1).filter(i=>i >= 0); }
 function wfGo(i){ wfPos = i; wfAll = false; wfRender(); const l = $("#wflist"); if (l) l.scrollIntoView({block:"nearest"}); }
 function wfMove(d){
-  const ok = wfShown(), cur = wfCurIndex, at = ok.indexOf(cur);
-  const to = d > 0 ? ok.find(i=>i > cur) : ok.slice().reverse().find(i=>i < cur);
+  const ok = wfShown(), cur = wfCurIndex;
+  if (d > 0){ const ed = wfBook(); if (ed) wfAdvance(cur, ed.file_name); else { const to = ok.find(i=>i > cur); if (to != null) wfGo(to); } return; }
+  const to = ok.slice().reverse().find(i=>i < cur);
   if (to != null) wfGo(to);
 }
 let wfCurIndex = 0, wfOptsOpen = false;
@@ -5092,14 +5171,15 @@ function wfRender(){
   const lateAt = i => !!(dues[i] && dues[i] < today && !(sts[i] && sts[i].done));
   for (const i of shown) if (sts[i]) sts[i].late = lateAt(i);
   let lgrp = "";
-  $("#wfnav").innerHTML = `<details class="wftodo" ${wfStepsOpen() ? "open" : ""}><summary>${todo.length ? todo.length + " of " + shown.length + " still to do" : "All done"}</summary><ol>${shown.map(i=>{
+  $("#wfnav").innerHTML = `<details class="wftodo" ${wfStepsOpen() ? "open" : ""}><summary>${todo.length ? todo.length + " still to do" : "All done"}</summary><ol>${shown.map(i=>{
       const s = wfCur[i], st = sts[i], d = !!(st && st.done);
       const g = s.group && s.group !== lgrp ? `<li style="list-style:none;margin-left:-1.2em;margin-top:4px;opacity:.75"><i>${esc(s.group)}</i></li>` : "";
       lgrp = s.group || "";
       const box = !d && ed && v ? (b=>`<input type="checkbox" class="wftodobox" ${b.attr}="${esc(b.key)}" ${b.disabled ? "disabled" : ""} aria-label="Done" title="Tick when done"> `)(wfBox(s, st, v)) : d ? "✓ " : "";
       return g + `<li value="${num.get(i)}"${d ? ' style="opacity:.6"' : ""}>${box}<a data-go="${i}">${i === wfCurIndex ? "<b>" : ""}${esc(wfShort(s))}${i === wfCurIndex ? "</b>" : ""}</a>${lateAt(i) ? " <b>(late)</b>" : ""}${minSpan(i, "wfmins")}</li>`; }).join("")}</ol></details>`;
   const curDone = !!(sts[wfCurIndex] && sts[wfCurIndex].done);
-  $("#wfnav2").innerHTML = `<button type="button" data-nav="1" ${atLast ? "disabled" : ""} title="${curDone ? "Go to the next step" : "Leave this step unchecked and go to the next one"}">${curDone ? "Next" : "Skip"} →</button>`;
+  const atFirst = shown.indexOf(wfCurIndex) <= 0;
+  $("#wfnav2").innerHTML = `<button type="button" data-nav="-1" ${atFirst ? "disabled" : ""} title="Go to the step before">← Back</button> <button type="button" data-nav="1" ${atLast ? "disabled" : ""} title="${curDone ? "Go to the next step still to do" : "Leave this step unchecked and go to the next one still to do"}">${curDone ? "Next" : "Skip"} →</button>`;
   $("#wfmsg").textContent = note;
   $("#wflist").innerHTML = wfCur.map((s,i)=>{
     if (!wfAll && i !== wfCurIndex) return "";
@@ -5120,12 +5200,13 @@ function wfRender(){
     const attBox = s.attach ? `<div class="att">${/^Attach /.test(s.attach) ? "" : "Attach: "}${esc(s.attach)}</div>` : "";
     // The prompt itself isn't shown: one copy button per prompt, and which AI it goes into.
     const pn = (s.prompts || []).length;
-    const pblocks = aiStep ? `<div class="wfdo">Copy ${s.prompts.map((p, j)=>`<button type="button" class="wfcopy" data-a="prompt" data-i="${i}" data-j="${j}" title="Copy the prompt" aria-label="Copy the prompt">${WF_COPY_ICON}</button>${pn > 1 ? esc(p.label || "prompt " + (j + 1)) + (j < pn - 1 ? ", " : "") : " the prompt"}`).join("")} into ${forWho}${s.text ? "" : "."}</div>` : "";
+    const model = aiStep && s.prompts[0].model ? ` (${s.prompts[0].model})` : "";
+    const pblocks = aiStep ? `<div class="wfdo">Copy ${s.prompts.map((p, j)=>`<button type="button" class="wfcopy" data-a="prompt" data-i="${i}" data-j="${j}" title="Copy the prompt" aria-label="Copy the prompt">${WF_COPY_ICON}</button>${pn > 1 ? esc(p.label || "prompt " + (j + 1)) + (j < pn - 1 ? ", " : "") : " the prompt"}`).join("")} into ${forWho}${esc(model)}${s.text ? "" : "."}</div>` : "";
     const vals = (s.vals || []).map(([k, val], j)=>`<div class="wfval"><span class="k">${esc(k)}</span>` +
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
-    return head + `<div class="${cls}" data-i="${i}">${st && (st.done || st.late) ? `<span class="n">${st.done ? "✓" : "!"}</span>` : ""}${wholeBox}<div class="body">
+    return head + `<div class="${cls}" data-i="${i}">${st && st.late && !st.done ? `<span class="n">!</span>` : ""}${wholeBox}<div class="body">
       ${aiStep ? pblocks + (s.text ? `<div class="wfdesc">${wfRich("to " + wfImper(ttl).replace(/^[A-Z]/, c=>c.toLowerCase()))}</div>` : "") : `<div class="wfhead">${s.text ? `<b>${wfRich((/^[a-z]/.test(ttl) ? wfImper(ttl) : ttl).replace(/[.:]\s*$/, "") + (s.app ? " in " + s.app : "") + ".")}</b>` : ""}</div>`}
       ${more && !aiStep ? `<div class="wfmore">${wfRich(more)}</div>` : ""}
       ${minSpan(i, "wfmins")}
@@ -5227,8 +5308,8 @@ $("#wfnav").addEventListener("change", ev=>{
     const ed = wfBook(); if (!ed) return;
     t.disabled = true;
     const cov = t.dataset.cov, [cover, stage] = (cov || "").split("|");
-    (cov && !cov.startsWith("wf:") ? api("POST", "covers", {file_name:ed.file_name, cover, stage, source:"Catalog Editor"}, PATCH)
-      : api("POST", "release_steps", {file_name:ed.file_name, step:cov || t.dataset.tick, source:"Catalog Editor"}, PATCH).then(rows=>{ wfTickSaved(ed.file_name, rows); }))
+    (cov && !cov.startsWith("wf:") ? api("POST", "covers?on_conflict=file_name,cover,stage", {file_name:ed.file_name, cover, stage, source:"Catalog Editor"}, UPSERT)
+      : api("POST", "release_steps?on_conflict=file_name,step", {file_name:ed.file_name, step:cov || t.dataset.tick, source:"Catalog Editor"}, UPSERT).then(rows=>{ wfTickSaved(ed.file_name, rows); }))
       .then(()=>wfBookChanged(true))
       .catch(err=>{ t.checked = false; t.disabled = false; $("#wfmsg").textContent = friendly(err); });
     return;
@@ -5318,6 +5399,8 @@ $("#wflist").addEventListener("click", async ev=>{
           n++;
         }
         msg(n ? `Saved ${n} value${n === 1 ? "" : "s"}.` : "Nothing changed.");
+        const i = +b.dataset.i, st = wfStatus(wfCur[i], wfValsFor === ed.file_name ? wfVals : null);
+        if (n && st && st.done && !wfAll){ wfAdvance(i, ed.file_name); wfBookChanged(true); return; }
       } else if (a === "vlink"){
         const c = COLMAP["ed:vellum_link_created"];
         if (!c){ msg("The Vellum link column isn't in the catalog."); return; }
@@ -5330,6 +5413,11 @@ $("#wflist").addEventListener("click", async ev=>{
     finally{ b.disabled = false; }
   }
 });
+// Enter in a step's box saves the step (like pressing its Save button).
+$("#wflist").addEventListener("keydown", ev=>{
+  if (ev.key !== "Enter" || !ev.target.matches("input[data-col]")) return;
+  ev.preventDefault(); const b = ev.target.closest(".wfstep").querySelector('button[data-a="save"]'); if (b && !b.disabled) b.click();
+});
 $("#wflist").addEventListener("change", ev=>{
   const sb = ev.target.closest("input[data-sub]"); if (sb) wfSubSet(sb.dataset.sub, sb.checked);
 });
@@ -5341,8 +5429,14 @@ $("#wflist").addEventListener("change", async ev=>{
   const [cover, stage] = key.split("|");
   const whole = box.classList.contains("wfwhole") && box.checked && !wfAll, from = wfCurIndex;
   box.disabled = true;
+  if (box.checked && wfVals && wfValsFor === ed.file_name){   // counts at once, so the next step shows without waiting for Supabase
+    const row = {done_on:wfToday(), done_by:""};
+    if (tick) wfVals.ticks.set(key, Object.assign({step:key}, row)); else wfVals.covers.set(key, Object.assign({cover, stage}, row));
+    if (whole) wfAdvance(from, ed.file_name); else wfRender();
+  }
   try{
-    if (box.checked) await api("POST", tick ? "release_steps" : "covers", tick ? {file_name:ed.file_name, step:key, source:"Catalog Editor"} : {file_name:ed.file_name, cover, stage, source:"Catalog Editor"}, PATCH);
+    if (box.checked){ await api("POST", tick ? "release_steps?on_conflict=file_name,step" : "covers?on_conflict=file_name,cover,stage", tick ? {file_name:ed.file_name, step:key, source:"Catalog Editor"} : {file_name:ed.file_name, cover, stage, source:"Catalog Editor"}, UPSERT);
+      wfBookChanged(true); return; }
     else{
       const gone = await api("DELETE", tick ? `release_steps?file_name=eq.${f}&step=eq.${encodeURIComponent(key)}`
         : `covers?file_name=eq.${f}&cover=eq.${encodeURIComponent(cover)}&stage=eq.${encodeURIComponent(stage)}`, null, PATCH);
@@ -5350,7 +5444,8 @@ $("#wflist").addEventListener("change", async ev=>{
     }
     await wfBookChanged(true);
     if (whole) wfAdvance(from, ed.file_name);
-  }catch(err){ box.checked = !box.checked; box.disabled = false; $("#wfmsg").textContent = friendly(err); }
+  }catch(err){ if (box.checked && wfVals){ if (tick) wfVals.ticks.delete(key); else wfVals.covers.delete(key); wfRender(); }
+    box.checked = !box.checked; box.disabled = false; $("#wfmsg").textContent = "Not saved: " + friendly(err); }
 });
 // Ticking a step's box moves on to the next step that still needs doing (or simply the next step when everything after it is done).
 function wfAdvance(from, f){
@@ -5365,15 +5460,17 @@ $("#wflist").addEventListener("change", async ev=>{
   const f = ed.file_name, step = box.dataset.tick;
   const whole = box.classList.contains("wfwhole") && box.checked && !wfAll, from = wfCurIndex;
   box.disabled = true;
+  if (box.checked){   // counts at once, so the next step shows without waiting for Supabase
+    wfTickSaved(f, [{step, done_on:wfToday(), done_by:""}]);
+    if (whole) wfAdvance(from, f); else wfRender();
+  }
   try{
-    if (box.checked) wfTickSaved(f, await api("POST", "release_steps", {file_name:f, step, source:"Catalog Editor"}, PATCH));
-    else{
-      const gone = await api("DELETE", `release_steps?file_name=eq.${encodeURIComponent(f)}&step=eq.${encodeURIComponent(step)}`, null, PATCH);
-      if (!gone || !gone.length) throw new Error("0 rows changed (no permission, or the tick is gone)");
-    }
+    if (box.checked){ await api("POST", "release_steps?on_conflict=file_name,step", {file_name:f, step, source:"Catalog Editor"}, UPSERT); wfBookChanged(true); return; }
+    const gone = await api("DELETE", `release_steps?file_name=eq.${encodeURIComponent(f)}&step=eq.${encodeURIComponent(step)}`, null, PATCH);
+    if (!gone || !gone.length) throw new Error("0 rows changed (no permission, or the tick is gone)");
     await wfBookChanged(true);
-    if (whole) wfAdvance(from, f);
-  }catch(err){ box.checked = !box.checked; box.disabled = false; $("#wfmsg").textContent = friendly(err); }
+  }catch(err){ if (box.checked && wfVals && wfValsFor === f){ wfVals.ticks.delete(step); wfRender(); }
+    box.checked = !box.checked; box.disabled = false; $("#wfmsg").textContent = "Not saved: " + friendly(err); }
 });
 $("#sllist").addEventListener("click", async ev=>{
   const btn = ev.target.closest("button[data-a]"); if (!btn) return;
