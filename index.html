@@ -5156,6 +5156,8 @@ const WF_VAL_FIELDS = {"Book Title":"title", "Title":"title", "Subtitle":"series
   "Translated Title":"english_title", "Publication Date":"publication_date", "Series Title":"series", "Series":"series", "Book #":"number_in_series", "Volume":"number_in_series",
   "Translated by":"translator", "Proofread by":"proofreader", "Short synopsis":"short_synopsis", "Copyright page genres":"copyright_page_genres", "Tagline":"tagline",
   "End of story promo":"end_of_story_promo", "Page count":"paperback_pages", "Page size":"paperback_page_size"};
+// Values worked out from other cells (no single cell to type into): shown empty, never as "blank in the catalog".
+const WF_VAL_DERIVED = new Set(["First Genre", "Second Genre", "Bestseller line", "Book label", "Book type", "Download Page Name", "Delivery Action Name"]);
 function wfValCol(k, ed){
   const ok = c => c && !c.ro && canEdit(ed, c) ? c : null;
   if (WF_VAL_IDS[k]) return ok(COLMAP[WF_VAL_IDS[k]]);
@@ -5255,6 +5257,7 @@ function wfRender(){
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
         `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>`
       : vc ? `<input class="v" type="text" data-col="${esc(vc.id)}" placeholder="Blank in the catalog: type it here" aria-label="${esc(k)}"><button type="button" class="primary" data-a="save" data-i="${i}">Save</button>`
+      : WF_VAL_DERIVED.has(k) ? `<span class="v"></span>`
       : `<span class="v blank">blank in the catalog</span>`) + `</div>`; }).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
     return head + `<div class="${cls}" data-i="${i}">${st && st.late && !st.done ? `<span class="n">!</span>` : ""}${wholeBox}<div class="body">
