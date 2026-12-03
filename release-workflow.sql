@@ -100,7 +100,7 @@ payhip as (
 ),
 dist as (
   select file_name, max(done_on) as done_on,
-         bool_or(step !~* '^dist:bowker') as uploaded,   -- Bowker registers ISBNs; it is not a store
+         bool_or(step !~* '^dist:(bowker|payhip|bookfunnel)') as uploaded,   -- Bowker registers ISBNs; Payhip and BookFunnel are her own store and delivery, not the stores
          string_agg(substr(step, 6) || ' ' || to_char(done_on, 'Mon DD'), ', ' order by done_on, step) as which
     from public.release_steps where step like 'dist:%' group by 1
 ),
