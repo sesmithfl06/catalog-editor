@@ -117,7 +117,7 @@ th .sic{display:inline-block;padding:0 4px;margin-left:6px;color:var(--muted);fo
 th.sorted .sic{color:var(--accent);opacity:1;font-weight:700}
 th.sorted{box-shadow:inset 0 -2px 0 var(--accent)}
 th .fic{display:inline-block;margin-left:4px;padding:0 4px;border-radius:4px;font-size:11px;color:var(--accent-ink);background:var(--accent);font-weight:700}
-#gridwrap.picking th{cursor:pointer}
+#gridwrap th[data-sort]{cursor:pointer}
 #pickmsg{display:inline-block;min-width:104px}
 #pickmsg.hidden{display:inline-block !important;visibility:hidden}   /* keeps its space so the buttons after it never jump */
 .filters button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -762,8 +762,8 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
 
   <details><summary>…sort and filter?</summary>
     <ul>
-      <li><b>Selected a column first?</b> ⌘/Ctrl+click its heading to select it, then press <b>Sort</b> (sorts it A→Z; press Sort again for Z→A) or <b>Filter</b> (opens its filter box). With several columns selected, Sort stacks them left to right and Filter opens the leftmost one.</li>
-      <li><b>Sort</b> button, then click headings: first click A→Z, second Z→A, third removes it. Sorts stack like Excel: the heading you click last is the main sort, and the earlier ones stay inside it (click title, then heat, and the books are grouped by heat, with titles in order inside each heat). <b>Clear sort</b> removes all. Press <kbd>Esc</kbd> to leave Sort / Filter mode without choosing.</li>
+      <li><b>Selected a column first?</b> ⌘/Ctrl+click its heading to select it, then press <b>Sort</b> (stacks several selected columns; press Sort again for Z→A) or <b>Filter</b> (opens its filter box). With several columns selected, Sort stacks them left to right and Filter opens the leftmost one.</li>
+      <li><b>Click a heading</b> to sort: first click A→Z, second Z→A, third removes it. Sorts stack like Excel: the heading you click last is the main sort, and the earlier ones stay inside it (click title, then heat, and the books are grouped by heat, with titles in order inside each heat). <b>Clear sort</b> removes all. Press <kbd>Esc</kbd> to leave Filter mode without choosing.</li>
       <li><b>Filter</b> button then a heading. The list shows each value with how many books have it (counted after your other filters). Typing in “Search values” ticks what it finds, like Excel. <kbd>Enter</kbd> in the search or condition boxes = OK.</li>
       <li><b>Condition</b>: Contains, Doesn't contain, Equals, Doesn't equal, Greater than, Less than, Between, Is blank, Is not blank (dates say After / Before). It combines with the ticked values.</li>
       <li><b>Clear all filters</b> appears above the grid once any filter is on.</li>
@@ -904,7 +904,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
   <main>
     <div class="filters">
       <label class="chk" title="Long cells show only their first line."><input type="checkbox" id="ffull"> Show full text</label>
-      <button type="button" id="modesort" title="Sorts the selected column. With nothing selected, click column headings to sort; click several to stack the sort (heat, then title).">Sort</button>
+      <button type="button" id="modesort" title="Sorts the selected columns. To sort without selecting, just click a column heading; click several to stack the sort (heat, then title).">Sort</button>
       <button type="button" id="modefilter" title="Filters the selected column. With nothing selected, click a column heading to filter it.">Filter</button>
       <span class="sortinfo hidden" id="pickmsg">Select a column</span>
       <button id="clearfilters" type="button" class="hidden">Clear all filters</button>
@@ -2672,7 +2672,7 @@ function openFilter(id, th){
 $("#clearfilters").onclick = clearAllFilters;
 
 /* ---------- sorting ----------
-   Press Sort in the bar above the grid, then click column headings: first click A→Z, second Z→A, third removes it.
+   Click a column heading: first click A→Z, second Z→A, third removes it.
    Stacks like Excel: the heading clicked last goes to the front (main sort); earlier ones stay inside it. */
 let sortKeys = [];   // [{id, dir}] first = main sort (the one clicked last), then the tie-breakers
 const collator = new Intl.Collator(undefined, {numeric:true, sensitivity:"base"});
@@ -2911,7 +2911,7 @@ $("#fcolblank").addEventListener("change", async()=>{
 });
 $("#gridwrap").addEventListener("click", e=>{
   if (swallowClick || e.target.closest(".rsz")) return;   // finishing a resize does not sort
-  const th = e.target.closest("th[data-sort]"); if (!th || !pickMode || e.shiftKey || e.metaKey || e.ctrlKey) return;   // Shift/Cmd/Ctrl+click selects columns instead
+  const th = e.target.closest("th[data-sort]"); if (!th || e.shiftKey || e.metaKey || e.ctrlKey) return;   // Shift/Cmd/Ctrl+click selects columns instead
   const id = th.dataset.sort;
   if (pickMode==="filter"){
     e.stopPropagation(); setPickMode("");
@@ -2923,10 +2923,10 @@ $("#gridwrap").addEventListener("click", e=>{
   else sortKeys.splice(i, 1);
   renderGrid();
 });
-let pickMode = "";   // "" | "sort" | "filter": what a click on a column heading does
+let pickMode = "";   // "" | "filter": "filter" = the next heading click opens its filter instead of sorting
 function setPickMode(m){
   pickMode = m;
-  $("#modesort").classList.toggle("on", m==="sort"); $("#modefilter").classList.toggle("on", m==="filter");
+  $("#modefilter").classList.toggle("on", m==="filter");
   $("#pickmsg").classList.toggle("hidden", !m); $("#gridwrap").classList.toggle("picking", !!m);
 }
 // whole columns currently selected (every shown row of the column), left to right
@@ -2944,7 +2944,7 @@ $("#modesort").onclick = ()=>{
     else sortKeys = ids.map(id=>({id, dir:1}));
     renderGrid(); setStatus(`Sorted by ${ids.map(id=>COLMAP[id].label).join(", then ")} ${sortKeys[0].dir>0?"A→Z":"Z→A"}. Press Sort again to flip it.`,"ok"); return;
   }
-  setPickMode(pickMode==="sort" ? "" : "sort");
+  setStatus("Click a column heading to sort it.","ok");
 };
 $("#modefilter").onclick = ()=>{
   closeCtx(); const ids = selectedColIds();
