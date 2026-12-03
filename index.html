@@ -270,9 +270,14 @@ dialog#wfdlg::backdrop{background:radial-gradient(60% 50% at 18% 22%,#2a2d3677,t
 #wfdlg .row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:14px 0}
 #wfdlg .row .grow{flex:1}
 #wfdlg label.chk{display:flex;gap:6px;align-items:center;font-size:13px}
-#wfbook{min-width:280px;max-width:100%}
+#wfpick{position:relative;flex:1;min-width:280px;max-width:640px}
+#wfsearch{width:100%;font-size:18px;padding:10px 14px}
+#wfsearchlist{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);text-align:left}
+#wfsearchlist .wfhit{display:block;width:100%;text-align:left;padding:7px 12px;border:0;background:none;color:inherit;cursor:pointer;font-size:15px}
+#wfsearchlist .wfhit:hover,#wfsearchlist .wfhit.on{background:rgba(255,255,255,.1)}
+#wfquick{display:flex;gap:6px;flex-wrap:wrap}#wfquick button{font-size:12px;padding:4px 10px;color:var(--muted)}
 #wfdlg select:focus,#wfdlg button:focus{outline:none;box-shadow:none}
-#wfgear{position:absolute;bottom:12px;right:14px;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
+#wfgear{z-index:3;position:absolute;top:10px;right:96px;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
 #wfx{z-index:3;position:absolute;top:12px;right:14px;color:var(--muted);font-size:12px;padding:4px 10px}
 #wfdlg .row{justify-content:center}
 #wfmsg:empty{display:none}
@@ -281,7 +286,7 @@ dialog#wfdlg::backdrop{background:radial-gradient(60% 50% at 18% 22%,#2a2d3677,t
 .wfstep .wfduenote{position:absolute;left:24px;bottom:18px;margin:0;font-size:14px;letter-spacing:.05em}
 .wfstep .wfmins{position:absolute;right:24px;bottom:18px;font-size:14px;color:var(--muted)}
 .wftodo .wfmins{font-size:12px;color:var(--muted);margin-left:4px}
-#wftime{color:var(--muted);margin:4px 0}
+#wftime{color:var(--muted);margin:10px 0 0;font-size:14px}
 .wfstep{position:relative;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;border:1px solid var(--line);border-radius:12px;padding:36px 40px;margin:12px 0;font-size:18px;border-radius:18px;background:rgba(255,255,255,.035)}
 .wfstep .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .wfstep .body{flex:1;min-width:0;width:100%}
@@ -289,37 +294,46 @@ dialog#wfdlg::backdrop{background:radial-gradient(60% 50% at 18% 22%,#2a2d3677,t
 .wfstep .app{font-weight:600}
 .wfstep{letter-spacing:.05em}
 .wfstep .wfhead,.wfstep .wfhead *{color:#fff}
-.wfstep .wfhead{font-size:28px;line-height:1.3;margin-bottom:12px;letter-spacing:.07em}
+.wfstep .wfhead{font-size:21px;line-height:1.35;margin-bottom:6px;letter-spacing:.05em}
 .wfstep .wfdesc{color:var(--muted);font-size:16px;margin-top:10px}
-.wfstep .wfmore,.wfstep .wfsub,.wfstep .wfinstr{font-size:15px;color:var(--muted)}
+.wfstep .wfmore,.wfstep .wfsub,.wfstep .wfinstr{font-size:17px;color:#dfe5ee;line-height:1.5}
+.wfstep .wfmore[id]{font-size:15px;color:var(--muted);max-width:760px;margin:0 auto}
+.wfstep .wfhead .helpq{width:22px;height:22px;color:var(--muted)}
 .wftodo summary{color:var(--muted)}
 .wfstep.na{opacity:.55}
-.wffields{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px}
-.wffields input{width:100%;min-width:0}
+.wffields{display:grid;grid-template-columns:190px 1fr;gap:8px 12px;align-items:center;margin:6px auto 0;font-size:16px;max-width:860px;width:100%;text-align:right}
+.wffields input{width:100%;min-width:0;font-size:16px;padding:7px 10px}
+.wffields label{color:#c5ccd8;font-size:14px}
 .wfstep .due{color:var(--muted);font-size:12px}
 .wfstep.late .due{color:var(--bad)}
 .wfstep i.loc{color:var(--muted)}
-.wfstep .att{color:var(--muted);font-size:12px;margin-top:3px}
-.wfstep .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.wfstep .acts a{font-size:12px}
+.wfstep .att{color:#dfe5ee;font-size:15px;margin-top:3px}
+.wfstep .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:10px}
+.wfstep .acts a{font-size:17px;padding:8px 18px;border:1px solid var(--accent);border-radius:8px;color:#9fd0ff;text-decoration:none}
+.wfstep .acts a:hover{background:rgba(159,208,255,.12)}
+.wfstep .acts button{font-size:16px;padding:8px 18px}
+.wfstep .wfsaved{color:var(--ok);font-size:15px}
 .wfstep .wfprompt pre{margin:0;border:0;padding:0;background:none}
 .wfstep .wfprompt,.wfstep .wfinstr{margin-top:8px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:6px 10px}
 .wfstep .wfinstr{border-left-color:var(--muted)}
 .wfstep .wfboxhead{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
 .wfstep ul{margin:4px 0 0;padding-left:18px}
-.wfvals{margin-top:6px;display:grid;gap:4px}
-.wfval{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
-.wfval .k{color:var(--muted);min-width:150px}
-.wfval .v{flex:1;min-width:0;word-break:break-word}
-.wfval .v.blank{color:var(--bad)}
-.wfval button{font-size:11px;padding:2px 8px}
+.wfvals{margin:8px auto 0;display:grid;gap:8px;max-width:860px;width:100%;text-align:left}
+.wfval{display:flex;gap:12px;align-items:center;font-size:17px}
+.wfval .k{color:var(--muted);font-size:14px;flex:0 0 190px;text-align:right}
+.wfval .v{flex:0 1 auto;min-width:0;word-break:break-word;color:#fff}
+.wfval input.v{flex:1}
+.wfval a.v{color:#9fd0ff}
+.wfval .v.blank{color:var(--bad);font-size:15px}
+.wfval input.v{font-size:16px;padding:6px 10px}
+.wfval button{font-size:15px;padding:6px 16px;flex:none}
 .wfstep.done .n{background:var(--ok)} .wfstep.late .n{background:var(--bad)}
 .wfstep.done .app,.wfstep.done .body>div:first-child{color:var(--muted)}
 .wfstep.next{border-color:var(--line);box-shadow:none}
 .wftodo{border:1px solid var(--line);border-radius:12px;padding:14px 22px;margin:14px 0 0;font-size:14px}.wftodo ol{margin:6px 0 2px 18px;padding:0;text-align:left}.wftodo li{margin:2px 0}.wftodo a{cursor:pointer}.wftodo .wftodobox{margin:0 4px 0 0;vertical-align:-2px;cursor:pointer}
 .wfstep .wfcopy{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;margin:0 2px;vertical-align:middle;cursor:pointer;border:1px solid var(--accent)}
 .wfstep .wfcopy svg{width:22px;height:22px}
-.wfstep .wfdo{margin-top:0;font-size:28px;line-height:1.4;color:#fff;letter-spacing:.07em}
+.wfstep .wfdo{margin-top:0;font-size:22px;line-height:1.4;color:#fff;letter-spacing:.07em}
 .wfstep .nexttag{font-size:11px;font-weight:600;color:var(--accent);margin-left:4px}
 .wfstep .stnote{color:var(--muted);font-size:14px;margin-top:3px}.wfstep .wfblanks{margin:2px 0 4px 18px;padding:0}
 .wfstep.late .stnote{color:var(--bad)}
@@ -526,11 +540,12 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
 <!-- ============ Story / story bible workflow ============ -->
 <dialog id="wfdlg">
   <div class="row" id="wftop" style="position:sticky;top:-52px;z-index:2;background:transparent;margin:-52px -40px 8px;padding:40px 40px 8px">
-    <select id="wfbook" class="grow" aria-label="Book"></select>
-  </div>
-  <div class="row" id="wfsearchrow" hidden>
-    <input id="wfsearch" type="search" autocomplete="off" placeholder="Type part of a title or file name, then click the book" aria-label="Search for a book" style="min-width:280px;flex:1">
-    <div id="wfsearchlist" hidden style="flex-basis:100%;max-height:220px;overflow:auto;border:1px solid var(--line,#888);border-radius:6px"></div>
+    <input type="hidden" id="wfbook">
+    <div id="wfpick">
+      <input id="wfsearch" type="search" autocomplete="off" placeholder="Search for a book: title or file name" aria-label="Search for a book">
+      <div id="wfsearchlist" hidden></div>
+    </div>
+    <span id="wfquick"><button type="button" id="wfnew">New book</button><button type="button" id="wfclosest">Closest release</button><button type="button" id="wfactive">Most recent activity</button></span>
   </div>
   <div id="wfopts" hidden>
     <div class="row">
@@ -540,10 +555,10 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
     </div>
     <div class="row" id="wfassumerow"><label class="chk"><input type="checkbox" id="wfassume" title="When the book has live store links (or a live Payhip link), the steps before them show as done"> When there is a live link, assume that all steps before distribution are done.</label></div>
   </div>
-  <div id="wftime"></div>
   <div id="wflist"></div>
   <div class="row"><span id="wfnav2"></span><span class="hint" id="wfmsg"></span></div>
   <div id="wfnav"></div>
+  <div id="wftime"></div>
     <button id="wfgear" type="button" title="Workflow type and settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button id="wfx" type="button">✕ Close</button>
 </dialog>
@@ -4714,7 +4729,9 @@ function wfSteps(kind, lang, ed, v){
   const promoField = [["End promo (current)", "ed:end_of_story_promo"]];
   const payVals = v ? [["Long Synopsis", v.synopsis]] : [];
   // The bundle is a normal Payhip product (not Payhip's bundle function): same description as the book, plus a hidden Formats: line the footer reads for the picker.
-  const bundleVals = v ? [["Bundle description: the Long Synopsis as above, plus this line on its own line, deleting any format this bundle doesn't include and adding any extra, such as Journal (the site hides the line and shows the formats under the bundle's row)", "Formats: eBook, Story Bible, Audiobook, Wallpapers, Games"]] : [];
+  const bundleVals = v ? [["Bundle Formats line", "Formats: eBook, Story Bible, Audiobook, Wallpapers, Games"]] : [];
+  // Behind the step's ?: how the bundle's description is put together.
+  const bundleHelp = "The bundle is a normal product, not Payhip's bundle function. Its description is the Long Synopsis plus the Formats line on its own line: delete any format the bundle doesn't include and add any extra, such as Journal. The site hides that line and shows the formats under the bundle's row.";
   const sb = v && v.sb;
   const sbVal = v ? [["Story Bible Synopsis", (sb && sb.description) || wfBibleBlurb(sb)]] : [];
   const prev = v && v.prev;
@@ -4801,7 +4818,7 @@ function wfSteps(kind, lang, ed, v){
       text: `makes the ${name}.`, group:"ChatGPT covers: all in one new chat, one image at a time (OK each one before the next)",
       cov: c ? [c] : undefined, tick: c ? undefined : "bible_square", attach: k === 0 ? covers.attach : undefined, prompts:[Object.assign({}, p, {label:""})]}; });
   if (bibPics){ const at = coverSteps.findIndex(x=>x.cov && x.cov[0].cover === "Story bible");
-    coverSteps.splice(at < 0 ? coverSteps.length : at, 0, {id:"bible_pictures", app:"ChatGPT", text:"makes the story bible pictures. The first cover prompt already asked for them; it saves a DOCX whose name ends in pre-vellum.", cov:[bibPics], group:"ChatGPT covers: all in one new chat, one image at a time (OK each one before the next)"}); }
+    coverSteps.splice(at < 0 ? coverSteps.length : at, 0, {id:"bible_pictures", app:"ChatGPT", text:"makes the story bible pictures.", help:"The first cover prompt already asked for them. ChatGPT saves them in a DOCX whose name ends in pre-vellum.", cov:[bibPics], group:"ChatGPT covers: all in one new chat, one image at a time (OK each one before the next)"}); }
   // One Photoshop step for every format that gets the line.
   const nytList = xx ? [C("eBook cover", "eBook", "line")].concat(pb || hc ? [C("Print cover" + ifOff, "Print", "line")] : [])
     : [C("eBook cover", "eBook", "line")].concat(aud ? [C("Audiobook cover", "Audiobook", "line")] : [], pb ? [C("Paperback cover" + ifOff, "Paperback", "line")] : [],
@@ -4846,7 +4863,7 @@ function wfSteps(kind, lang, ed, v){
       "Add the end-of-book promo below.",
       `Export: generic EPUB, Kindle EPUB, PDF, Word (${F}-Bible-vellum.docx).`],
     vals: v ? [["SB ISBN", v.bibleIsbn]].concat(promoVals) : []};
-  const biblePayhip = {id:"bible_payhip", opt:o, app:"Payhip", text:"Add the story bible and bundle (the bundle is a normal product, not Payhip's bundle function). Set them Live. Descriptions: paste the story bible value below; the bundle's description is the book's description plus the Formats line below. Don't use Bob's Payhip Product Page Description Builder skill.", links:payhipLink, tick:"bible_payhip", vals:sbVal.concat(bundleVals)};
+  const biblePayhip = {id:"bible_payhip", opt:o, app:"Payhip", text:"Add the story bible and the bundle, and set them Live.", help:"Story bible description: the Story Bible Synopsis below. " + bundleHelp, links:payhipLink, tick:"bible_payhip", vals:sbVal.concat(bundleVals)};
   const bibleLinks = {id:"bible_links", opt:o, app:"Catalog Editor", text:"Paste the story bible and bundle Payhip links.", fields:[["Payhip story bible link", "sl:Payhip|Story Bible|URL"], ["Payhip bundle link", "sl:Payhip|Bundle|URL"]]};
 
   // ---- narrator and audiobook ----
@@ -4910,7 +4927,7 @@ function wfSteps(kind, lang, ed, v){
     : db ? {id:"payhip_live", app:"Payhip", text:"Set the eBook Live, then paste its link below.", links:payhipLink, rk:"payhip_live", fields:[["Payhip eBook link", "sl:Payhip|eBook|URL"]]}   // the Dragon Box products were made in step 5
     : {id:"payhip_live", app:"Payhip", text:"Add the eBook and set it Live.", links:payhipLink, rk:"payhip_live", sub:[
       "Add product → Digital product.",
-      "Title, price and description: the values below (not Bob's Payhip Product Page Description Builder skill).",
+      "Title, price and description: the values below.",
       "Product file: the Generic and Kindle EPUBs.",
       "Images: the square art with no words, then the eBook cover (select both at once).",
       `Collection: ${ed && ed.series ? ed.series : "the series"}.`,
@@ -4937,11 +4954,11 @@ function wfSteps(kind, lang, ed, v){
       ["Google Play link", v.eb["Google Play|URL"]], ["U-link", v.eb["Books2Read|Universal Link"]], ["Payhip eBook link", v.eb["Payhip|URL"]]] : []};
   const notion = {id:"notion", app:"Catalog Editor", text:"Send the book to Notion.", btn:["notion", "Send this book to Notion"],
     chk: v=>v ? (v.synced ? {done:true, detail:"Sent " + rlDay(v.synced.slice(0,10))} : {done:false, detail:"Not sent to Notion yet"}) : null};
-  const links = {id:"store_links", app:"Catalog Editor", text:"Once the store links are live (usually the day after it goes on sale; Apple can take longer): find the store links (the ones the Vellum link uses, plus Storytel). No due date." + (ku || db ? "" : " Then add the ASIN to the book in BookFunnel."), btn:["links", "Find store links for this book"], rk:["links_main","links_hardcover","links_audiobook"]};
+  const links = {id:"store_links", app:"Catalog Editor", text:"Find the store links once they're live." + (ku || db ? "" : " Then add the ASIN to the book in BookFunnel."), help:"Usually the day after it goes on sale; Apple can take longer. It finds the ones the Vellum link uses, plus Storytel. No due date.", btn:["links", "Find store links for this book"], rk:["links_main","links_hardcover","links_audiobook"]};
   // After the store links are found: check the Books2Read universal link has every store, count them into Store #; then the Vellum link (vlink)
   const ubl = /books2read\.com\/(?:u|links\/ubl)\/([A-Za-z0-9]+)/i.exec((v && v.eb["Books2Read|Universal Link"]) || "");
   const ulink = ku ? {id:"ulink", app:"Books2Read", text:"Check the universal link's stores and fill in Store #. (Skip for Kindle Unlimited.)", chk: v=>v ? {done:true, detail:"Kindle Unlimited: no Books2Read link"} : null}
-    : {id:"ulink", app:"Books2Read", text:"Open the universal link and make sure all the store links are in it (add any missing one from the values below). Count how many store links it has and enter that number in Store #. If it has no custom name yet, give it one and paste it in U-link Custom.",
+    : {id:"ulink", app:"Books2Read", text:"Check the universal link has every store, then fill in Store #.", help:"Add any missing store from the values below. Store # is how many store links it has. If it has no custom name yet, give it one and paste it in U-link Custom.",
       links:[[ubl ? "Open this book's universal link in Books2Read" : "Open Books2Read", ubl ? `https://books2read.com/links/ubl/${ubl[1]}` : "https://books2read.com/"]],
       vals: v ? [["ASIN", v.eb["Amazon|ASIN"]], ["Apple ID", v.eb["Apple|ID"]], ["Nook link (B&N eBook)", v.eb["Barnes & Noble|URL"]], ["Google Play link", v.eb["Google Play|URL"]], ["Kobo link", v.eb["Kobo|URL"]]] : [],
       fields:[["U-link", "sl:Books2Read|eBook|Universal Link"], ["U-link Custom", "sl:Books2Read|eBook|Custom Link"], ["Store #", "slc:Books2Read|eBook|Universal Link"]]};
@@ -4964,7 +4981,7 @@ function wfSteps(kind, lang, ed, v){
     ...S("3. Narrator", [narrator].map(x=>Object.assign({nodue:true}, x))),
     ...S("4. Vellum, print covers, and cover lines", [upscale, vellum, bibleVellum, pages, printSpecs, ...printArtSteps, ...nytSteps, coverLink, bundleCover]),
     ...S("5. Payhip and BookFunnel", [
-      {app:"Payhip", text:"Make the eBook, story bible, and bundle products (the bundle is a normal product, not Payhip's bundle function). Upload both EPUBs of each. Descriptions: values below. The bundle's description is the book's description plus the Formats line.", links:payhipLink, tick:"payhip_products", vals: (v ? [["eBook title", payTitle], ["eBook price", v.price.eBook]] : []).concat(payVals, sbVal, bundleVals)},
+      {id:"payhip_make_the_ebook_story_bible_and_bu", app:"Payhip", text:"Make the eBook, story bible, and bundle products. Upload both EPUBs of each.", help:"Descriptions: the values below. " + bundleHelp, links:payhipLink, tick:"payhip_products", vals: (v ? [["eBook title", payTitle], ["eBook price", v.price.eBook]] : []).concat(payVals, sbVal, bundleVals)},
       {app:"BookFunnel", text:"Upload both EPUBs of each title. Add the Payhip link. Build the bundle page.", links:[["Open BookFunnel", "https://bookfunnel.com/dashboard"]], tick:"bookfunnel"},
       {app:"Catalog Editor", text:"Paste the BookFunnel links.", fields:[["BookFunnel eBook link", "sl:BookFunnel|eBook|URL"], ["BookFunnel story bible link", "sl:BookFunnel|Story Bible|URL"], ["BookFunnel bundle link", "sl:BookFunnel|Bundle|URL"]]},
       {app:"BookFunnel", text:"Set up the Sales Action.", tick:"sales_action"}]),
@@ -5126,9 +5143,29 @@ const wfShort = s => {   // "App: what it does", trimmed to a succinct heading (
   if (m) t = t.slice(0, 12 + m.index);
   return (s.app ? s.app + ": " : "") + t;
 };
+// "Saved." shows next to the Save button of the step that saved, until you move to another step.
+let wfSaveNote = null;
+const wfSavedAt = i => !!(wfSaveNote && wfSaveNote.i === i && wfBook() && wfSaveNote.file === wfBook().file_name);
+// A value that is blank in the catalog: the cell it comes from, so a box can fill it in without leaving the workflow (null = no editable cell).
+const WF_VAL_IDS = {"Set Dollar Amount":"fmt:eBook:price_usd", "Price":"fmt:eBook:price_usd", "eBook price":"fmt:eBook:price_usd", "eBook ISBN":"fmt:eBook:isbn",
+  "SB ISBN":"sb:isbn", "Story Bible Synopsis":"sb:description", "ASIN":"sl:Amazon|eBook|ASIN", "Apple ID":"sl:Apple|eBook|ID",
+  "Nook link (B&N eBook)":"sl:Barnes & Noble|eBook|URL", "Kobo link":"sl:Kobo|eBook|URL", "Google Play link":"sl:Google Play|eBook|URL",
+  "U-link":"sl:Books2Read|eBook|Universal Link", "Payhip eBook link":"sl:Payhip|eBook|URL", "Payhip product page link":"sl:Payhip|eBook|URL",
+  "BookFunnel bundle link":"sl:BookFunnel|Bundle|URL"};
+const WF_VAL_FIELDS = {"Book Title":"title", "Title":"title", "Subtitle":"series_and_book_number", "Describe Your Book":"long_synopsis", "Long Synopsis":"long_synopsis",
+  "Translated Title":"english_title", "Publication Date":"publication_date", "Series Title":"series", "Series":"series", "Book #":"number_in_series", "Volume":"number_in_series",
+  "Translated by":"translator", "Proofread by":"proofreader", "Short synopsis":"short_synopsis", "Copyright page genres":"copyright_page_genres", "Tagline":"tagline",
+  "End of story promo":"end_of_story_promo", "Page count":"paperback_pages", "Page size":"paperback_page_size"};
+function wfValCol(k, ed){
+  const ok = c => c && !c.ro && canEdit(ed, c) ? c : null;
+  if (WF_VAL_IDS[k]) return ok(COLMAP[WF_VAL_IDS[k]]);
+  const f = WF_VAL_FIELDS[k]; if (!f) return null;
+  for (const p of ["ed:", "st:", "info:"]){ const c = ok(COLMAP[p + f]); if (c) return c; }
+  return null;
+}
 // Steps that apply to this book (grey, not-applicable steps are skipped by Back and Next).
 function wfShown(){ const v = wfValsFor && wfBook() && wfValsFor === wfBook().file_name ? wfVals : null; return wfCur.map((s,i)=>!(s.opt && v && !wfStatus(s, v)) ? i : -1).filter(i=>i >= 0); }
-function wfGo(i){ wfPos = i; wfAll = false; wfRender(); const l = $("#wflist"); if (l) l.scrollIntoView({block:"nearest"}); }
+function wfGo(i){ wfPos = i; wfAll = false; wfSaveNote = null; wfRender(); const l = $("#wflist"); if (l) l.scrollIntoView({block:"nearest"}); }
 function wfMove(d){
   const ok = wfShown(), cur = wfCurIndex;
   if (d > 0){ const ed = wfBook(); if (ed) wfAdvance(cur, ed.file_name); else { const to = ok.find(i=>i > cur); if (to != null) wfGo(to); } return; }
@@ -5213,12 +5250,15 @@ function wfRender(){
     const pn = (s.prompts || []).length;
     const model = aiStep && s.prompts[0].model ? ` (${s.prompts[0].model})` : "";
     const pblocks = aiStep ? `<div class="wfdo">Copy ${s.prompts.map((p, j)=>`<button type="button" class="wfcopy" data-a="prompt" data-i="${i}" data-j="${j}" title="Copy the prompt" aria-label="Copy the prompt">${WF_COPY_ICON}</button>${pn > 1 ? esc(p.label || "prompt " + (j + 1)) + (j < pn - 1 ? ", " : "") : " the prompt"}`).join("")} into ${forWho}${esc(model)}${s.text ? "" : "."}</div>` : "";
-    const vals = (s.vals || []).map(([k, val], j)=>`<div class="wfval"><span class="k">${esc(k)}</span>` +
+    const vals = (s.vals || []).map(([k, val], j)=>{ const vc = !val && ed && wfValCol(k, ed);
+      return `<div class="wfval"><span class="k">${esc(k)}</span>` +
       (val ? (/^https?:\/\//.test(val) ? `<a class="v" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : `<span class="v">${esc(String(val).length > 160 ? String(val).slice(0,160) + "…" : val)}</span>`) +
-        `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>` : `<span class="v blank">blank in the catalog</span>`) + `</div>`).join("");
+        `<button type="button" data-a="val" data-i="${i}" data-j="${j}">Copy</button>`
+      : vc ? `<input class="v" type="text" data-col="${esc(vc.id)}" placeholder="Blank in the catalog: type it here" aria-label="${esc(k)}"><button type="button" class="primary" data-a="save" data-i="${i}">Save</button>`
+      : `<span class="v blank">blank in the catalog</span>`) + `</div>`; }).join("");
     const cls = "wfstep" + (st ? (st.done ? " done" : st.late ? " late" : "") : "") + (i === next ? " next" : "") + (s.opt && v && !st ? " na" : "");
     return head + `<div class="${cls}" data-i="${i}">${st && st.late && !st.done ? `<span class="n">!</span>` : ""}${wholeBox}<div class="body">
-      ${aiStep ? pblocks + (s.text ? `<div class="wfdesc">${wfRich("to " + wfImper(ttl).replace(/^[A-Z]/, c=>c.toLowerCase()))}</div>` : "") : `<div class="wfhead">${s.text ? `<b>${wfRich((/^[a-z]/.test(ttl) ? wfImper(ttl) : ttl).replace(/[.:]\s*$/, "") + (s.app ? " in " + s.app : "") + ".")}</b>` : ""}</div>`}
+      ${aiStep ? pblocks + (s.text ? `<div class="wfdesc">${wfRich("to " + wfImper(ttl).replace(/^[A-Z]/, c=>c.toLowerCase()))}</div>` : "") : `<div class="wfhead">${s.text ? `<b>${wfRich((/^[a-z]/.test(ttl) ? wfImper(ttl) : ttl).replace(/[.:]\s*$/, "") + (s.app ? " in " + s.app : "") + ".")}</b>` : ""}${s.help ? `<button type="button" class="helpq" data-help="wfh${i}" aria-expanded="false" aria-label="More about this step">?</button>` : ""}</div>${s.help ? `<div class="wfmore" id="wfh${i}" hidden>${wfRich(s.help)}</div>` : ""}`}
       ${more && !aiStep ? `<div class="wfmore">${wfRich(more)}</div>` : ""}
       ${minSpan(i, "wfmins")}
       ${dues[i] && !(st && st.done) ? `<div class="stnote wfduenote">${lateAt(i) ? "<b>Late:</b> was due " : "Due "}${esc(rlDay(dues[i]))}</div>` : ""}
@@ -5231,7 +5271,7 @@ function wfRender(){
       ${s.fields ? `<div class="wffields">${s.fields.map(([k, id])=>{ const c = COLMAP[id], cur = ed && c ? show(valueOf(ed, c)) : "";
         return `<label for="wff${i}_${esc(id)}">${esc(k)}</label><input id="wff${i}_${esc(id)}" type="text" data-col="${esc(id)}" value="${esc(cur)}" ${ed ? "" : "disabled placeholder=\"pick the book first\""}>`; }).join("")}</div>` : ""}
       ${aiStep ? "" : attBox}
-      ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}</div></div>`;
+      ${acts.length || wfSavedAt(i) ? `<div class="acts">${acts.join("")}${wfSavedAt(i) ? `<span class="wfsaved">${esc(wfSaveNote.text)}</span>` : ""}</div>` : ""}</div></div>`;
   }).join("");
   if (wfScroll && v){ wfScroll = false; const n = $("#wflist .wfstep.next"); if (n) n.scrollIntoView({block:"center"}); }
 }
@@ -5266,16 +5306,10 @@ function wfOpen(kind, file){
   wfAuto = kind === "auto" || kind === "story" || kind === "bible";   // story / bible: older links from the Distribution app
   if (kind === "nondb") kind = "en";
   if (!wfAuto) wfKind = kind;
-  const sel = $("#wfbook"), keep = file || sel.value;
-  const eds = data.editions.filter(e=>e.file_name).slice()
-    .sort((a,b)=> String(a.title || a.file_name).localeCompare(String(b.title || b.file_name)) || a.file_name.localeCompare(b.file_name));
+  const keep = file || $("#wfbook").value, has = f => data.editions.some(e=>e.file_name && e.file_name === f);
   const vis = visibleRows();
-  const pick = eds.some(e=>e.file_name === keep) ? keep : vis.length === 1 ? vis[0].file_name : "";
-  sel.innerHTML = `<option value="">New book</option><option value="@closest">Closest release</option><option value="@active">Most recent activity</option><option value="@search">Search for a book…</option><option disabled>──────────</option>` +
-    eds.map(e=>`<option value="${esc(e.file_name)}">${esc((e.title || e.file_name) + " — " + e.file_name)}</option>`).join("");
-  sel.value = eds.some(e=>e.file_name === pick) ? pick : "";
-  $("#wfsearchrow").hidden = true; $("#wfsearch").value = "";
-  $("#wfsearchlist").innerHTML = ""; $("#wfsearchlist").hidden = true;
+  $("#wfbook").value = has(keep) ? keep : vis.length === 1 && vis[0].file_name ? vis[0].file_name : "";
+  $("#wfsearch").value = ""; $("#wfsearchlist").innerHTML = ""; $("#wfsearchlist").hidden = true;
   wfOptsOpen = false;
   wfValsFor = ""; wfVals = null; wfScroll = true;   // reload each time the list opens, so new values and ticks show
   wfStepsIsOpen = false;
@@ -5284,6 +5318,7 @@ function wfOpen(kind, file){
   wfLoadMins();
   wfBookChanged(true);
   if (!$("#wfdlg").open) $("#wfdlg").showModal();
+  if (!wfBook()) $("#wfsearch").focus();   // no book yet: type to find it
 }
 // A non-English book is never a Dragon Box book: it always gets the Non-Dragon Box translation workflow.
 function wfLangFromBook(){ const ed = wfBook(); if (ed && ed.language && ed.language !== "English") wfKind = "xx"; }
@@ -5330,17 +5365,27 @@ $("#wfnav").addEventListener("change", ev=>{
 });
 $("#wfassume").onchange = ev=>{ try{ localStorage.setItem("wfassume", ev.target.checked ? "1" : "0"); }catch(e){} wfRender(); };
 $("#wfgear").onclick = ()=>{ wfOptsOpen = !wfOptsOpen; wfRender(); };
-function wfPick(ed){ $("#wfbook").value = ed.file_name; $("#wfsearchrow").hidden = true; $("#wfsearchlist").hidden = true; wfScroll = true; wfAuto = true; wfBookChanged(); }
+function wfPick(ed){ $("#wfbook").value = ed ? ed.file_name : ""; $("#wfsearch").value = ""; $("#wfsearchlist").hidden = true; wfOptsOpen = false; wfScroll = true; wfAuto = !!ed; wfMsg(""); wfBookChanged(); }
+const wfMsg = t => { $("#wfmsg").textContent = t; };
 function wfSearchHits(){
   const words = $("#wfsearch").value.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return [];
   return data.editions.filter(e=>e.file_name && words.every(w=>((e.title || "") + " " + e.file_name + " " + (e.language || "")).toLowerCase().includes(w))).slice(0, 40);
 }
-$("#wfsearch").oninput = ()=>{
+let wfHitAt = 0;
+function wfShowHits(){
   const hits = wfSearchHits(), box = $("#wfsearchlist");
+  wfHitAt = Math.max(0, Math.min(wfHitAt, hits.length - 1));
   box.hidden = !$("#wfsearch").value.trim();
-  box.innerHTML = hits.length ? hits.map(e=>`<button type="button" class="wfhit" data-f="${esc(e.file_name)}" style="display:block;width:100%;text-align:left;padding:5px 8px;border:0;background:none;color:inherit;cursor:pointer">${esc((e.title || e.file_name) + " — " + e.file_name)}</button>`).join("") : `<div class="empty" style="padding:6px 8px">No book matches.</div>`;
+  box.innerHTML = hits.length ? hits.map((e, k)=>`<button type="button" class="wfhit${k === wfHitAt ? " on" : ""}" data-f="${esc(e.file_name)}">${esc((e.title || e.file_name) + " — " + e.file_name)}</button>`).join("") : `<div class="empty" style="padding:8px 12px">No book matches.</div>`;
+  const on = box.querySelector(".wfhit.on"); if (on) on.scrollIntoView({block:"nearest"});
+}
+$("#wfsearch").oninput = ()=>{ wfHitAt = 0; wfShowHits(); };
+// Like the grid's search: ↑ ↓ move through the books, Enter opens the highlighted one, Esc clears the search first.
+$("#wfsearch").onkeydown = ev=>{
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp"){ ev.preventDefault(); wfHitAt += ev.key === "ArrowDown" ? 1 : -1; wfShowHits(); }
+  else if (ev.key === "Enter"){ ev.preventDefault(); const e = wfSearchHits()[wfHitAt]; if (e) wfPick(e); }
+  else if (ev.key === "Escape" && $("#wfsearch").value){ ev.preventDefault(); $("#wfsearch").value = ""; wfShowHits(); }
 };
-$("#wfsearch").onkeydown = ev=>{ if (ev.key === "Enter"){ ev.preventDefault(); const e = wfSearchHits()[0]; if (e) wfPick(e); } };
 $("#wfsearchlist").onclick = ev=>{ const b = ev.target.closest(".wfhit"); if (!b) return; const e = data.editions.find(x=>x.file_name === b.dataset.f); if (e) wfPick(e); };
 $("#wfx").onclick = ()=>$("#wfdlg").close();
 // Right-click a step (the step itself or its line in Still to do) → Set time for this step… (saved for that step in every book).
@@ -5372,15 +5417,11 @@ async function wfSetMins(s){
     wfRender(); msg(n ? `Time saved: ${wfFmtMin(n)} for this step in every book.` : "Time cleared for this step in every book.");
   }catch(err){ msg("Not saved: " + friendly(err)); }
 }
-$("#wfbook").onchange = async ()=>{
-  const v = $("#wfbook").value, msg = t=>{ $("#wfmsg").textContent = t; };
-  $("#wfsearchrow").hidden = v !== "@search"; if (v !== "@search") $("#wfsearchlist").hidden = true;
-  if (v === "@search"){ $("#wfsearch").focus(); return; }
-  if (v === "@closest"){ const ed = rlClosest(); if (!ed){ msg("No book in progress has a release date."); $("#wfbook").value = ""; return; } wfPick(ed); return; }
-  if (v === "@active"){ msg("Looking at the last 30 days of edits…");
-    try{ const ed = await rlMostActive(); if (!ed){ msg("No book in progress was edited in the last 30 days."); $("#wfbook").value = ""; return; } wfPick(ed); }
-    catch(err){ msg(friendly(err)); } return; }
-  wfScroll = true; wfAuto = true; wfBookChanged(); };
+$("#wfnew").onclick = ()=>wfPick(null);
+$("#wfclosest").onclick = ()=>{ const ed = rlClosest(); if (!ed){ wfMsg("No book in progress has a release date."); return; } wfPick(ed); };
+$("#wfactive").onclick = async ()=>{ wfMsg("Looking at the last 30 days of edits…");
+  try{ const ed = await rlMostActive(); if (!ed){ wfMsg("No book in progress was edited in the last 30 days."); return; } wfPick(ed); }
+  catch(err){ wfMsg(friendly(err)); } };
 $("#wflist").addEventListener("click", async ev=>{
   const b = ev.target.closest("button[data-a]"); if (!b) return;
   const a = b.dataset.a, s = wfCur[+b.dataset.i];
@@ -5409,7 +5450,8 @@ $("#wflist").addEventListener("click", async ev=>{
           if (!(await saveCell(ed, c, p.v, old, null, true))){ msg($("#status").textContent); return; }
           n++;
         }
-        msg(n ? `Saved ${n} value${n === 1 ? "" : "s"}.` : "Nothing changed.");
+        wfSaveNote = {i:+b.dataset.i, file:ed.file_name, text: n ? (n === 1 ? "Saved." : `Saved ${n} values.`) : "Nothing changed."};
+        msg("");
         const i = +b.dataset.i, st = wfStatus(wfCur[i], wfValsFor === ed.file_name ? wfVals : null);
         if (n && st && st.done && !wfAll){ wfAdvance(i, ed.file_name); wfBookChanged(true); return; }
       } else if (a === "vlink"){
