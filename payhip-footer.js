@@ -48,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-12-04d",
+    cacheVersion: "b2026-12-04e",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -2018,6 +2018,9 @@ function () {
   /* A set of things sold together. Its name lists what is inside it, which is
      why it has to be asked about separately from what those things are. */
   const IS_BUNDLE = /\bbundle\b|box\s*set|digital\s*pack/i;
+  /* Things that go with a story rather than tell it: they sit below the line
+     with its story bible, under "Related Products". */
+  const IS_RELATED_THING = /\bsong\b|\(pop\)|\bmusic\b|map\s*collection|figurine|miniature|plush|magnets?\b|printable|artwork|wallpapers?\b|merch/i;
   const isBundleName = (name) => IS_BUNDLE.test(name || "");
   const isCompanion = (rawName) => {
     const name = window.se.nameWithoutContents(rawName || "");
@@ -3180,10 +3183,12 @@ function () {
            belongs to is what sits below the line, and so is any set that holds
            the two of them together. */
         ? (!isBible(item.name) || isBundleName(item.name))
-        /* Elsewhere only a story bible goes below the line. Everything else \u2014
-           an animated movie, a digital pack \u2014 is another thing to buy for this
-           story and stays with the formats. */
-        : isBible(item.name));
+        /* Elsewhere two levels (Laurelle, Dec 2026): the ways to have the
+           story itself (eBook, audiobook, paperback, animated movie, and the
+           sets that hold them) above the line; the things that go with it
+           (story bible, music, maps, merchandise, printables) below it. */
+        : isBible(item.name)
+          || (!isBundleName(item.name) && IS_RELATED_THING.test(item.name || "")));
     });
     /* The formats keep the order the search returned, except that the one with
        the most to say \u2014 usually the audiobook, with its runtime and its
@@ -3203,7 +3208,7 @@ function () {
         if (right === heaviest) return -1;
         return 0;
       }
-      return Number(isBible(left.name)) - Number(isBible(right.name));
+      return Number(isBible(right.name)) - Number(isBible(left.name));
     });
     return withExtras;
   };
@@ -4390,10 +4395,11 @@ function () {
     return card.dataset.seFormatBuckets.split(",");
   };
   const cardsIn = (grid) => [...grid.querySelectorAll(".product-card-wrapper")];
-  /* ---------- the Recent Releases shelf: three books ----------
-     /recent-releases/ shows three books, one card each, translations left out,
-     chosen as on the home-page preview. The whole collection is still read in,
-     so the three are the newest, not those of the first page. */
+  /* ---------- the Recent Releases shelf: every story once ----------
+     /recent-releases/ shows each story in the collection once, translations
+     left out, its card chosen as on the home-page preview. What counts as
+     recent is whatever Laurelle puts in the Recent Releases collection. The
+     whole collection is read in, not only its first page. */
   const SHELF_PAGE = /^\/recent-releases\/?$/;
   const SHELF_COUNT = 3;
   const isShelf = () => SHELF_PAGE.test(window.location.pathname);
@@ -4411,7 +4417,7 @@ function () {
       if (!held) best.set(book, { card, rank });
       else if (rank < held.rank) Object.assign(held, { card, rank });
     });
-    return new Set([...best.values()].slice(0, SHELF_COUNT).map((entry) => entry.card));
+    return new Set([...best.values()].map((entry) => entry.card));
   };
 
   /* ---------- one card per book ----------
