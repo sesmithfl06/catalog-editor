@@ -704,7 +704,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
     <ul>
       <li><b>Select one cell:</b> click it. It gets a double outline and becomes the <i>starting cell</i>: its value is the one that gets copied to the others.</li>
       <li><b>Select a block:</b> click the starting cell, then <kbd>Shift</kbd>+click the opposite corner. Everything between is selected.</li>
-      <li><b>Select a whole column:</b> <kbd>⌘</kbd>+click (Mac) / <kbd>Ctrl</kbd>+click its heading (a plain click never selects a column; while Sort or Filter is on, a plain click still sorts or filters).<b>Several columns:</b> <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+click more headings to add or remove them, or <kbd>Shift</kbd>+click a heading to select every column between. <b>Move them:</b> drag any selected heading and all selected columns move together, keeping their order. <b>Copy the headings only:</b> with just column headings selected, <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>C</kbd> (or the <b>⧉ Copy headings</b> button) copies the names, side by side left to right, with none of the data; <b>⧉ Copy the data too</b> copies the cells. The top cell of the first column you clicked is the starting cell (the value that gets copied). The selection only covers books and columns currently shown, so use a filter first to limit the books.</li>
+      <li><b>Select a whole column:</b> <kbd>⌘</kbd>+click (Mac) / <kbd>Ctrl</kbd>+click its heading (a plain click never selects a column; while Sort or Filter is on, a plain click still sorts or filters).<b>Several columns:</b> <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+click more headings to add or remove them, or <kbd>Shift</kbd>+click a heading to select every column between. <b>Move them:</b> drag any selected heading and all selected columns move together, keeping their order. <b>Copy the headings only:</b> with just column headings selected, <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>C</kbd> (or the <b>⧉ Copy headings</b> button) copies the names, side by side left to right, with none of the data; <b>⧉ Copy the data too</b> copies the cells. <b>Hide them:</b> press <b>Hide columns</b> in the bar (or right-click one of the selected headings → <b>Hide N selected columns</b>); the always-shown columns stay. The top cell of the first column you clicked is the starting cell (the value that gets copied). The selection only covers books and columns currently shown, so use a filter first to limit the books.</li>
       <li><b>Select scattered cells:</b> <kbd>⌘</kbd>+click (Mac) or <kbd>Ctrl</kbd>+click adds a cell or removes it if it is already selected. <kbd>⌘</kbd>+clicking the starting cell clears the selection.</li>
       <li><b>Clear the selection:</b> <kbd>Esc</kbd>, the Clear button in the bar at the bottom, or a plain click on any cell.</li>
       <li><b>Right-click a cell that isn't selected</b> and it is selected first, then the menu opens.</li>
@@ -2054,7 +2054,8 @@ $("#gridwrap").addEventListener("contextmenu", e=>{
   const id = th.dataset.sort;
   const locked = blanksOn() ? id===BLANK_KEEP : NO_HIDE.has(id);
   const m = document.createElement("div"); m.className = "ctx";
-  m.innerHTML = (locked ? `<button type="button" disabled>Always shown</button>` : `<button type="button" data-a="hide">Hide column</button>`) + `<button type="button" data-a="end">Hide from here to end</button>`
+  const selIds = hideableSelectedCols(), many = !locked && selIds.length > 1 && selIds.includes(id);   // right-click on one of several selected columns hides them all
+  m.innerHTML = (locked ? `<button type="button" disabled>Always shown</button>` : many ? `<button type="button" data-a="hidesel">Hide ${selIds.length} selected columns</button>` : `<button type="button" data-a="hide">Hide column</button>`) + `<button type="button" data-a="end">Hide from here to end</button>`
     + (COLMAP[id] && COLMAP[id].full ? `<button type="button" data-a="full">Show full name</button>` : "") + `<button type="button" data-a="notion">Does this go to Notion?</button><button type="button" data-a="rename">Rename column…</button>` + owaButton(id) + (colFilters[id] ? `<button type="button" data-a="unfilter">Clear filter</button>` : "")
     + (canDeleteCol(id) ? `<button type="button" data-a="delcol">Delete column…</button>` : "")
     + `<button type="button" data-a="freeze">Freeze up to this column</button>` + (frozenN>1 ? `<button type="button" data-a="unfreeze">Unfreeze (first column only)</button>` : "")
@@ -2077,6 +2078,7 @@ $("#gridwrap").addEventListener("contextmenu", e=>{
     if (b.dataset.a==="unsize"){ delete colWidths[id]; renderGrid(); return; }
     if (b.dataset.a==="unsizeall"){ colWidths = {}; renderGrid(); return; }
     if (b.dataset.a==="unorder"){ colOrder = []; renderGrid(); setStatus("Columns back in the default order","ok"); return; }
+    if (b.dataset.a==="hidesel"){ hideSelectedColumns(); return; }
     b.dataset.a==="end" ? hideColumnsFrom(id) : hideColumn(id); });
   document.body.appendChild(m); ctxMenu = m;
 });
@@ -3019,7 +3021,7 @@ cpyBtn.addEventListener("click", e=>{
    clicking it puts that value into every other selected, editable cell. Undo reverses the whole fill at once. */
 const msel = new Set(); let manchor = null, undoGrp = null;
 const fillBar = document.createElement("div"); fillBar.id = "fillbar"; fillBar.className = "hidden";
-fillBar.innerHTML = `<button type="button" class="primary" data-a="copy" aria-label="Copy the selected cells">⧉ Copy</button><button type="button" data-a="copyhead" class="hidden" aria-label="Copy the headings of the selected columns">⧉ Copy headings</button><span class="fl"></span><button type="button" data-a="clear">Clear</button>`;
+fillBar.innerHTML = `<button type="button" class="primary" data-a="copy" aria-label="Copy the selected cells">⧉ Copy</button><button type="button" data-a="copyhead" class="hidden" aria-label="Copy the headings of the selected columns">⧉ Copy headings</button><button type="button" data-a="hidecols" class="hidden" aria-label="Hide the selected columns">Hide columns</button><span class="fl"></span><button type="button" data-a="clear">Clear</button>`;
 document.body.appendChild(fillBar);
 const keyOf = td => td.dataset.r + "," + td.dataset.c;
 const cellByKey = k => { const [r,c] = k.split(",").map(Number); return cellAt(r,c); };
@@ -3036,6 +3038,8 @@ function paintSel(){
   const ho = headingOnlySel(), hb = fillBar.querySelector('[data-a="copyhead"]'), cb = fillBar.querySelector('[data-a="copy"]');
   fillBar.querySelector(".fl").textContent = ho ? `${selectedHeadCols().length} column heading${selectedHeadCols().length>1?"s":""} selected. ⌘/Ctrl+C copies the headings.` : `${msel.size} cells selected. ⌘/Ctrl+C copies, ⌘/Ctrl+V pastes.`;
   hb.classList.toggle("hidden", !selectedHeadCols().length); hb.classList.toggle("primary", ho);
+  const hcn = hideableSelectedCols().length, hc = fillBar.querySelector('[data-a="hidecols"]');
+  hc.classList.toggle("hidden", !hcn); hc.textContent = hcn>1 ? `Hide ${hcn} columns` : "Hide column";
   cb.classList.toggle("primary", !ho); cb.textContent = ho ? "⧉ Copy the data too" : "⧉ Copy";
   fillBar.classList.remove("hidden");
 }
@@ -3044,6 +3048,20 @@ function selectedHeadCols(){
   const nR = viewRows.length, out = []; if (!nR || !msel.size) return out;
   for (let c=0; c<viewCols.length; c++){ let all = true; for (let r=0; r<nR; r++) if (!msel.has(r+","+c)){ all = false; break; } if (all) out.push(c); }
   return out;
+}
+/* The selected columns that can be hidden (the always-shown ones stay), as column ids, left to right. */
+function hideableSelectedCols(){
+  return selectedHeadCols().map(c=>viewCols[c].id).filter(id=>!(blanksOn() ? id===BLANK_KEEP : NO_HIDE.has(id)));
+}
+async function hideSelectedColumns(){
+  const ids = hideableSelectedCols(); if (!ids.length) return;
+  const vb = viewSnap();
+  clearSel();
+  for (const id of ids) setColOn(id, false);
+  recordView(vb);
+  renderColumnList();
+  await refresh();
+  setStatus(`Hid ${ids.length} column${ids.length>1?"s":""}. Undo brings them back.`, "ok");
 }
 /* True when the selection is just whole columns picked by their headings: then Copy / ⌘C copies the headings only. */
 function headingOnlySel(){
@@ -3104,6 +3122,7 @@ fillBar.addEventListener("mousedown", e=>e.preventDefault());
 fillBar.addEventListener("click", async e=>{
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.a === "clear"){ clearSel(); return; }
+  if (b.dataset.a === "hidecols"){ hideSelectedColumns(); return; }
   if (b.dataset.a === "copyhead"){
     const cs = selectedHeadCols(); if (!cs.length) return;
     copyText(cs.map(c=>viewCols[c].label).join("\t")).then(()=>setStatus(`Copied ${cs.length} heading${cs.length>1?"s":""}.`,"ok"), ()=>setStatus("Not copied: the browser blocked it","bad"));
