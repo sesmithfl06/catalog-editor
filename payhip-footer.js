@@ -48,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-12-04e",
+    cacheVersion: "b2026-12-04f",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -3006,6 +3006,35 @@ function () {
     if (extras && extras.querySelectorAll(".se-format-picker-row").length > 1) {
       const extrasHeading = extras.querySelector(".se-format-picker-extras-heading");
       if (extrasHeading) extrasHeading.textContent = EXTRAS_HEADING_ON_BIBLE;
+    }
+    /* Below the line starts closed: one line, "Related Products (2) \u25b8", that
+       opens on a click, so the buy buttons stay on the first screen
+       (Laurelle, Dec 2026). The rows stay in the page, only hidden. */
+    const extrasHeading = extras?.querySelector(".se-format-picker-extras-heading");
+    if (extrasHeading) {
+      const tucked = [...extras.children].filter((child) => child !== extrasHeading);
+      const count = extras.querySelectorAll(".se-format-picker-row").length;
+      const words = extrasHeading.textContent;
+      extrasHeading.setAttribute("role", "button");
+      extrasHeading.tabIndex = 0;
+      extrasHeading.style.setProperty("cursor", "pointer", "important");
+      const setOpen = (open) => {
+        extrasHeading.setAttribute("aria-expanded", String(open));
+        extrasHeading.textContent = `${words} (${count}) ${open ? "\u25BE" : "\u25B8"}`;
+        tucked.forEach((child) => {
+          if (open) child.style.removeProperty("display");
+          else child.style.setProperty("display", "none", "important");
+        });
+      };
+      setOpen(false);
+      extrasHeading.addEventListener("click", () => {
+        setOpen(extrasHeading.getAttribute("aria-expanded") !== "true");
+      });
+      extrasHeading.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        extrasHeading.click();
+      });
     }
 
     button.addEventListener("click", async () => {
