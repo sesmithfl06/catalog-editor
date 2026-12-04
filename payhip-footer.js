@@ -48,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-12-04a",
+    cacheVersion: "b2026-12-04b",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -1423,6 +1423,10 @@ function () {
       || SE.tidyName(tidyBrackets(title.textContent.replace(/\s+/g, " ").trim()),
         (window.location.pathname.match(/\/b\/([A-Za-z0-9_-]+)/) || [])[1] || "");
     title.dataset.seRawName = original;
+    /* The browser tab's title drops "(eBook)" too, as the heading does. */
+    if (/\s*[([]\s*e-?book\s*[)\]]/i.test(document.title)) {
+      document.title = document.title.replace(/\s*[([]\s*e-?book\s*[)\]]/i, "");
+    }
     const split = splitProductName(original);
     /* The description has the last word. It may not be on the page yet \u2014 the
        footer script is injected two thirds of the way down \u2014 so the heading is
