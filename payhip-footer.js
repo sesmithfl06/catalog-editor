@@ -48,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-12-04c",
+    cacheVersion: "b2026-12-04d",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -1123,7 +1123,7 @@ function () {
         (book.p || []).forEach((product) => {
           const fmt = String(product[0] || "").toLowerCase().replace(/[^a-z]/g, "");
           if (!byCode.has(product[1])) byCode.set(product[1], []);
-          byCode.get(product[1]).push({ book: book.f, fmt });
+          byCode.get(product[1]).push({ book: book.f, title: book.t, fmt });
         });
       });
       Object.assign(productIndex, { ref: snap, byCode });
@@ -4424,9 +4424,10 @@ function () {
      stands in for them. The row of format buttons that used to sit above each
      grid is gone with it.
 
-     Which book a card belongs to comes from the catalogue snapshot
-     (window.se.productFormats, in block 1); before the snapshot is in, or for a
-     product it doesn't list, from the card's title. */
+     Which book a card belongs to is its story's title: from the catalogue
+     snapshot (window.se.productFormats, in block 1) where it lists the product,
+     which settles a name that is cut short or misspelled, else from the
+     card's own name. */
   const BOOK_FORMATS = ["ebook", "audiobook", "paperback"];
   const formatKeyOf = (card) => {
     const buckets = bucketsOf(card);
@@ -4437,7 +4438,9 @@ function () {
     /* One code is now and then listed under two books by mistake: the listing
        in this card's own format is the one that names its book. */
     const entry = entries && (entries.find((each) => each.fmt === key) || entries[0]);
-    return entry ? `code:${entry.book}` : `title:${recentBookOf(rawNameOf(card))}`;
+    /* Grouped by the story's title either way, so a product the catalogue
+       lists and one it doesn't (a free eBook) still count as one book. */
+    return (entry && entry.title && plain(entry.title)) || recentBookOf(rawNameOf(card));
   };
   /* The cards in this grid that a better format of the same book stands in for. */
   const extraFormats = (cards) => {
