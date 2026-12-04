@@ -48,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-12-02d",
+    cacheVersion: "b2026-12-04a",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -513,8 +513,20 @@ function () {
     if (!word || !contents) return null;
     return { word: word.charAt(0).toUpperCase() + word.slice(1), contents };
   };
+  /* "(eBook)" is not shown on cards or in the product heading (Laurelle, Dec
+     2026): the eBook is the page every list shows, so the word adds nothing,
+     and the format picker names it where a choice is made. The words stay in
+     the element, hidden, because other blocks read the heading's format. An
+     inline !important beats the stylesheet's display:block !important. */
+  const PLAIN_EBOOK = /^[([]?\s*e-?book\s*[)\]]?$/i;
   const makeFormatPart = (className, text) => {
     const split = splitBundleFormat(text);
+    if (!split && PLAIN_EBOOK.test((text || "").trim())) {
+      const quiet = makeTitlePart(className, text);
+      quiet.dataset.seFormat = "ebook";
+      quiet.style.setProperty("display", "none", "important");
+      return quiet;
+    }
     if (!split) return makeTitlePart(className, text);
     const part = document.createElement("span");
     part.className = `${className} se-format-bundle`;
@@ -1096,6 +1108,27 @@ function () {
       name = cuts.join(":");
     }
     return format ? `${name} (${format})` : name;
+  };
+  /* Which book and format the catalogue snapshot lists a product code under:
+     a list, because one code is now and then listed under two books by
+     mistake. Null before the snapshot is in, or for a code it doesn't list.
+     Block 5 uses it to show one card per book. */
+  const productIndex = { ref: null, byCode: null };
+  SE.productFormats = (code) => {
+    const snap = window.seSnapshot;
+    if (!code || !snap || !Array.isArray(snap.books)) return null;
+    if (productIndex.ref !== snap) {
+      const byCode = new Map();
+      snap.books.forEach((book) => {
+        (book.p || []).forEach((product) => {
+          const fmt = String(product[0] || "").toLowerCase().replace(/[^a-z]/g, "");
+          if (!byCode.has(product[1])) byCode.set(product[1], []);
+          byCode.get(product[1]).push({ book: book.f, fmt });
+        });
+      });
+      Object.assign(productIndex, { ref: snap, byCode });
+    }
+    return productIndex.byCode.get(code) || null;
   };
   /* The keys to try for a book, in the order to try them. */
   SE.bookKeys = (story, series, whole) => {
@@ -4084,21 +4117,21 @@ function () {
 })();
 },
 function () {
-/* ---------- Format filter for product grids ----------
+/* ---------- One card per book in product grids ----------
    Series collections hold every format of every book, which buries the reading
-   order. This adds a row of format buttons above any grid of product cards \u2014
-   the collection grid, the related-products module, any grid module a page
-   carries \u2014 and shows one format at a time. eBooks are shown first.
+   order. Every grid of product cards \u2014 the collection grid, the
+   related-products module, any grid module a page carries \u2014 shows one card per
+   book: the eBook, else the audiobook, else the paperback (see "one card per
+   book" below). Until Dec 2026 a row of format buttons sat above each grid;
+   it is gone, because the format picker on the book's page offers the rest.
 
-   The buttons are built from what the grid actually holds. A card's bucket
-   comes from its own title: the rules below are tried in order, and a title
-   that matches none of them keeps whatever format it names in parentheses as
-   its own button. Put a new kind of thing in a collection and it gets a button
-   without an edit here.
+   A card's kind comes from its own title: the rules below are tried in order,
+   and a title that matches none of them keeps whatever it names in
+   parentheses. Only eBooks, audiobooks and paperbacks are formats of a book;
+   anything else always shows.
 
    On a collection page the remaining pages are pulled in behind the scenes and
-   folded into the one grid, so "Paperbacks" means every paperback in the
-   collection rather than the paperbacks that happened to land on page one. */
+   folded into the one grid, so the whole collection is there, not page one. */
 (() => {
   "use strict";
   /* The series that are translations of the English books. The store sells them
@@ -4188,19 +4221,9 @@ function () {
     { key: "paperback", label: "Paperbacks", scope: "format", match: /paperback|hardcover|hardback|softcover|print|signed/i },
     { key: "ebook", label: "eBooks", scope: "format", match: /ebook|e-book|epub|pdf|kindle|mobi|free/i }
   ];
-  /* Known buckets appear in this order; anything discovered follows, then All. */
-  const BUTTON_ORDER = ["ebook", "paperback", "audiobook", "storybible", "bundle", "animatedmovie"];
   const ALL_KEY = "all";
-  const ALL_LABEL = window.seText("collections.allFormats", "All Formats");
   const OTHER_KEY = "other";
   const OTHER_LABEL = window.seText("collections.more", "More");
-  /* What a first-time visitor sees, until they pick a format themselves. */
-  const DEFAULT_KEY = "ebook";
-  /* A reader's own choice is remembered in this browser and used instead of the
-     default on later visits. It is their own preference, kept on their device
-     and never sent anywhere. */
-  const STORAGE_KEY = "se-format-preference";
-  const REMEMBER_DAYS = 365;
   /* A parenthetical longer than this is a note, not a format name. */
   const MAX_DISCOVERED_LABEL = 22;
   /* Payhip's own bundle-type products, by product code. These carry no format
@@ -4209,8 +4232,6 @@ function () {
   const BUNDLE_KEYS = [
     "ZuRfo", "wcDZA", "1hP4I", "rxDAw", "s1N0Y", "XlAVU", "5cIux", "egQYw"
   ];
-  /* 1 means every grid gets the row, even one holding a single format. */
-  const MIN_BUCKETS = 1;
   /* Most pages a collection is walked to. Payhip serves 15 cards a page, so
      60 pages covers 900 products; raise it if the catalogue ever passes that. */
   const PAGE_FETCH_LIMIT = 60;
@@ -4335,78 +4356,11 @@ function () {
     }
     return card.dataset.seFormatBuckets.split(",");
   };
-  const labelsOf = (card) => (card.dataset.seFormatLabels || "").split("|");
-
   const cardsIn = (grid) => [...grid.querySelectorAll(".product-card-wrapper")];
-  /* Every bucket the grid actually holds, with its label and its count. */
-  const bucketsIn = (grid) => {
-    const found = new Map();
-    cardsIn(grid).forEach((card) => {
-      const keys = bucketsOf(card);
-      const labels = labelsOf(card);
-      keys.forEach((key, index) => {
-        const entry = found.get(key) || { key, label: labels[index] || key, count: 0 };
-        entry.count += 1;
-        found.set(key, entry);
-      });
-    });
-    return found;
-  };
-
-  const rank = (bucket) => {
-    const known = BUTTON_ORDER.indexOf(bucket.key);
-    if (known !== -1) return known;
-    if (bucket.key === OTHER_KEY) return BUTTON_ORDER.length + 100;
-    return BUTTON_ORDER.length;
-  };
-  const orderBuckets = (found) => [...found.values()]
-    .sort((left, right) => rank(left) - rank(right) || left.label.localeCompare(right.label));
-
-  const hashKey = () => {
-    const match = window.location.hash.match(/format=([a-z0-9-]+)/i);
-    return match ? match[1].toLowerCase() : null;
-  };
-
-  /* ---------- the reader's remembered choice ----------
-     Storage can be missing or blocked (private windows, blocked site data), so
-     every read and write is allowed to fail quietly. */
-  const store = (() => {
-    try {
-      const probe = "se-probe";
-      window.localStorage.setItem(probe, "1");
-      window.localStorage.removeItem(probe);
-      return window.localStorage;
-    } catch (error) {
-      try {
-        return window.sessionStorage;
-      } catch (innerError) {
-        return null;
-      }
-    }
-  })();
-  const rememberedKey = () => {
-    try {
-      const saved = JSON.parse(store?.getItem(STORAGE_KEY) || "null");
-      if (!saved?.key) return null;
-      if (Date.now() - (saved.at || 0) > REMEMBER_DAYS * 86400000) return null;
-      return saved.key;
-    } catch (error) {
-      return null;
-    }
-  };
-  const rememberKey = (key) => {
-    try {
-      store?.setItem(STORAGE_KEY, JSON.stringify({ key, at: Date.now() }));
-    } catch (error) { /* nothing to do if the browser refuses */ }
-  };
-
-  /* ---------- the Recent Releases shelf: three per filter ----------
-     /recent-releases/ shows exactly three cards under each filter: the first
-     three of that format in the collection's own order, translations left out.
-     Under All Formats it is three books, one card each, the eBook preferred as
-     on the home-page preview. A format with fewer than three gets no button, so
-     no filter ever shows fewer. The whole collection is still read in, so the
-     three are the newest of each format, not of the first page. */
+  /* ---------- the Recent Releases shelf: three books ----------
+     /recent-releases/ shows three books, one card each, translations left out,
+     chosen as on the home-page preview. The whole collection is still read in,
+     so the three are the newest, not those of the first page. */
   const SHELF_PAGE = /^\/recent-releases\/?$/;
   const SHELF_COUNT = 3;
   const isShelf = () => SHELF_PAGE.test(window.location.pathname);
@@ -4427,107 +4381,72 @@ function () {
     return new Set([...best.values()].slice(0, SHELF_COUNT).map((entry) => entry.card));
   };
 
-  /* ---------- the filter row ---------- */
+  /* ---------- one card per book ----------
+     Every grid shows one card for each book (Narelle and Laurelle, Dec 2026):
+     of the formats of that book the grid holds, the eBook; else the audiobook;
+     else the paperback. The other formats are a click away in the format
+     picker on that page. Story bibles, bundles, movies and the rest are not
+     formats of a book and always show. A grid of one format \u2014 the Audiobooks
+     or Paperbacks collection \u2014 still shows all of them, because nothing in it
+     stands in for them. The row of format buttons that used to sit above each
+     grid is gone with it.
+
+     Which book a card belongs to comes from the catalogue snapshot
+     (window.se.productFormats, in block 1); before the snapshot is in, or for a
+     product it doesn't list, from the card's title. */
+  const BOOK_FORMATS = ["ebook", "audiobook", "paperback"];
+  const formatKeyOf = (card) => {
+    const buckets = bucketsOf(card);
+    return buckets.length === 1 && BOOK_FORMATS.includes(buckets[0]) ? buckets[0] : null;
+  };
+  const bookOf = (card, key) => {
+    const entries = window.se.productFormats?.(productKey(card));
+    /* One code is now and then listed under two books by mistake: the listing
+       in this card's own format is the one that names its book. */
+    const entry = entries && (entries.find((each) => each.fmt === key) || entries[0]);
+    return entry ? `code:${entry.book}` : `title:${recentBookOf(rawNameOf(card))}`;
+  };
+  /* The cards in this grid that a better format of the same book stands in for. */
+  const extraFormats = (cards) => {
+    const best = new Map();
+    const books = new Map();
+    cards.forEach((card) => {
+      const key = formatKeyOf(card);
+      if (!key) return;
+      const book = bookOf(card, key);
+      books.set(card, book);
+      const rank = BOOK_FORMATS.indexOf(key);
+      const held = best.get(book);
+      if (!held || rank < held.rank) best.set(book, { card, rank });
+    });
+    const hidden = new Set();
+    books.forEach((book, card) => {
+      if (best.get(book).card !== card) hidden.add(card);
+    });
+    return hidden;
+  };
+
+  /* ---------- the grid ---------- */
+  const filters = [];
   const attachFilter = (grid) => {
     if (grid.dataset.seFilterAttached === "true") return null;
-    if (bucketsIn(grid).size < MIN_BUCKETS) return null;
     grid.dataset.seFilterAttached = "true";
 
-    const bar = document.createElement("div");
-    bar.className = "se-format-filter";
-    const empty = document.createElement("p");
-    empty.className = "se-format-filter-empty";
-    empty.hidden = true;
-    grid.before(bar);
-    grid.after(empty);
-
-    let choices = [];
-
-    const makeButton = (choice) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "se-format-filter-button";
-      button.dataset.bucket = choice.key;
-      button.append(
-        Object.assign(document.createElement("span"), {
-          className: "se-format-filter-label", textContent: choice.label
-        }),
-        Object.assign(document.createElement("span"), {
-          className: "se-format-filter-count",
-          textContent: choice.count ? ` ${choice.count}` : ""
-        })
-      );
-      button.addEventListener("click", () => {
-        apply(choice.key);
-        /* Only a click is remembered \u2014 never the default the page opened with. */
-        rememberKey(choice.key);
-        document.querySelectorAll(".grid-list[data-se-filter-attached='true']").forEach((other) => {
-          if (other !== grid) {
-            other.dispatchEvent(new CustomEvent("se-format-change", { detail: choice.key }));
-          }
-        });
-        try {
-          window.history.replaceState(null, "", `#format=${choice.key}`);
-        } catch (error) { /* a blocked history write is not worth failing over */ }
-      });
-      return button;
-    };
-
-    /* Rebuilt whenever the grid gains cards, so the buttons always describe
-       what is in the collection right now. */
-    const buildButtons = () => {
-      const found = bucketsIn(grid);
-      let listed = orderBuckets(found);
-      let allCount = cardsIn(grid).length;
-      if (isShelf()) {
-        const cards = cardsIn(grid);
-        listed = listed
-          .filter((bucket) => shelfPicks(cards, bucket.key).size >= SHELF_COUNT)
-          .map((bucket) => ({ ...bucket, count: SHELF_COUNT }));
-        allCount = shelfPicks(cards, ALL_KEY).size;
-      }
-      choices = listed.concat([{ key: ALL_KEY, label: ALL_LABEL, count: allCount }]);
-      bar.replaceChildren(...choices.map(makeButton));
-    };
-
-    const apply = (key) => {
-      const wanted = choices.some((choice) => choice.key === key) ? key : ALL_KEY;
-      /* What was asked for is kept apart from what could be shown, so a format
-         that reaches three only once later pages arrive is picked up then. */
-      grid.dataset.seFilterWanted = key || ALL_KEY;
-      grid.dataset.seFilterActive = wanted;
-      let shown = 0;
+    const apply = () => {
       const cards = cardsIn(grid);
-      const keep = isShelf() ? shelfPicks(cards, wanted) : null;
+      const extra = extraFormats(cards);
+      const keep = isShelf() ? shelfPicks(cards.filter((card) => !extra.has(card)), ALL_KEY) : null;
       cards.forEach((card) => {
-        const hide = keep ? !keep.has(card)
-          : wanted !== ALL_KEY && !bucketsOf(card).includes(wanted);
+        const hide = extra.has(card) || (keep ? !keep.has(card) : false);
         card.classList.toggle("se-filter-hidden", hide);
-        if (!hide) shown += 1;
       });
-      [...bar.children].forEach((button) => {
-        button.classList.toggle("is-active", button.dataset.bucket === wanted);
-      });
-      const label = choices.find((choice) => choice.key === wanted)?.label || ALL_LABEL;
-      empty.textContent = `No ${label.toLowerCase()} in this collection yet.`;
-      empty.hidden = shown > 0;
     };
+    const refresh = () => apply();
 
-    const refresh = (key) => {
-      buildButtons();
-      apply(key || grid.dataset.seFilterWanted || grid.dataset.seFilterActive || DEFAULT_KEY);
-    };
-
-    buildButtons();
-    /* A link with #format wins, then what this reader last chose, then eBooks. */
-    const wanted = isShelf()
-      ? [hashKey(), rememberedKey(), DEFAULT_KEY].find(Boolean)
-      : [hashKey(), rememberedKey(), DEFAULT_KEY]
-        .find((key) => key && choices.some((choice) => choice.key === key));
-    apply(wanted || ALL_KEY);
-    /* Keep the other grids on the page on the same format. */
-    grid.addEventListener("se-format-change", (event) => apply(event.detail));
-    return { grid, apply, refresh };
+    apply();
+    const filter = { grid, apply, refresh };
+    filters.push(filter);
+    return filter;
   };
 
   /* ---------- fold the collection's other pages into the grid ----------
@@ -4675,10 +4594,10 @@ function () {
 
   /* One card per book there, and no story bibles: a preview of what is new
      reads as a list of books, not of every edition of each. Where a book comes
-     in several formats the eBook is the one shown, then the paperback, then the
-     audiobook, then a bundle. Nothing is unpicked in Payhip -- the full shelf
+     in several formats the eBook is the one shown, then the audiobook, then the
+     paperback, then a bundle. Nothing is unpicked in Payhip -- the full shelf
      at /recent-releases/ still holds every format under its filter. */
-  const RECENT_PREFERENCE = ["ebook", "paperback", "audiobook", "bundle"];
+  const RECENT_PREFERENCE = ["ebook", "audiobook", "paperback", "bundle"];
   const recentRank = (name) => {
     const format = formatPart(window.se.nameWithoutContents(name));
     if (!format) return RECENT_PREFERENCE.length;
@@ -4789,6 +4708,8 @@ function () {
   }
   window.addEventListener("load", start, { once: true });
   window.setTimeout(start, 900);
+  /* The snapshot says which formats each book has live; pick again once it is in. */
+  document.addEventListener("se:snapshot-blocks", () => filters.forEach((filter) => filter.apply()));
 })();
 },
 function () {
