@@ -4106,17 +4106,19 @@ function slWorkedOut(b, products){
 function slSearch(b){
   const isbn = b.format==="Paperback" ? b.paperback_isbn : b.ebook_isbn;
   const t = `${b.title} S.E. Smith`, cc = SL_CC[b.language]||"us", lang = SL_LANG[b.language]||"en", e = encodeURIComponent;
+  // Google site: searches: no quotes and no punctuation in the title (a curly ’ or a quoted title with an apostrophe or colon made Google miss books that are on the site), and just "Smith" because pages write the author as S.E. Smith or S. E. Smith
+  const g = (site, extra) => `https://www.google.com/search?q=${e(`site:${site} ${b.title.replace(/[^\p{L}\p{N}]+/gu, " ").trim()} Smith${extra ? " " + extra : ""}`)}`;
   switch (b.store){
     case "Amazon": return `https://www.${SL_AMZ[b.language]||"amazon.com"}/s?k=${e(b.format==="eBook" ? (isbn || t) : t)}` + (b.format==="eBook" ? "&i=digital-text" : "&i=stripbooks");   // paperbacks and hardcovers: Amazon gives its own number, so search by title
-    case "Apple": return `https://www.google.com/search?q=${e(`site:books.apple.com "${b.title}" S.E. Smith` + (b.format==="Audiobook" ? " audiobook" : ""))}`;
+    case "Apple": return g("books.apple.com", b.format==="Audiobook" ? "audiobook" : "");
     case "Audible": return `https://www.audible.com/search?keywords=${e(t)}`;
-    case "Storytel": return `https://www.google.com/search?q=${e(`site:storytel.com "${b.title}" S.E. Smith`)}`;
+    case "Storytel": return g("storytel.com", "");
     case "Downpour": return `https://www.downpour.com/catalogsearch/result/?q=${e(t)}`;
     case "Kobo": return `https://www.kobo.com/${cc}/${lang}/search?query=${e(isbn || t)}`;
     case "Google Play": return `https://play.google.com/store/search?q=${e(t)}&c=books`;   // Play's search doesn't find books by ISBN
-    case "Barnes & Noble": return `https://www.google.com/search?q=${e(`site:barnesandnoble.com "${b.title}" S.E. Smith` + (b.format==="eBook" ? " NOOK Book" : " " + b.format))}`;   // B&N's own search misses some books, and B&N gives its own EAN (2940…), so search Google by title
+    case "Barnes & Noble": return g("barnesandnoble.com", b.format==="eBook" ? "NOOK Book" : b.format);   // B&N's own search misses some books, and B&N gives its own EAN (2940…), so search Google by title
     case "Books2Read": return "https://books2read.com/";
-    case "Payhip": return `https://www.google.com/search?q=${e(`site:payhip.com "${b.title}" S.E. Smith` + (b.format==="eBook" ? "" : " " + b.format))}`;   // Payhip has no search of its own
+    case "Payhip": return g("payhip.com", b.format==="eBook" ? "" : b.format);   // Payhip has no search of its own
     default: return "";
   }
 }
