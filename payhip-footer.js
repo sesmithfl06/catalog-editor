@@ -48,7 +48,7 @@ function () {
        moved on every build: the first page view after a paste throws away what
        the old code stored and reads the store fresh, so a fix is on screen the
        moment it is in the store rather than when a reader's week runs out. */
-    cacheVersion: "b2026-12-04b",
+    cacheVersion: "b2026-12-04c",
     clean: (text) => (text || "").replace(/\s+/g, " ").trim(),
     flatten: (text) => (text || "").replace(/[\u2018\u2019\u02BC`]/g, "'").toLowerCase(),
     normalize: (text) => (text || "")
@@ -1988,8 +1988,24 @@ function () {
   const COMPANION_LABELS = [
     { match: /story\s*bible|companion\s*guide/i, label: "Story Bible eBook" },
     { match: /animated\s*movie/i, label: "Animated Movie" },
-    { match: /digital\s*pack/i, label: "Digital Pack" }
+    { match: /digital\s*pack/i, label: "Digital Pack" },
+    { match: /\bsong\b|\(pop\)/i, label: "Song" },
+    { match: /figurine|collectible\s*miniature/i, label: "Collectible Figurine" },
+    { match: /map\s*collection/i, label: "Map Collection" }
   ];
+  /* Products that belong to one story but whose name doesn't say which (a
+     character's figurine, a song), and so are never found by the story's
+     title. Keyed by the story's Catalog Editor row; each entry is the product's
+     Payhip code and the words the store is searched for to find it. The picker
+     on any of that story's pages offers them, set apart at the foot. Add a line
+     when a new song, movie or piece of merchandise is made for a story. */
+  const STORY_EXTRAS = {
+    "ASKT-01-TDT-EN": [["L98Xr", "The Dragon's Treasure Map Collection"]],
+    "ASKT-08-TMC-EN": [["PSVrG", "Nali, Empress of the Monsters"]],
+    "DLOV-04.1-Tia-EN": [["zuGja", "For the Love of Tia Animated Movie"]],
+    "MD-02-Behr+Raia-EN": [["JNdot", "Raia's Song"]],
+    "TFTS-01-BeastPrince-EN": [["M8AyR", "The Beast Prince Animated Movie"]]
+  };
   /* A stray extra bracket is tolerated: one product ends "\u2026 Wallpapers))". */
   const FORMAT_PART = /[([]([^)\]]*)[)\]][\s)\]]*$/;
   const withoutFormat = (name) => (name || "").replace(/\s*[([][^)\]]*[)\]][\s)\]]*$/, "");
@@ -2183,6 +2199,11 @@ function () {
   const pinnedGroup = () => PINNED_GROUPS.find((group) => group.includes(currentKey)) || null;
   /* Live search matches a phrase, so query a short leading slice of the title.
      The title block the page script builds already isolates the book's name. */
+  const extrasForThisBook = () => {
+    const books = (window.seSnapshot && window.seSnapshot.books) || [];
+    const book = books.find((entry) => (entry.p || []).some((product) => product[1] === currentKey));
+    return (book && STORY_EXTRAS[book.f]) || [];
+  };
   const searchPhrases = () => {
     const tidy = (text) => (text || "").replace(/\s+/g, " ").trim();
     const main = tidy(productSection.querySelector(".se-title-main")?.textContent
@@ -2208,7 +2229,8 @@ function () {
       longest,
       ...[4, 3, 2].map((count) => head.slice(0, count).join(" ")),
       `${story} Story Bible`,
-      `${story} Bundle`
+      `${story} Bundle`,
+      ...extrasForThisBook().map(([, words]) => words)
     ].filter(Boolean))];
   };
   /* Products the catalogue knows for this very book, found by the Payhip code
@@ -2284,6 +2306,13 @@ function () {
     if (self && !pinned) {
       catalog.forEach((item) => {
         if (!found.has(item.key)) found.set(item.key, pool.get(item.key) || item);
+      });
+    }
+    /* The story's songs, movies and merchandise named in STORY_EXTRAS. */
+    if (self && !pinned) {
+      const extraKeys = new Set(extrasForThisBook().map(([code]) => code));
+      pool.forEach((item) => {
+        if (extraKeys.has(item.key) && !found.has(item.key)) found.set(item.key, item);
       });
     }
     /* A story bible or digital pack is named too differently from the editions
@@ -4430,20 +4459,91 @@ function () {
     return hidden;
   };
 
-  /* ---------- the grid ---------- */
+  /* ---------- the grid: kinds, and the row of kind buttons ----------
+     Every card is one of four kinds (Laurelle, Dec 2026):
+     - stories: eBooks, audiobooks and paperbacks, one card per book (above);
+     - music: songs and the like;
+     - merchandise: everything else that is not one of the next;
+     - companions: bundles, digital packs, animated movies and story bibles.
+       These are offered in the format picker of their story's page, so a grid
+       leaves them out, except on their own pages (the Story Bibles, Bundles or
+       Movies & Music collections), told by the grid holding no story. There
+       they show.
+     A row of buttons, Stories, Music and Merchandise, sits above a grid that
+     holds more than one of those kinds, and opens on Stories. */
+  const COMPANION_KINDS = ["bundle", "storybible", "animatedmovie"];
+  const MUSIC_KINDS = ["song", "songs", "music", "soundtrack"];
+  const KINDS = [
+    { key: "stories", label: window.seText("collections.stories", "Stories") },
+    { key: "music", label: window.seText("collections.music", "Music") },
+    { key: "merchandise", label: window.seText("collections.merchandise", "Merchandise") }
+  ];
+  const kindOf = (card) => {
+    const buckets = bucketsOf(card);
+    if (buckets.some((key) => COMPANION_KINDS.includes(key))) return "companion";
+    if (buckets.some((key) => BOOK_FORMATS.includes(key))) return "stories";
+    if (buckets.some((key) => MUSIC_KINDS.includes(key))) return "music";
+    return "merchandise";
+  };
+
   const filters = [];
   const attachFilter = (grid) => {
     if (grid.dataset.seFilterAttached === "true") return null;
     grid.dataset.seFilterAttached = "true";
 
+    const bar = document.createElement("div");
+    bar.className = "se-format-filter";
+    bar.hidden = true;
+    grid.before(bar);
+    let chosen = null;
+
     const apply = () => {
       const cards = cardsIn(grid);
       const extra = extraFormats(cards);
-      const keep = isShelf() ? shelfPicks(cards.filter((card) => !extra.has(card)), ALL_KEY) : null;
+      const kinds = new Map(cards.map((card) => [card, kindOf(card)]));
+      const ownPage = ![...kinds.values()].includes("stories");
+      const counts = new Map();
       cards.forEach((card) => {
-        const hide = extra.has(card) || (keep ? !keep.has(card) : false);
+        const kind = kinds.get(card);
+        if (kind === "companion" || extra.has(card)) return;
+        counts.set(kind, (counts.get(kind) || 0) + 1);
+      });
+      const offered = KINDS.filter((kind) => counts.get(kind.key));
+      const showRow = offered.length > 1;
+      const active = showRow
+        ? (offered.find((kind) => kind.key === chosen) || offered[0]).key
+        : null;
+      const keep = isShelf() ? shelfPicks(cards.filter((card) => !extra.has(card)
+        && kinds.get(card) === "stories"), ALL_KEY) : null;
+      cards.forEach((card) => {
+        const kind = kinds.get(card);
+        const hide = extra.has(card)
+          || (kind === "companion" && !ownPage)
+          || (active !== null && kind !== active)
+          || (keep ? !keep.has(card) : false);
         card.classList.toggle("se-filter-hidden", hide);
       });
+      bar.hidden = !showRow;
+      if (showRow) {
+        bar.replaceChildren(...offered.map((kind) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `se-format-filter-button${kind.key === active ? " is-active" : ""}`;
+          button.append(
+            Object.assign(document.createElement("span"), {
+              className: "se-format-filter-label", textContent: kind.label
+            }),
+            Object.assign(document.createElement("span"), {
+              className: "se-format-filter-count", textContent: ` ${counts.get(kind.key)}`
+            })
+          );
+          button.addEventListener("click", () => {
+            chosen = kind.key;
+            apply();
+          });
+          return button;
+        }));
+      }
     };
     const refresh = () => apply();
 
