@@ -1973,7 +1973,8 @@ function showAllRows(){ const vb = viewSnap(); hiddenRows.clear(); recordView(vb
 $("#showrows").onclick = showAllRows;
 /* Right-click on a prose cell shows who most likely wrote it (a rule of thumb, not stored anywhere):
    Reasons to Love: AI. Loglines: a human when the book came out more than two years ago, AI when newer.
-   Series synopsis: a human. Other synopses: a human, unless three or more paragraphs are one short sentence each (an AI habit). */
+   Series synopsis: a human. Other synopses: a human, unless three or more paragraphs are one short sentence each (an AI habit).
+   Book club questions: AI. */
 const SYN_FIELDS = new Set(["short_synopsis","medium_synopsis","long_synopsis","essential_description","archived_short_synopsis","archived_long_synopsis","alt_short_synopsis","alt_medium_synopsis","alt_long_synopsis"]);
 const AUTHORS_KEY = "editor_prose_authors";   // settings row: {"<column id>|<file name or series>": "ai" | "human"}, set by right-click → Change to …
 let PROSE_AUTHORS = {};
@@ -1995,6 +1996,10 @@ async function setProseAuthor(ed, c, who){
   }catch(e){ setStatus("Not saved: " + e.message, "bad"); }
 }
 function proseAuthorRule(ed, c){
+  if (c && c.id==="list:bookclub"){   // Book club questions: AI-written unless marked otherwise (the notion-sync marks a book's "human" when they are edited on its Notion page)
+    let q = ""; try{ q = String(valueOf(ed, c) ?? "").trim(); }catch(_){}
+    return q ? "Written by Ai" : "";
+  }
   if (!c || !["ed","ser","info"].includes(c.kind)) return "";
   const f = estField(c) || c.col || c.field;
   const isProse = f==="reasons_to_love" || f==="loglines" || f==="series_synopsis" || SYN_FIELDS.has(f);
