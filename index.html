@@ -4039,13 +4039,13 @@ function ncTable(){
 }
 function openNewCol(table){
   $("#ncname").value = ""; $("#ncdesc").value = ""; $("#ncowa").checked = false; $("#ncnewlist").value = ""; $("#ncvalues").value = ""; $("#ncmsg").textContent = "";
-  $("#nctype").value = "yes_no"; $("#nctable").value = table || "editions";
+  $("#nctype").value = "yes_click"; $("#nctable").value = table || "projects";
   $("#ncsec").innerHTML = GROUP_ORDER.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
   $("#nclist").innerHTML = Object.keys(REF).sort().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("") + `<option value="__new__">New list…</option>`;
   ncType(); ncTable(); $("#ncgo").disabled = false;
   $("#ncdlg").showModal(); $("#ncname").focus();
 }
-$("#newcol").onclick = ()=>openNewCol("editions");
+$("#newcol").onclick = ()=>openNewCol("projects");
 $("#nctable").onchange = ncTable;
 $("#nctype").onchange = ncType;
 $("#nclist").onchange = ncType;
