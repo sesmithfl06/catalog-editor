@@ -706,7 +706,7 @@ dialog#whydlg{max-width:520px} #whydlg .row,#nfdlg .row,#ntdlg .row,#dfdlg .row,
       <li><b>Select a block:</b> click the starting cell, then <kbd>Shift</kbd>+click the opposite corner. Everything between is selected.</li>
       <li><b>Select a whole column:</b> <kbd>⌘</kbd>+click (Mac) / <kbd>Ctrl</kbd>+click its heading (a plain click never selects a column; while Sort or Filter is on, a plain click still sorts or filters).<b>Several columns:</b> <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+click more headings to add or remove them, or <kbd>Shift</kbd>+click a heading to select every column between. <b>Move them:</b> drag any selected heading and all selected columns move together, keeping their order. <b>Copy the headings only:</b> with just column headings selected, <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>C</kbd> (or the <b>⧉ Copy headings</b> button) copies the names, side by side left to right, with none of the data; <b>⧉ Copy the data too</b> copies the cells. <b>Hide them:</b> press <b>Hide columns</b> in the bar (or right-click one of the selected headings → <b>Hide N selected columns</b>); the always-shown columns stay. The top cell of the first column you clicked is the starting cell (the value that gets copied). The selection only covers books and columns currently shown, so use a filter first to limit the books.</li>
       <li><b>Select scattered cells:</b> <kbd>⌘</kbd>+click (Mac) or <kbd>Ctrl</kbd>+click adds a cell or removes it if it is already selected. <kbd>⌘</kbd>+clicking the starting cell clears the selection.</li>
-      <li><b>Clear the selection:</b> <kbd>Esc</kbd>, the Clear button in the bar at the bottom, or a plain click on any cell.</li>
+      <li><b>Clear the selection:</b> <kbd>Esc</kbd>, the Deselect button in the bar at the bottom, or a plain click on any cell.</li>
       <li><b>Right-click a cell that isn't selected</b> and it is selected first, then the menu opens.</li>
     </ul>
   </details>
@@ -3026,7 +3026,7 @@ cpyBtn.addEventListener("click", e=>{
    clicking it puts that value into every other selected, editable cell. Undo reverses the whole fill at once. */
 const msel = new Set(); let manchor = null, undoGrp = null;
 const fillBar = document.createElement("div"); fillBar.id = "fillbar"; fillBar.className = "hidden";
-fillBar.innerHTML = `<button type="button" class="primary" data-a="copy" aria-label="Copy the selected cells">⧉ Copy</button><button type="button" data-a="copyhead" class="hidden" aria-label="Copy the headings of the selected columns">⧉ Copy headings</button><button type="button" data-a="hidecols" class="hidden" aria-label="Hide the selected columns">Hide columns</button><span class="fl"></span><button type="button" data-a="clear">Clear</button>`;
+fillBar.innerHTML = `<button type="button" class="primary" data-a="copy" aria-label="Copy the selected cells">⧉ Copy</button><button type="button" data-a="copyhead" class="hidden" aria-label="Copy the headings of the selected columns">⧉ Copy headings</button><button type="button" data-a="hidecols" class="hidden" aria-label="Hide the selected columns">Hide columns</button><span class="fl"></span><button type="button" data-a="clear">Deselect</button>`;
 document.body.appendChild(fillBar);
 const keyOf = td => td.dataset.r + "," + td.dataset.c;
 const cellByKey = k => { const [r,c] = k.split(",").map(Number); return cellAt(r,c); };
