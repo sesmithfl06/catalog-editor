@@ -1986,6 +1986,7 @@ function () {
      the reader nothing. Anything named here is also set apart as an extra at the
      foot of the panel. */
   const COMPANION_LABELS = [
+    { match: /^(?=.*\binteractive\b)(?=.*(?:story\s*bible|companion\s*guide))/i, label: "Interactive Story Bible" },
     { match: /story\s*bible|companion\s*guide/i, label: "Story Bible eBook" },
     { match: /animated\s*movie/i, label: "Animated Movie" },
     { match: /digital\s*pack/i, label: "Digital Pack" },
@@ -2232,6 +2233,8 @@ function () {
       longest,
       ...[4, 3, 2].map((count) => head.slice(0, count).join(" ")),
       `${story} Story Bible`,
+      `${story} Interactive Story Bible`,
+      `${story} Interactive`,
       `${story} Bundle`,
       ...extrasForThisBook().map(([, words]) => words)
     ].filter(Boolean))];
@@ -2812,7 +2815,9 @@ function () {
     const kuLink = kuSeriesLink();
     /* Only the formats count: an eBook of some other story under Related
        Products is not this book's eBook. */
-    if (kuLink && !items.some((item) => !item.seIsExtra && /e-?book/i.test(formatLabel(item.name)))) {
+    if (kuLink && !items.some((item) =>
+      !item.seIsExtra && !isBible(item.name) && !isBundleName(item.name)
+      && /e-?book/i.test(formatLabel(item.name)))) {
       const row = makeElement("div", "se-format-picker-row se-format-picker-ku");
       const link = document.createElement("a");
       link.className = "se-format-picker-choice se-format-picker-ku-link";
@@ -3114,7 +3119,7 @@ function () {
      placeholder holds the panel's place instead, so nothing below it jumps
      when it arrives. Payhip's own button waits hidden meanwhile, and comes
      back if the panel cannot be built. */
-  const PANEL_KEY = `se-panel:${currentKey}`;
+  const PANEL_KEY = `se-panel-story-bibles-v2:${currentKey}`;
   const details = addToCart.closest(".product-details-wrapper");
   /* Only what describes an edition is kept: the rows point at page elements
      once drawn, and those cannot be stored. */
@@ -3203,21 +3208,17 @@ function () {
       });
     }
     if (!withExtras.length) return;
-    /* Story bibles and the like sit apart at the foot of the panel; the formats
-       of the book itself keep the order the search returned. */
+    /* Story Bibles and Interactive Story Bibles for this story are primary
+       editions on every format page. Preserve the existing related grouping
+       for series-wide extras, music, maps, merchandise and printables. */
     withExtras.forEach((item) => {
-      if (item.seIsOtherThing || item.seIsSeriesBundle) return;
-      item.seIsExtra = item.key !== currentKey && (currentIsBible
-        /* On a story bible's own page the bible is the product; the story it
-           belongs to is what sits below the line, and so is any set that holds
-           the two of them together. */
-        ? (!isBible(item.name) || isBundleName(item.name))
-        /* Elsewhere two levels (Laurelle, Dec 2026): the ways to have the
-           story itself (eBook, audiobook, paperback, animated movie, and the
-           sets that hold them) above the line; the things that go with it
-           (story bible, music, maps, merchandise, printables) below it. */
-        : isBible(item.name)
-          || (!isBundleName(item.name) && IS_RELATED_THING.test(item.name || "")));
+      item.seIsExtra = item.key !== currentKey && (
+        !!item.seIsOtherThing ||
+        !!item.seIsSeriesBundle ||
+        seriesExtras.some((extra) => extra.key === item.key) ||
+        (!isBundleName(item.name) && !isBible(item.name)
+          && IS_RELATED_THING.test(item.name || ""))
+      );
     });
     /* The formats keep the order the search returned, except that the one with
        the most to say \u2014 usually the audiobook, with its runtime and its
